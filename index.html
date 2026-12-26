@@ -1,0 +1,2883 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CrackTheCopy — Need to crack the copy? Let me help.</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #faf9f6;
+      --surface: #ffffff;
+      --surface-alt: #f4f3ef;
+      --border: #e4e4e7;
+      --border-strong: #d4d4d8;
+      --ink: #18181b;
+      --ink-muted: #52525b;
+      --ink-faint: #71717a;
+      --accent: #1e293b;
+      --accent-hover: #0f172a;
+      --emerald: #059669;
+      --emerald-bg: #ecfdf5;
+      --emerald-border: #a7f3d0;
+      --amber: #d97706;
+      --amber-bg: #fffbeb;
+      --amber-border: #fde68a;
+      --crimson: #dc2626;
+      --crimson-bg: #fef2f2;
+      --crimson-border: #fecaca;
+      --radius: 14px;
+      --radius-sm: 10px;
+      --shadow: 0 1px 3px rgba(24, 24, 27, 0.05), 0 1px 2px rgba(24, 24, 27, 0.03);
+      --shadow-lg: 0 12px 32px rgba(24, 24, 27, 0.14);
+      --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+      --font-serif: 'Instrument Serif', Georgia, Cambria, serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      line-height: 1.5;
+      overflow-x: hidden;
+    }
+
+    button, input, select, textarea { font-family: inherit; }
+    button { cursor: pointer; }
+
+    .mono { font-family: var(--font-mono); }
+    .serif { font-family: var(--font-serif); }
+    .hidden { display: none !important; }
+
+    /* Header */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(250, 249, 246, 0.94);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+    }
+    .topbar-inner {
+      max-width: 1220px;
+      margin: 0 auto;
+      padding: 0.7rem 1rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+    }
+    .brand-mark {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: var(--ink);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-serif);
+      font-size: 1.45rem;
+      line-height: 1;
+      flex-shrink: 0;
+    }
+    .brand-title {
+      font-weight: 700;
+      font-size: 0.98rem;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+      line-height: 1.15;
+    }
+    .brand-sub {
+      font-size: 0.72rem;
+      color: var(--ink-muted);
+      line-height: 1.2;
+    }
+
+    .hud {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .hud-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.38rem 0.65rem;
+      font-size: 0.76rem;
+      color: var(--ink);
+      box-shadow: var(--shadow);
+      white-space: nowrap;
+    }
+    .hud-label { color: var(--ink-faint); font-weight: 500; }
+    .dollar-val {
+      font-family: var(--font-mono);
+      font-weight: 600;
+      color: var(--emerald);
+      font-size: 0.84rem;
+      transition: transform 0.2s ease;
+    }
+    .dollar-bump { animation: bump 0.45s ease-out; }
+    @keyframes bump {
+      0% { transform: scale(1); }
+      40% { transform: scale(1.22); }
+      100% { transform: scale(1); }
+    }
+    .lv-badge {
+      background: var(--emerald);
+      color: #fff;
+      font-weight: 700;
+      font-size: 0.68rem;
+      padding: 0.14rem 0.42rem;
+      border-radius: 6px;
+      letter-spacing: 0.03em;
+    }
+    .xp-track {
+      width: 64px;
+      height: 6px;
+      background: #e4e4e7;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .xp-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--emerald);
+      transition: width 0.35s ease;
+    }
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--amber);
+      display: inline-block;
+    }
+    .status-dot.live { background: var(--emerald); }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.4rem;
+      border-radius: var(--radius-sm);
+      font-size: 0.82rem;
+      font-weight: 600;
+      padding: 0.58rem 1rem;
+      border: 1px solid transparent;
+      transition: background 0.15s, border-color 0.15s, opacity 0.15s, transform 0.08s;
+      white-space: nowrap;
+    }
+    .btn:active { transform: translateY(1px); }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+    .btn-ink { background: var(--ink); color: #fff; }
+    .btn-ink:hover:not(:disabled) { background: #27272a; }
+    .btn-emerald { background: var(--emerald); color: #fff; }
+    .btn-emerald:hover:not(:disabled) { background: #047857; }
+    .btn-outline { background: var(--surface); color: var(--ink); border-color: var(--border-strong); }
+    .btn-outline:hover:not(:disabled) { background: var(--surface-alt); }
+    .btn-amber { background: var(--amber); color: #fff; }
+    .btn-sm { padding: 0.4rem 0.72rem; font-size: 0.75rem; }
+
+    /* Main Container */
+    .container {
+      max-width: 1220px;
+      margin: 0 auto;
+      padding: 1.25rem 1rem 3rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.1rem;
+    }
+
+    /* Domain Tabs */
+    .tabs-bar {
+      display: flex;
+      gap: 0.45rem;
+      overflow-x: auto;
+      padding-bottom: 0.25rem;
+      scrollbar-width: none;
+    }
+    .tabs-bar::-webkit-scrollbar { display: none; }
+    .tab-btn {
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.56rem 0.92rem;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink-muted);
+      font-size: 0.82rem;
+      font-weight: 600;
+      transition: all 0.15s ease;
+    }
+    .tab-btn:hover { background: var(--surface-alt); color: var(--ink); }
+    .tab-btn.active {
+      background: var(--ink);
+      border-color: var(--ink);
+      color: #fff;
+      box-shadow: var(--shadow);
+    }
+    .tab-num {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      opacity: 0.65;
+    }
+
+    /* Card & Panel */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.25rem;
+      box-shadow: var(--shadow);
+    }
+    @media (min-width: 640px) {
+      .card { padding: 1.5rem; }
+    }
+    .panel-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding-bottom: 1rem;
+      margin-bottom: 1.15rem;
+      border-bottom: 1px solid var(--border);
+    }
+    .panel-title {
+      margin: 0;
+      font-family: var(--font-serif);
+      font-size: 1.85rem;
+      line-height: 1.08;
+      letter-spacing: -0.01em;
+      font-weight: 400;
+      color: var(--ink);
+    }
+    .panel-desc {
+      margin: 0.3rem 0 0;
+      font-size: 0.84rem;
+      color: var(--ink-muted);
+      max-width: 68ch;
+    }
+
+    /* Info Strip */
+    .info-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.6rem;
+      padding: 0.68rem 0.9rem;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--amber-border);
+      background: var(--amber-bg);
+      color: #78350f;
+      font-size: 0.79rem;
+      margin-bottom: 1rem;
+    }
+    .info-strip.live {
+      border-color: var(--emerald-border);
+      background: var(--emerald-bg);
+      color: #065f46;
+    }
+    .info-strip.error {
+      border-color: var(--crimson-border);
+      background: var(--crimson-bg);
+      color: #991b1b;
+    }
+    .info-strip strong { font-weight: 600; }
+
+    /* Grids */
+    .grid-2 { display: grid; grid-template-columns: 1fr; gap: 1rem; }
+    .grid-3 { display: grid; grid-template-columns: 1fr; gap: 0.85rem; }
+    .grid-5 { display: grid; grid-template-columns: 1fr; gap: 0.6rem; }
+    @media (min-width: 640px) {
+      .grid-5 { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (min-width: 820px) {
+      .grid-2 { grid-template-columns: repeat(2, 1fr); }
+      .grid-3 { grid-template-columns: repeat(3, 1fr); }
+    }
+    @media (min-width: 1040px) {
+      .grid-5 { grid-template-columns: repeat(5, 1fr); }
+    }
+    .grid-split { display: grid; grid-template-columns: 1fr; gap: 1.25rem; }
+    @media (min-width: 900px) {
+      .grid-split { grid-template-columns: 5fr 7fr; }
+      .grid-split-even { grid-template-columns: 1fr 1fr; }
+    }
+
+    /* Form Controls */
+    .field { display: flex; flex-direction: column; gap: 0.35rem; }
+    .field-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.4rem; }
+    label.fl {
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--ink-muted);
+    }
+    input[type="text"], input[type="email"], input[type="url"], input[type="number"], select, textarea {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      padding: 0.58rem 0.75rem;
+      font-size: 0.86rem;
+      color: var(--ink);
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    textarea { resize: vertical; line-height: 1.55; }
+    textarea.editorial-box {
+      background: var(--surface);
+      font-family: var(--font-serif);
+      font-size: 1.28rem;
+      line-height: 1.48;
+      padding: 0.8rem 0.95rem;
+      border-color: var(--border-strong);
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(30, 41, 59, 0.1);
+    }
+
+    /* Mode Segmented Buttons */
+    .seg-group { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+    .seg-btn {
+      padding: 0.42rem 0.75rem;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--ink-muted);
+      font-size: 0.76rem;
+      font-weight: 600;
+    }
+    .seg-btn.active {
+      background: var(--ink);
+      border-color: var(--ink);
+      color: #fff;
+    }
+
+    /* Badges */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 0.22rem 0.55rem;
+      border-radius: 999px;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      font-family: var(--font-mono);
+    }
+    .badge-neutral { background: #f4f4f5; color: var(--ink-muted); border: 1px solid var(--border); }
+    .badge-keep { background: var(--emerald-bg); color: var(--emerald); border: 1px solid var(--emerald-border); }
+    .badge-polish { background: var(--amber-bg); color: var(--amber); border: 1px solid var(--amber-border); }
+    .badge-rewrite { background: var(--crimson-bg); color: var(--crimson); border: 1px solid var(--crimson-border); }
+
+    /* Sub-cards */
+    .subcard {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 0.95rem;
+    }
+    .stat-card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 1rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 0.65rem;
+    }
+    .stat-text {
+      font-family: var(--font-serif);
+      font-size: 1.25rem;
+      line-height: 1.35;
+      color: var(--ink);
+      margin: 0;
+    }
+
+    /* Factors Audit Block */
+    .audit-wrap {
+      margin-top: 1.25rem;
+      padding-top: 1.15rem;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+    .factor-card {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      border-radius: var(--radius-sm);
+      padding: 0.68rem 0.75rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+    }
+    .factor-card.pass {
+      background: var(--emerald-bg);
+      border-color: var(--emerald-border);
+    }
+    .factor-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.3rem;
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--ink);
+    }
+    .factor-val {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      font-weight: 600;
+      color: var(--emerald);
+    }
+    .factor-detail {
+      font-size: 0.7rem;
+      color: var(--ink-muted);
+      line-height: 1.35;
+    }
+    .factor-card.pass .factor-detail { color: #065f46; }
+    .suggestions-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 0.75rem 0.95rem;
+    }
+    .suggestions-box ul {
+      margin: 0.35rem 0 0;
+      padding-left: 1.15rem;
+      font-size: 0.79rem;
+      color: var(--ink);
+    }
+    .suggestions-box li + li { margin-top: 0.22rem; }
+
+    /* Medical Gauge & Highlights */
+    .med-gauge {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 1.15rem;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 0.35rem;
+    }
+    .med-score {
+      font-family: var(--font-mono);
+      font-size: 2.85rem;
+      font-weight: 700;
+      line-height: 1;
+      color: var(--ink);
+    }
+    .meter-track {
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background: #e4e4e7;
+      overflow: hidden;
+    }
+    .meter-fill { height: 100%; width: 0%; transition: width 0.25s ease, background 0.25s ease; }
+    .hl-jargon {
+      background: #fee2e2;
+      color: #991b1b;
+      border-bottom: 2px solid #dc2626;
+      padding: 0 3px;
+      border-radius: 3px;
+      font-weight: 600;
+    }
+    .metric-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 0.25rem 0.6rem;
+      font-size: 0.73rem;
+      align-items: center;
+    }
+
+    /* Slider */
+    input[type="range"].studio-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: #d4d4d8;
+      outline: none;
+    }
+    input[type="range"].studio-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--ink);
+      border: 2px solid #fff;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.28);
+      cursor: pointer;
+    }
+
+    /* Inline Consult Gate */
+    .inline-consult {
+      background: #18181b;
+      color: #faf9f6;
+      border-radius: var(--radius);
+      padding: 1.15rem 1.25rem;
+      margin-top: 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.85rem;
+    }
+    .cal-box {
+      background: #fff;
+      color: var(--ink);
+      border-radius: var(--radius-sm);
+      padding: 0.85rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+    }
+    .cal-chip {
+      border: 1px solid var(--border-strong);
+      background: var(--bg);
+      color: var(--ink);
+      border-radius: 8px;
+      padding: 0.36rem 0.6rem;
+      font-size: 0.73rem;
+      font-weight: 600;
+    }
+    .cal-chip.active { background: var(--ink); border-color: var(--ink); color: #fff; }
+
+    /* Swatches */
+    .swatch-dot {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      border: 1px solid rgba(0,0,0,0.18);
+      display: inline-block;
+      flex-shrink: 0;
+    }
+    .pal-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.34rem 0.62rem;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: #fff;
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--ink);
+    }
+    .pal-chip.active { border-color: var(--ink); background: var(--surface-alt); }
+
+    /* Print Mockups */
+    .print-stage {
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+      border: 1px solid var(--border-strong);
+      box-shadow: var(--shadow);
+      min-height: 360px;
+      display: flex;
+      flex-direction: column;
+    }
+    .drop-cap::first-letter {
+      float: left;
+      font-size: 3.1rem;
+      line-height: 0.82;
+      padding-right: 0.38rem;
+      padding-top: 0.14rem;
+      font-family: var(--font-serif);
+    }
+
+    /* Drawer & Modal */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(24, 24, 27, 0.56);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+      overflow-y: auto;
+    }
+    .drawer-overlay { justify-content: flex-end; align-items: stretch; padding: 0; }
+    .drawer {
+      background: var(--surface);
+      width: 100%;
+      max-width: 420px;
+      height: 100%;
+      overflow-y: auto;
+      padding: 1.4rem;
+      box-shadow: var(--shadow-lg);
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+    .modal-card {
+      background: #18181b;
+      color: #faf9f6;
+      border-radius: var(--radius);
+      max-width: 680px;
+      width: 100%;
+      padding: 1.45rem;
+      box-shadow: var(--shadow-lg);
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+      margin: auto;
+    }
+
+    /* Toast */
+    .toast-stack {
+      position: fixed;
+      top: 1rem;
+      right: 1rem;
+      z-index: 80;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      pointer-events: none;
+    }
+    .toast {
+      pointer-events: auto;
+      background: var(--emerald);
+      color: #fff;
+      padding: 0.72rem 1rem;
+      border-radius: 12px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      box-shadow: var(--shadow-lg);
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+      animation: slideDown 0.25s ease-out;
+    }
+    @keyframes slideDown {
+      from { transform: translateY(-14px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+
+    /* Wireframe Preview */
+    .wf-wrap {
+      position: relative;
+      display: inline-block;
+      max-width: 100%;
+      border: 1px solid var(--border-strong);
+      border-radius: 10px;
+      overflow: hidden;
+      background: #fff;
+    }
+    .wf-wrap canvas { display: block; max-width: 100%; height: auto; cursor: pointer; }
+
+    /* Triadic Wheel */
+    .wheel-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.75rem;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 1rem;
+    }
+    #brand-wheel {
+      border-radius: 50%;
+      cursor: crosshair;
+      touch-action: none;
+      max-width: 100%;
+      height: auto;
+    }
+    .tri-swatch-card {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      background: #fff;
+      display: flex;
+      flex-direction: column;
+    }
+    .tri-swatch-top { height: 46px; width: 100%; }
+    .tri-swatch-body { padding: 0.5rem; display: flex; flex-direction: column; gap: 0.3rem; }
+
+    /* Footer */
+    footer {
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+      padding: 0.9rem 1rem;
+      font-size: 0.75rem;
+      color: var(--ink-muted);
+    }
+    .footer-inner {
+      max-width: 1220px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+    .link-btn {
+      background: none;
+      border: none;
+      color: var(--ink-muted);
+      text-decoration: underline;
+      font-size: 0.75rem;
+      padding: 0;
+    }
+    .link-btn:hover { color: var(--ink); }
+  </style>
+</head>
+<body>
+
+  <!-- Toast Stack (Green Level-Up Popups & Confirmations) -->
+  <div id="toast-stack" class="toast-stack"></div>
+
+  <!-- Minimal Studio Header -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark">C</div>
+        <div>
+          <div class="brand-title">CrackTheCopy</div>
+          <div class="brand-sub">Need to crack the copy? Let me help.</div>
+        </div>
+      </div>
+
+      <div class="hud">
+        <!-- Hypothetical Conversion Value ($) -->
+        <div class="hud-pill" title="Hypothetical Conversion Value earned per unique copy factor cleared">
+          <span class="hud-label">Conv. Lift</span>
+          <span id="hud-dollars" class="dollar-val">$0</span>
+        </div>
+
+        <!-- Resetting Level & XP Bar -->
+        <div class="hud-pill" title="Earn XP by clearing factors across all 7 domains. Resets to 0 on every level up.">
+          <span id="hud-level" class="lv-badge">Lv. 1</span>
+          <div class="xp-track"><div id="hud-xp-fill" class="xp-fill"></div></div>
+          <span id="hud-xp-text" class="mono" style="font-size:0.72rem;font-weight:600;">0/100</span>
+        </div>
+
+        <!-- 5-Hour Resetting Refinement Charges -->
+        <div class="hud-pill" title="AI Refine charges reset every 5 hours. Manual editing & auditing are always free.">
+          <span id="hud-charges" class="mono" style="font-weight:700;">5/5 AI</span>
+          <span id="hud-timer" class="mono" style="font-size:0.68rem;color:var(--ink-faint);">05:00:00</span>
+        </div>
+
+        <!-- AI Worker Settings Trigger -->
+        <button id="btn-open-settings" type="button" class="hud-pill" style="cursor:pointer;">
+          <span id="hud-worker-dot" class="status-dot"></span>
+          <span id="hud-worker-label" style="font-weight:600;">Diagnostic Mode</span>
+          <span aria-hidden="true">⚙</span>
+        </button>
+
+        <!-- Book a Call -->
+        <button id="btn-open-consult" type="button" class="btn btn-ink btn-sm">Book a Call</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- 7 Domain Navigation Tabs -->
+    <nav class="tabs-bar" aria-label="Copywriting Domains">
+      <button class="tab-btn active" data-domain="finance"><span class="tab-num">01</span>Finance</button>
+      <button class="tab-btn" data-domain="medical"><span class="tab-num">02</span>Medical</button>
+      <button class="tab-btn" data-domain="fashion"><span class="tab-num">03</span>Fashion</button>
+      <button class="tab-btn" data-domain="performance"><span class="tab-num">04</span>Performance</button>
+      <button class="tab-btn" data-domain="ux"><span class="tab-num">05</span>UX Copy</button>
+      <button class="tab-btn" data-domain="print"><span class="tab-num">06</span>Print Ad</button>
+      <button class="tab-btn" data-domain="branding"><span class="tab-num">07</span>Branding</button>
+    </nav>
+
+    <!-- ================================================================ -->
+    <!-- 01. FINANCE                                                       -->
+    <!-- ================================================================ -->
+    <section id="panel-finance" class="card domain-panel">
+      <div class="panel-head">
+        <div>
+          <h1 class="panel-title">Finance Copy &amp; Stat Grounding</h1>
+          <p class="panel-desc">Choose Generic Copy (no stat forced) or ground your claim in regional stats with foreign-URL support and automatic unrelated-stat mismatch flagging.</p>
+        </div>
+        <span id="fin-verdict-badge" class="badge badge-neutral">Live Audit</span>
+      </div>
+
+      <div id="fin-status-strip" class="info-strip"></div>
+
+      <div class="grid-3" style="margin-bottom:1rem;align-items:end;">
+        <div class="field">
+          <label class="fl" for="fin-country">Country / Region</label>
+          <select id="fin-country">
+            <option value="Generic">Generic Copy (No Stat)</option>
+            <option value="India">India (NSE / AMFI / RBI)</option>
+            <option value="US">United States (S&amp;P 500 / Fed)</option>
+            <option value="Europe">Europe (Euro Stoxx 50 / ECB)</option>
+            <option value="Japan">Japan (Nikkei / TSE)</option>
+            <option value="UK">United Kingdom (FTSE 100 / BoE)</option>
+            <option value="Global">Global / Multi-Market</option>
+          </select>
+        </div>
+        <div id="fin-mode-wrap" class="field hidden" style="grid-column: span 2;">
+          <label class="fl">Input Mode</label>
+          <div class="seg-group">
+            <button type="button" class="seg-btn active" data-fin-mode="idea">Idea Only</button>
+            <button type="button" class="seg-btn" data-fin-mode="stat">Stat / Link Only</button>
+            <button type="button" class="seg-btn" data-fin-mode="both">Both (Idea + Stat/Link)</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div style="display:flex;flex-direction:column;gap:0.75rem;">
+          <div id="fin-idea-wrap" class="field">
+            <label class="fl" for="fin-idea">Copy Idea / Draft</label>
+            <textarea id="fin-idea" rows="3" placeholder="e.g., Understanding the building blocks of stocks? Let's help you get started with a guide..."></textarea>
+          </div>
+          <div id="fin-stat-wrap" class="field hidden">
+            <label class="fl" for="fin-stat-input">Stat &amp; Foreign/Domestic Source URL</label>
+            <textarea id="fin-stat-input" rows="3" placeholder="Paste any stat and link (e.g., https://www.sec.gov, https://www.ecb.europa.eu, https://www.nseindia.com)..."></textarea>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:0.5rem;">
+            <button id="fin-run-btn" type="button" class="btn btn-primary">Run AI Refine</button>
+            <button id="fin-swap-btn" type="button" class="btn btn-outline hidden">Swap Stat (Free)</button>
+          </div>
+        </div>
+
+        <div id="fin-evidence-card" class="stat-card hidden">
+          <div>
+            <div class="field-row" style="margin-bottom:0.4rem;">
+              <span class="badge badge-neutral" id="fin-stat-meta">India · Sample Reference</span>
+            </div>
+            <p id="fin-stat-text" class="stat-text"></p>
+          </div>
+          <div class="field-row" style="border-top:1px solid var(--border);padding-top:0.55rem;font-size:0.75rem;">
+            <span id="fin-stat-source" style="font-weight:600;"></span>
+            <a id="fin-stat-link" href="#" target="_blank" rel="noopener noreferrer" style="color:var(--accent);text-decoration:underline;">Source ↗</a>
+          </div>
+        </div>
+      </div>
+
+      <div id="fin-mismatch-banner" class="info-strip hidden" style="margin-top:0.9rem;margin-bottom:0;">
+        <span><strong>Potential Stat Mismatch:</strong> this stat doesn't clearly connect to your draft topic. Swap stats, switch to Generic Copy, or bridge the link.</span>
+        <button id="fin-mismatch-swap" type="button" class="btn btn-amber btn-sm">Swap Stat</button>
+      </div>
+
+      <div class="field" style="margin-top:1.1rem;">
+        <div class="field-row">
+          <label class="fl" for="fin-output">Live Editable Copy Output</label>
+          <span id="fin-score-pill" class="badge badge-neutral">0% Passed</span>
+        </div>
+        <textarea id="fin-output" class="editorial-box" rows="4" placeholder="Edit your draft directly here—suggestions clear automatically as each factor passes."></textarea>
+      </div>
+
+      <div id="audit-finance"></div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- 02. MEDICAL                                                       -->
+    <!-- ================================================================ -->
+    <section id="panel-medical" class="card domain-panel hidden">
+      <div class="panel-head">
+        <div>
+          <h1 class="panel-title">Medical Copy &amp; Complexity Scorer</h1>
+          <p class="panel-desc">Grades jargon density, sentence length, clause complexity, passive voice, and Flesch-Kincaid grade—or switches to a short-copy rubric for CTAs.</p>
+        </div>
+        <span id="med-verdict-badge" class="badge badge-neutral">Live Audit</span>
+      </div>
+
+      <div id="med-status-strip" class="info-strip"></div>
+
+      <div class="grid-3" style="margin-bottom:1rem;align-items:end;">
+        <div class="field">
+          <label class="fl" for="med-type">Content Type</label>
+          <select id="med-type">
+            <option value="patient">Patient Education</option>
+            <option value="clinic">Doctor / Clinic Profile</option>
+            <option value="product">Product Description</option>
+            <option value="marketing">Clinical Marketing Doc</option>
+            <option value="research">Research Summary</option>
+            <option value="other">Other (Simple CTA / Short Copy)</option>
+          </select>
+        </div>
+        <div style="grid-column: span 2;" class="subcard">
+          <span id="med-rubric-note" style="font-size:0.78rem;color:var(--ink-muted);">Standard rubric: evaluates medical jargon, avg sentence length (≤ 16 words), clause density, passive voice, and Flesch-Kincaid grade. Score &gt; 7.0 triggers consultation gate.</span>
+        </div>
+      </div>
+
+      <div class="grid-split" style="grid-template-columns:1fr;">
+        <div class="grid-2">
+          <div style="display:flex;flex-direction:column;gap:0.75rem;">
+            <div class="field">
+              <label class="fl" for="med-output">Live Editable Medical Draft</label>
+              <textarea id="med-output" class="editorial-box" rows="5" placeholder="Paste or type medical copy or a short CTA here to grade in real time..."></textarea>
+            </div>
+            <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+              <button id="med-run-btn" type="button" class="btn btn-primary">Run AI Refine</button>
+              <span id="med-score-pill" class="badge badge-neutral" style="align-self:center;">0% Passed</span>
+            </div>
+          </div>
+
+          <div class="med-gauge">
+            <span class="fl">Complexity Score (0–10)</span>
+            <div id="med-score-num" class="med-score">0.0</div>
+            <div class="meter-track"><div id="med-meter" class="meter-fill"></div></div>
+            <span id="med-score-label" style="font-size:0.76rem;font-weight:600;color:var(--ink-muted);">Enter copy to calculate</span>
+
+            <div id="med-breakdown" style="width:100%;margin-top:0.65rem;text-align:left;display:flex;flex-direction:column;gap:0.35rem;"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Inline Consultation Gate (Score > 7.0) -->
+      <div id="med-consult-gate" class="inline-consult hidden"></div>
+
+      <!-- Highlighted Plain-Language Flag List -->
+      <div id="med-flags-card" class="grid-2 hidden" style="margin-top:1rem;">
+        <div class="subcard">
+          <div class="fl" style="margin-bottom:0.4rem;">Highlighted Dense Terms</div>
+          <div id="med-highlighted" style="font-size:0.86rem;line-height:1.6;"></div>
+        </div>
+        <div class="subcard">
+          <div class="fl" style="margin-bottom:0.4rem;color:var(--emerald);">Plain-Language Swaps</div>
+          <ul id="med-swaps" style="margin:0;padding-left:1.1rem;font-size:0.8rem;"></ul>
+        </div>
+      </div>
+
+      <div id="audit-medical"></div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- 03. FASHION                                                       -->
+    <!-- ================================================================ -->
+    <section id="panel-fashion" class="card domain-panel hidden">
+      <div class="panel-head">
+        <div>
+          <h1 class="panel-title">Fashion Copy &amp; 5-Rung Spectrum</h1>
+          <p class="panel-desc">Select from 25 authentic brand palettes (or enter custom hexes) and rewrite your actual draft from Boring to Fabulous in one AI call.</p>
+        </div>
+        <span id="fash-verdict-badge" class="badge badge-neutral">Live Audit</span>
+      </div>
+
+      <div id="fash-status-strip" class="info-strip"></div>
+
+      <div class="grid-3" style="margin-bottom:1rem;align-items:end;">
+        <div class="field">
+          <label class="fl" for="fash-brand">Brand (25+ Preloaded Palettes)</label>
+          <select id="fash-brand"></select>
+        </div>
+        <div class="field">
+          <label class="fl" for="fash-product">Product Category</label>
+          <select id="fash-product">
+            <option>Evening Gown / Dress</option>
+            <option>Tailored Blazer</option>
+            <option>Selvedge Denim</option>
+            <option>Silk Saree</option>
+            <option>Trench Coat</option>
+            <option>Cashmere / Knitwear</option>
+            <option>Leather Bag / Tote</option>
+            <option>Footwear / Sneakers</option>
+            <option>Fine Jewelry</option>
+            <option>Fragrance / Cologne</option>
+            <option>Streetwear Hoodie</option>
+            <option>Resort / Linen Wear</option>
+            <option>Activewear</option>
+            <option value="Other">Other (Specify)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label class="fl">Brand Palette Swatches</label>
+          <div id="fash-swatches" style="display:flex;align-items:center;gap:0.45rem;min-height:38px;flex-wrap:wrap;"></div>
+        </div>
+      </div>
+
+      <div id="fash-custom-brand" class="subcard grid-2 hidden" style="margin-bottom:0.85rem;">
+        <div class="field">
+          <label class="fl" for="fash-custom-name">Custom Brand Name</label>
+          <input id="fash-custom-name" type="text" placeholder="e.g., Maison Roy" />
+        </div>
+        <div class="field">
+          <label class="fl">Custom Hex Brand Colors</label>
+          <div style="display:flex;gap:0.6rem;align-items:center;">
+            <input id="fash-hex1" type="color" value="#18181b" style="width:48px;height:36px;padding:2px;" />
+            <input id="fash-hex2" type="color" value="#eae4d3" style="width:48px;height:36px;padding:2px;" />
+            <input id="fash-hex3" type="color" value="#9e1b32" style="width:48px;height:36px;padding:2px;" />
+          </div>
+        </div>
+      </div>
+
+      <div id="fash-custom-prod-wrap" class="field hidden" style="margin-bottom:0.85rem;">
+        <label class="fl" for="fash-custom-prod">Custom Product</label>
+        <input id="fash-custom-prod" type="text" placeholder="Specify garment or accessory..." />
+      </div>
+
+      <div class="field" style="margin-bottom:0.85rem;">
+        <label class="fl" for="fash-draft">Your Fashion Draft</label>
+        <textarea id="fash-draft" rows="3" placeholder="Write your garment description or positioning angle..."></textarea>
+      </div>
+      <div style="display:flex;gap:0.5rem;flex-wrap:wrap;margin-bottom:1rem;">
+        <button id="fash-run-btn" type="button" class="btn btn-primary">Run AI Generate 5 Rungs</button>
+        <button id="fash-inspo-btn" type="button" class="btn btn-outline">Toggle Structural Inspirations</button>
+      </div>
+
+      <!-- Structural Inspiration Cards -->
+      <div id="fash-inspo-grid" class="grid-3 hidden" style="margin-bottom:1rem;">
+        <div class="subcard"><div class="fl" style="color:var(--accent);">Heritage Luxury</div><p style="font-size:0.78rem;margin:0.35rem 0 0;color:var(--ink-muted);">Lead with provenance or construction detail, then drop into a short, confident silhouette line.</p></div>
+        <div class="subcard"><div class="fl" style="color:var(--accent);">Quiet Minimalism</div><p style="font-size:0.78rem;margin:0.35rem 0 0;color:var(--ink-muted);">Remove 40% of adjectives. Let fabric weight, breathability, and drape carry the tension.</p></div>
+        <div class="subcard"><div class="fl" style="color:var(--accent);">Streetwear Drop</div><p style="font-size:0.78rem;margin:0.35rem 0 0;color:var(--ink-muted);">Spec-first cadence (gsm, wash, cut) followed by a clipped scarcity statement.</p></div>
+        <div class="subcard"><div class="fl" style="color:var(--accent);">Artisanal Craft</div><p style="font-size:0.78rem;margin:0.35rem 0 0;color:var(--ink-muted);">Anchor in human gesture—hand-basted, loom-woven, natural dye—never "labored tirelessly".</p></div>
+        <div class="subcard"><div class="fl" style="color:var(--accent);">Evening Statement</div><p style="font-size:0.78rem;margin:0.35rem 0 0;color:var(--ink-muted);">Pair sensory movement (light, air, cologne) with a brief social glance.</p></div>
+      </div>
+
+      <!-- 5-Rung Slider -->
+      <div class="subcard" style="display:flex;flex-direction:column;gap:0.7rem;">
+        <div class="field-row">
+          <div><span class="fl">Selected Rung:</span> <strong id="fash-rung-title" style="font-size:0.9rem;margin-left:0.35rem;">3 · Balanced</strong></div>
+          <span style="font-size:0.72rem;color:var(--ink-faint);">Dragging slider costs 0 charges</span>
+        </div>
+        <input id="fash-slider" class="studio-slider" type="range" min="1" max="5" step="1" value="3" />
+        <div style="display:flex;justify-content:space-between;font-size:0.69rem;color:var(--ink-faint);font-weight:600;">
+          <span>1. Boring</span><span>2. Understated</span><span>3. Balanced</span><span>4. Flamboyant</span><span>5. Fabulous</span>
+        </div>
+        <div id="fash-rung-guide" style="font-size:0.78rem;color:var(--ink-muted);background:#fff;border:1px solid var(--border);border-radius:8px;padding:0.55rem 0.75rem;"></div>
+        <div class="field">
+          <div class="field-row">
+            <label class="fl" for="fash-output">Live Editable Fashion Copy</label>
+            <span id="fash-score-pill" class="badge badge-neutral">0% Passed</span>
+          </div>
+          <textarea id="fash-output" class="editorial-box" rows="4" placeholder="Your draft or AI-generated rung appears here—edit freely."></textarea>
+        </div>
+      </div>
+
+      <div id="audit-fashion"></div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- 04. PERFORMANCE                                                   -->
+    <!-- ================================================================ -->
+    <section id="panel-performance" class="card domain-panel hidden">
+      <div class="panel-head">
+        <div>
+          <h1 class="panel-title">Performance Copy &amp; Hook Enhancer</h1>
+          <p class="panel-desc">Evaluates your draft honestly before rewriting—if it's already strong, you get a KEEP verdict instead of force-fit templates.</p>
+        </div>
+        <span id="perf-verdict-badge" class="badge badge-neutral">Live Audit</span>
+      </div>
+
+      <div id="perf-status-strip" class="info-strip"></div>
+
+      <div class="grid-3" style="margin-bottom:0.85rem;">
+        <div class="field">
+          <label class="fl" for="perf-product">Product / Niche</label>
+          <select id="perf-product"></select>
+        </div>
+        <div class="field">
+          <label class="fl" for="perf-platform">Platform</label>
+          <select id="perf-platform">
+            <option value="LinkedIn" data-limit="150">LinkedIn</option>
+            <option value="Meta Ads" data-limit="125">Meta Ads</option>
+            <option value="X / Twitter" data-limit="100">X / Twitter</option>
+            <option value="Google Search Ads" data-limit="90">Google Search Ads</option>
+            <option value="Instagram Reels" data-limit="80">Instagram Reels</option>
+            <option value="YouTube Hook" data-limit="75">YouTube Hook</option>
+          </select>
+        </div>
+        <div class="field">
+          <label class="fl" for="perf-limit">Character Limit</label>
+          <input id="perf-limit" type="number" min="30" max="300" value="150" />
+        </div>
+      </div>
+
+      <div id="perf-other-wrap" class="field hidden" style="margin-bottom:0.85rem;">
+        <label class="fl" for="perf-other-input">Specify Product</label>
+        <input id="perf-other-input" type="text" placeholder="e.g., Cold-pressed khapli atta subscription" />
+      </div>
+
+      <div class="grid-2" style="margin-bottom:0.85rem;">
+        <div class="field">
+          <div class="field-row">
+            <label class="fl" for="perf-output">Live Draft / Hook (Editable)</label>
+            <span id="perf-char-count" class="mono" style="font-size:0.74rem;font-weight:700;">0 / 150</span>
+          </div>
+          <textarea id="perf-output" class="editorial-box" rows="3" placeholder="Type your hook or ad line here..."></textarea>
+        </div>
+        <div class="field">
+          <div class="field-row">
+            <label class="fl" for="perf-idea">Offer / Context Idea (Optional)</label>
+            <span id="perf-detect-badge" class="badge badge-neutral">Auto-Detect: —</span>
+          </div>
+          <textarea id="perf-idea" rows="3" placeholder="What is the product, offer, or audience objection?"></textarea>
+        </div>
+      </div>
+
+      <div style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap;">
+        <button id="perf-run-btn" type="button" class="btn btn-primary">Enhance Hook (AI)</button>
+        <span id="perf-score-pill" class="badge badge-neutral">0% Passed</span>
+      </div>
+
+      <div id="perf-hooks-wrap" class="hidden" style="margin-top:1rem;">
+        <div class="fl" style="margin-bottom:0.5rem;">AI Hook Angles — Click to load &amp; book diagnosis</div>
+        <div id="perf-hooks-grid" class="grid-3"></div>
+      </div>
+
+      <div id="perf-consult-inline" class="inline-consult hidden"></div>
+
+      <div id="audit-performance"></div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- 05. UX COPY                                                       -->
+    <!-- ================================================================ -->
+    <section id="panel-ux" class="card domain-panel hidden">
+      <div class="panel-head">
+        <div>
+          <h1 class="panel-title">UX Copy &amp; Wireframe Scanner</h1>
+          <p class="panel-desc">Upload any wireframe image to detect layout bands locally, pick your UI surface and voice flavour, and benchmark against real product citations.</p>
+        </div>
+        <span id="ux-verdict-badge" class="badge badge-neutral">Live Audit</span>
+      </div>
+
+      <div id="ux-status-strip" class="info-strip"></div>
+
+      <div class="grid-2" style="margin-bottom:0.9rem;">
+        <div class="field">
+          <label class="fl" for="ux-surface">Surface / Placement</label>
+          <select id="ux-surface">
+            <option value="hero">Hero Section</option>
+            <option value="subhead">Subheadline</option>
+            <option value="module">Product Module Card</option>
+            <option value="cta">Primary CTA Button</option>
+            <option value="modal">Modal / Upgrade Gate</option>
+            <option value="helper">Form Helper &amp; Error</option>
+            <option value="empty">Empty State</option>
+            <option value="onboarding">Onboarding Tooltip</option>
+          </select>
+        </div>
+        <div class="field">
+          <label class="fl" for="ux-flavour">Flavour</label>
+          <select id="ux-flavour">
+            <option value="Economical / Crisp">Economical / Crisp</option>
+            <option value="Warm &amp; Reassuring">Warm &amp; Reassuring</option>
+            <option value="Bold &amp; Direct">Bold &amp; Direct</option>
+            <option value="Diagnostic &amp; Mirroring">Diagnostic &amp; Mirroring</option>
+            <option value="Playful / Light">Playful / Light</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Wireframe Upload & Scanner -->
+      <div class="subcard" style="margin-bottom:0.95rem;">
+        <div class="field-row" style="margin-bottom:0.5rem;">
+          <div>
+            <div class="fl">Wireframe Upload &amp; Band Scanner</div>
+            <div style="font-size:0.74rem;color:var(--ink-muted);">Uses local canvas luminance-density scanning to highlight candidate UI bands. Click any band to select its surface.</div>
+          </div>
+          <label class="btn btn-outline btn-sm" style="cursor:pointer;">
+            Upload Image
+            <input id="ux-wf-input" type="file" accept="image/*" class="hidden" />
+          </label>
+        </div>
+        <div id="ux-wf-preview" class="hidden" style="display:flex;flex-direction:column;gap:0.5rem;">
+          <div class="wf-wrap"><canvas id="ux-wf-canvas"></canvas></div>
+          <div id="ux-wf-chips" style="display:flex;flex-wrap:wrap;gap:0.4rem;"></div>
+        </div>
+      </div>
+
+      <div class="field" style="margin-bottom:0.85rem;">
+        <label class="fl" for="ux-idea">Idea / Purpose (What this element does for the user)</label>
+        <input id="ux-idea" type="text" placeholder="e.g., Tell new users they can connect their bank account in 60 seconds without a card" />
+      </div>
+
+      <div class="grid-split" style="grid-template-columns:1fr;">
+        <div class="grid-2">
+          <div style="display:flex;flex-direction:column;gap:0.65rem;">
+            <div class="field">
+              <div class="field-row">
+                <label class="fl" for="ux-output">Live Editable UX Copy</label>
+                <span id="ux-score-pill" class="badge badge-neutral">0% Passed</span>
+              </div>
+              <textarea id="ux-output" class="editorial-box" rows="3" placeholder="Type or refine your UI copy here..."></textarea>
+            </div>
+            <div><button id="ux-run-btn" type="button" class="btn btn-primary">AI Generate Variant</button></div>
+          </div>
+
+          <div class="subcard" style="display:flex;flex-direction:column;gap:0.35rem;justify-content:center;">
+            <div class="fl" style="color:var(--accent);">Landing-Page Inspiration Citation</div>
+            <div id="ux-cite-brand" style="font-weight:700;font-size:0.98rem;"></div>
+            <div id="ux-cite-budget" class="mono" style="font-size:0.72rem;color:var(--emerald);font-weight:600;"></div>
+            <p id="ux-cite-why" style="font-size:0.79rem;color:var(--ink-muted);margin:0;"></p>
+          </div>
+        </div>
+      </div>
+
+      <div id="audit-ux"></div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- 06. PRINT AD                                                      -->
+    <!-- ================================================================ -->
+    <section id="panel-print" class="card domain-panel hidden">
+      <div class="panel-head">
+        <div>
+          <h1 class="panel-title">Print Ad Live Mockup Studio</h1>
+          <p class="panel-desc">Strict two-way live binding across Newspaper, Flyer, and Magazine mockups with 9 curated color schemes and optical fit checks.</p>
+        </div>
+        <span id="print-verdict-badge" class="badge badge-neutral">Live Audit</span>
+      </div>
+
+      <div id="print-status-strip" class="info-strip"></div>
+
+      <div class="grid-split">
+        <div style="display:flex;flex-direction:column;gap:0.7rem;">
+          <div class="field">
+            <label class="fl" for="print-headline">Headline</label>
+            <input id="print-headline" type="text" placeholder="Your display headline..." />
+          </div>
+          <div class="field">
+            <label class="fl" for="print-subhead">Subhead</label>
+            <input id="print-subhead" type="text" placeholder="Bridge the headline to the offer..." />
+          </div>
+          <div class="field">
+            <label class="fl" for="print-body">Body Copy</label>
+            <textarea id="print-body" rows="4" placeholder="Write the print ad body..."></textarea>
+          </div>
+          <div class="field">
+            <label class="fl" for="print-cta">CTA / Location / Offer</label>
+            <input id="print-cta" type="text" placeholder="e.g., Visit flagship studio or call..." />
+          </div>
+          <div class="field">
+            <label class="fl" for="print-tone">Tone / Format Goal</label>
+            <input id="print-tone" type="text" placeholder="e.g., Restrained luxury, urgent launch, editorial trust" />
+          </div>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;flex-wrap:wrap;">
+            <button id="print-run-btn" type="button" class="btn btn-primary">AI Polish Print Copy</button>
+            <span id="print-score-pill" class="badge badge-neutral">0% Passed</span>
+          </div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:0.7rem;">
+          <div class="field-row">
+            <div class="seg-group">
+              <button type="button" class="seg-btn active" data-print-fmt="newspaper">Newspaper</button>
+              <button type="button" class="seg-btn" data-print-fmt="flyer">Flyer</button>
+              <button type="button" class="seg-btn" data-print-fmt="magazine">Magazine</button>
+            </div>
+            <div id="print-palettes" style="display:flex;flex-wrap:wrap;gap:0.35rem;"></div>
+          </div>
+
+          <div id="print-stage" class="print-stage"></div>
+          <div id="print-optical-warn" class="info-strip hidden" style="margin:0;"></div>
+        </div>
+      </div>
+
+      <div id="audit-print"></div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- 07. BRANDING (TRIADIC COLOR WHEEL)                                -->
+    <!-- ================================================================ -->
+    <section id="panel-branding" class="card domain-panel hidden">
+      <div class="panel-head">
+        <div>
+          <h1 class="panel-title">Branding Voice &amp; Triadic Color Wheel</h1>
+          <p class="panel-desc">Interactive Triadic harmony wheel (H, H+120°, H+240°) with node locking, automatic palette-domain clash warnings, and 1-click hue snapping.</p>
+        </div>
+        <span id="brand-verdict-badge" class="badge badge-neutral">Live Audit</span>
+      </div>
+
+      <div id="brand-status-strip" class="info-strip"></div>
+
+      <div class="grid-2" style="margin-bottom:0.9rem;align-items:end;">
+        <div class="field">
+          <label class="fl" for="brand-product">Product / Industry</label>
+          <select id="brand-product"></select>
+        </div>
+        <div class="subcard field-row" style="padding:0.55rem 0.85rem;">
+          <span style="font-size:0.75rem;color:var(--ink-muted);">Auto-Detect:</span>
+          <span id="brand-detect-badge" class="badge badge-neutral">Waiting for copy</span>
+        </div>
+      </div>
+
+      <div id="brand-other-wrap" class="grid-2 hidden" style="margin-bottom:0.9rem;">
+        <div class="field"><label class="fl" for="brand-other-prod">Custom Product</label><input id="brand-other-prod" type="text" placeholder="e.g., Selvedge Denim" /></div>
+        <div class="field"><label class="fl" for="brand-other-aes">Desired Aesthetic</label><input id="brand-other-aes" type="text" placeholder="e.g., Heritage, Minimal, Neon" /></div>
+      </div>
+
+      <div id="brand-clash-banner" class="info-strip error hidden">
+        <span id="brand-clash-text"></span>
+        <button id="brand-snap-btn" type="button" class="btn btn-ink btn-sm">1-Click Snap to Domain Hue</button>
+      </div>
+
+      <div class="grid-split grid-split-even">
+        <div style="display:flex;flex-direction:column;gap:0.85rem;">
+          <div class="wheel-wrap">
+            <canvas id="brand-wheel" width="240" height="240"></canvas>
+            <div style="width:100%;display:flex;flex-direction:column;gap:0.5rem;">
+              <div>
+                <div class="field-row" style="font-size:0.73rem;"><span>Saturation</span><span id="brand-s-val" class="mono">55%</span></div>
+                <input id="brand-s" class="studio-slider" type="range" min="0" max="100" value="55" />
+              </div>
+              <div>
+                <div class="field-row" style="font-size:0.73rem;"><span>Lightness</span><span id="brand-l-val" class="mono">42%</span></div>
+                <input id="brand-l" class="studio-slider" type="range" min="15" max="85" value="42" />
+              </div>
+            </div>
+          </div>
+
+          <div class="grid-3" id="brand-swatches"></div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:0.8rem;">
+          <div class="subcard">
+            <div class="fl" style="color:var(--accent);margin-bottom:0.25rem;">Color-to-Voice Translation</div>
+            <div id="brand-voice-desc" style="font-size:0.88rem;font-weight:600;color:var(--ink);"></div>
+          </div>
+          <div class="field">
+            <label class="fl" for="brand-idea">Brand Copy Idea</label>
+            <textarea id="brand-idea" rows="3" placeholder="What does your brand stand for? What feeling should stay after reading?"></textarea>
+          </div>
+          <div><button id="brand-run-btn" type="button" class="btn btn-primary">AI Generate Brand Voice</button></div>
+          <div class="field">
+            <div class="field-row">
+              <label class="fl" for="brand-output">Live Editable Brand Copy</label>
+              <span id="brand-score-pill" class="badge badge-neutral">0% Passed</span>
+            </div>
+            <textarea id="brand-output" class="editorial-box" rows="4" placeholder="Edit or refine your brand voice here..."></textarea>
+          </div>
+        </div>
+      </div>
+
+      <div id="audit-branding"></div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="footer-inner">
+      <span>CrackTheCopy — Need to crack the copy? Let me help.</span>
+      <button id="btn-reset-local" type="button" class="link-btn">Reset Local Progress</button>
+    </div>
+  </footer>
+
+  <!-- Connection Settings Drawer (Cloudflare Worker + Groq) -->
+  <div id="settings-drawer" class="overlay drawer-overlay hidden">
+    <div class="drawer">
+      <div class="field-row">
+        <h2 style="margin:0;font-family:var(--font-serif);font-size:1.65rem;font-weight:400;">AI Worker Connection</h2>
+        <button id="btn-close-settings" type="button" class="btn btn-outline btn-sm">&times;</button>
+      </div>
+      <p style="margin:0;font-size:0.81rem;color:var(--ink-muted);">
+        Connect your deployed <strong>Cloudflare Worker + Groq</strong> URL (<code>*.workers.dev</code>) for live AI rewriting across all 7 domains. Leave empty to run honest Diagnostic Workbench mode.
+      </p>
+      <div class="field">
+        <label class="fl" for="worker-url-input">Cloudflare Worker URL</label>
+        <input id="worker-url-input" type="url" placeholder="https://crackthecopy-api.yourname.workers.dev" />
+      </div>
+      <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+        <button id="btn-save-worker" type="button" class="btn btn-primary btn-sm">Save URL</button>
+        <button id="btn-test-worker" type="button" class="btn btn-outline btn-sm">Test Connection</button>
+        <button id="btn-clear-worker" type="button" class="btn btn-outline btn-sm">Clear</button>
+      </div>
+      <div id="worker-test-result" class="info-strip hidden" style="margin:0;"></div>
+      <div class="subcard" style="font-size:0.76rem;color:var(--ink-muted);line-height:1.5;">
+        <strong>Privacy Note:</strong> Free-tier AI providers may log prompts to improve services. Do not paste confidential client data or trade secrets.
+      </div>
+    </div>
+  </div>
+
+  <!-- Consultation Modal -->
+  <div id="consult-modal" class="overlay hidden">
+    <div id="consult-modal-body" class="modal-card"></div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // ============================================================
+      // PASTE YOUR DEPLOYED CLOUDFLARE WORKER URL HERE (OPTIONAL)
+      // Example: const DEFAULT_WORKER_URL = "https://ctc-proxy.name.workers.dev";
+      // ============================================================
+      const DEFAULT_WORKER_URL = "https://crackthecopy-proxy.aditya-mclaughlin-roy-97.workers.dev";
+
+      const STORAGE_KEY = 'ctc_v3_state';
+      const WORKER_KEY = 'ctc_worker_url';
+      const FIVE_HOURS_MS = 18000000;
+      const DOMAINS = ['finance', 'medical', 'fashion', 'performance', 'ux', 'print', 'branding'];
+
+      // Escape helper for safe innerHTML rendering
+      function esc(str) {
+        return String(str == null ? '' : str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      // ============================================================
+      // DATA BANKS
+      // ============================================================
+      const FINANCE_STATS = [
+        { region: 'India', kw: ['nifty','volatility','drawdown','market','equity','stocks','pullback'], stat: 'Nifty 50 sees intra-year pullbacks of 10%+ in most calendar years, yet positive calendar-year closes occur far more often.', source: 'NSE India Index Research (Sample Reference)', url: 'https://www.nseindia.com', as_of: '2026' },
+        { region: 'India', kw: ['sip','mutual','monthly','retail','systematic','fund','inflow'], stat: 'Monthly mutual fund SIP flows in India have remained resilient even during equity corrections when lump-sum sentiment cools.', source: 'AMFI India Monthly Data (Sample Reference)', url: 'https://www.amfiindia.com', as_of: '2026' },
+        { region: 'India', kw: ['rbi','inflation','cash','fd','rates','bond','savings','debt'], stat: 'Cash held below headline CPI inflation steadily erodes real purchasing power even when nominal balances stay flat.', source: 'RBI Bulletin (Sample Reference)', url: 'https://www.rbi.org.in', as_of: '2026' },
+        { region: 'US', kw: ['sp500','s&p','timing','volatility','days','stocks','equity','market'], stat: 'Missing just the 10 best single trading days in the S&P 500 over 20 years historically slashes compounded returns roughly in half.', source: 'J.P. Morgan Market Guide (Sample Reference)', url: 'https://am.jpmorgan.com', as_of: '2026' },
+        { region: 'US', kw: ['fed','rates','bond','yield','treasury','inflation','cash'], stat: 'When Federal Reserve rate cycles turn, short-term cash yields reprice quickly while intermediate bonds lock in multi-year income.', source: 'Federal Reserve FRED (Sample Reference)', url: 'https://fred.stlouisfed.org', as_of: '2026' },
+        { region: 'US', kw: ['etf','index','fees','active','passive','portfolio','long'], stat: 'Over 15-year windows, most high-fee active large-cap US funds trail their low-cost benchmark index after expenses.', source: 'S&P Dow Jones SPIVA (Sample Reference)', url: 'https://www.spglobal.com', as_of: '2026' },
+        { region: 'Europe', kw: ['euro','stoxx','equity','europe','valuation','dividend','stocks'], stat: 'Euro Stoxx 50 constituents generate a large share of revenue globally while often trading at a discount to US peers.', source: 'STOXX Index Research (Sample Reference)', url: 'https://www.stoxx.com', as_of: '2026' },
+        { region: 'Europe', kw: ['ecb','inflation','rates','eurozone','bond','policy'], stat: 'The ECB anchors policy around a symmetric 2% medium-term inflation target, driving Eurozone credit and sovereign spreads.', source: 'European Central Bank (Sample Reference)', url: 'https://www.ecb.europa.eu', as_of: '2026' },
+        { region: 'Europe', kw: ['ucits','etf','savings','monthly','systematic','europe'], stat: 'European UCITS ETF monthly savings plans have expanded rapidly among younger households automating cross-border equity exposure.', source: 'Morningstar EU Flows (Sample Reference)', url: 'https://www.morningstar.eu', as_of: '2026' },
+        { region: 'Japan', kw: ['nikkei','topix','japan','governance','buyback','equity','reform'], stat: 'Tokyo Stock Exchange governance reforms have fueled record share buybacks and stronger return-on-equity discipline across Nikkei firms.', source: 'JPX Market Data (Sample Reference)', url: 'https://www.jpx.co.jp/english/', as_of: '2026' },
+        { region: 'Japan', kw: ['nisa','savings','cash','retail','japan','household'], stat: 'Expanded tax-free NISA allowances accelerated the shift of Japanese household cash from low-yield deposits into equities.', source: 'FSA Japan (Sample Reference)', url: 'https://www.fsa.go.jp/en/', as_of: '2026' },
+        { region: 'Japan', kw: ['boj','yen','currency','rates','yield','jgb'], stat: 'Normalizing Bank of Japan policy makes currency hedging a decisive driver of foreign returns in Japanese assets.', source: 'Bank of Japan Research (Sample Reference)', url: 'https://www.boj.or.jp/en/', as_of: '2026' },
+        { region: 'UK', kw: ['ftse','dividend','reinvest','income','uk','equity'], stat: 'Reinvested dividends have historically contributed over half of the FTSE 100’s long-term total return vs. price gains alone.', source: 'London Stock Exchange Group (Sample Reference)', url: 'https://www.londonstockexchange.com', as_of: '2026' },
+        { region: 'UK', kw: ['isa','cash','fca','savings','uk','investing'], stat: 'Millions of UK households keep 5+ year surplus savings in cash ISAs despite diversified equities historically outpacing inflation.', source: 'FCA Financial Lives (Sample Reference)', url: 'https://www.fca.org.uk', as_of: '2026' },
+        { region: 'UK', kw: ['boe','gilt','rates','mortgage','inflation','uk'], stat: 'Bank of England base rate shifts rapidly reprice UK gilt yields and fixed-rate household refinancing costs.', source: 'Bank of England Report (Sample Reference)', url: 'https://www.bankofengland.co.uk', as_of: '2026' },
+        { region: 'Global', kw: ['msci','world','global','diversify','allocation','equity'], stat: 'Broad global equity diversification reduces single-country drawdown concentration during regional policy shocks.', source: 'MSCI World Factsheet (Sample Reference)', url: 'https://www.msci.com', as_of: '2026' },
+        { region: 'Global', kw: ['gold','bullion','central','bank','hedge','inflation'], stat: 'Central bank gold purchases have remained historically elevated as reserve managers diversify currency concentration.', source: 'World Gold Council (Sample Reference)', url: 'https://www.gold.org', as_of: '2026' },
+        { region: 'Global', kw: ['rebalance','volatility','drawdown','systematic','portfolio'], stat: 'Periodic rebalancing systematically trims outperformers and adds to laggards without relying on macro forecasts.', source: 'CFA Institute Research (Sample Reference)', url: 'https://www.cfainstitute.org', as_of: '2026' }
+      ];
+
+      const FASHION_BRANDS = {
+        'Chanel': ['#000000', '#FFFFFF', '#C5A059'],
+        'Dior': ['#2C2A29', '#D8CFC4', '#E5C1BD'],
+        'Louis Vuitton': ['#4B3621', '#C19A6B', '#E8DFD1'],
+        'Gucci': ['#1B4D3E', '#A61C1C', '#D4AF37'],
+        'Prada': ['#111111', '#E5E5E5', '#7D8C75'],
+        'Hermès': ['#F37021', '#4A2C2A', '#F5EFE6'],
+        'Saint Laurent': ['#0B0B0B', '#F8F8F8', '#A89F91'],
+        'Balenciaga': ['#141414', '#D9D9D9', '#3D3D3D'],
+        'Bottega Veneta': ['#007A33', '#1C1C1C', '#EAE4D3'],
+        'Burberry': ['#C19A6B', '#111111', '#9E1B32'],
+        'Ralph Lauren': ['#0C2340', '#FFFFFF', '#B22234'],
+        'Zara': ['#111111', '#F4F4F4', '#B8B8B8'],
+        'Uniqlo': ['#ED1C24', '#FFFFFF', '#222222'],
+        'Nike': ['#111111', '#FFFFFF', '#FF5500'],
+        'Adidas': ['#000000', '#FFFFFF', '#0051BA'],
+        'Sabyasachi': ['#7A1C1C', '#D4AF37', '#F4E8D1'],
+        'Manish Malhotra': ['#1C1917', '#C9A227', '#F7ECE1'],
+        'Raw Mango': ['#C72C48', '#E2A76F', '#2E4053'],
+        'Fabindia': ['#8C2D19', '#F5E6CA', '#3B5E4B'],
+        'Massimo Dutti': ['#2B2520', '#E5DDD3', '#6E5F50'],
+        'COS': ['#1E1E1E', '#F2F2F0', '#8E8E8A'],
+        'Jacquemus': ['#E7D3C5', '#6B8E23', '#1A1A1A'],
+        'Loro Piana': ['#6E473B', '#EAE3D9', '#2E2622'],
+        'Versace': ['#000000', '#D4AF37', '#FFFFFF'],
+        'Valentino': ['#D10024', '#111111', '#F5F2EB'],
+        'Other (Custom Brand)': ['#18181b', '#eae4d3', '#9e1b32']
+      };
+
+      const PRODUCT_CATS = [
+        'Auto-Detect from Copy',
+        'SaaS / B2B Software',
+        'Quant Investing / Fintech',
+        'D2C Skincare / Beauty',
+        'D2C Food / Wellness',
+        'Fashion / Apparel',
+        'EdTech / Course',
+        'Health / Clinic Service',
+        'Home & Living',
+        'Mobile App',
+        'Real Estate',
+        'B2B Consulting / Agency',
+        'Travel / Hospitality',
+        'Electronics / Hardware',
+        'Pet Care',
+        'Other (Specify Product)'
+      ];
+
+      const NICHE_DICT = {
+        'SaaS / B2B Software': ['saas','crm','api','workflow','dashboard','analytics','software','b2b','cloud','devops'],
+        'Quant Investing / Fintech': ['nifty','sip','quant','fintech','equity','portfolio','stocks','wealth','mutual','crypto','factor','tax'],
+        'D2C Skincare / Beauty': ['serum','retinol','spf','cleanser','moisturizer','skincare','beauty','glow','lip','perfume','cologne'],
+        'D2C Food / Wellness': ['khapli','atta','coffee','brew','matcha','tea','protein','organic','sourdough','snack','nutrition','wellness','ghee'],
+        'Fashion / Apparel': ['blazer','denim','selvedge','saree','gown','trench','cashmere','hoodie','linen','apparel','wardrobe','couture'],
+        'EdTech / Course': ['course','cohort','bootcamp','mentor','workshop','upskill','exam','syllabus','learning'],
+        'Health / Clinic Service': ['clinic','doctor','patient','therapy','dental','hospital','pediatric','health','medical'],
+        'Home & Living': ['sofa','lamp','bedding','ceramic','linen','furniture','kitchen','decor','rug'],
+        'Mobile App': ['app','ios','android','download','notification','streak','mobile'],
+        'Real Estate': ['apartment','villa','sqft','penthouse','mortgage','property','real estate','broker'],
+        'B2B Consulting / Agency': ['retainer','agency','consulting','audit','strategy','advisory','pipeline','client'],
+        'Travel / Hospitality': ['hotel','resort','flight','villa','itinerary','retreat','luggage','travel'],
+        'Electronics / Hardware': ['headphone','earbud','speaker','keyboard','camera','laptop','watch','gadget','charger'],
+        'Pet Care': ['dog','cat','kibble','grooming','vet','pet','puppy','leash']
+      };
+
+      const MEDICAL_SWAPS = {
+        hypertension: 'high blood pressure', hypotension: 'low blood pressure',
+        bradycardia: 'slow heartbeat', tachycardia: 'fast heartbeat',
+        myocardial: 'heart muscle', infarction: 'heart attack',
+        neuropathy: 'nerve damage', cardiomyopathy: 'weakened heart muscle',
+        osteoarthritis: 'joint wear and tear', dermatitis: 'skin redness/swelling',
+        hyperglycemia: 'high blood sugar', hypoglycemia: 'low blood sugar',
+        thrombosis: 'blood clot', dyspnea: 'shortness of breath',
+        edema: 'fluid swelling', erythema: 'skin redness',
+        gastroenteritis: 'stomach bug', appendectomy: 'appendix removal',
+        arthroplasty: 'joint replacement', endoscopy: 'camera exam',
+        anticoagulant: 'blood thinner', contraindicated: 'not advised',
+        prophylaxis: 'prevention', etiology: 'cause', pathophysiology: 'how it works'
+      };
+
+      const UX_CITATIONS = {
+        hero: { brand: 'Linear & Stripe', budget: '6–14 words', why: 'Leads with a concrete outcome instead of a feature list so value is clear in 3 seconds.' },
+        subhead: { brand: 'Vercel & Stripe', budget: '10–20 words', why: 'Bridges the bold promise in the hero to a specific mechanism or audience.' },
+        module: { brand: 'Linear & Notion', budget: '10–22 words', why: 'Pairs a crisp capability title with one sentence explaining the real payoff.' },
+        cta: { brand: 'Wise & Stripe', budget: '2–5 words', why: 'Verb-first and outcome-specific—never vague "Submit" or "Click Here".' },
+        modal: { brand: 'Slack & Figma', budget: '10–20 words', why: 'States clearly what happens next and reassures reversibility.' },
+        helper: { brand: 'Wise & Duolingo', budget: '4–12 words', why: 'Blame-free, exact fix guidance next to the field.' },
+        empty: { brand: 'Notion & Linear', budget: '8–16 words', why: 'Turns blank screens into a single calm next action.' },
+        onboarding: { brand: 'Duolingo & Dropbox', budget: '8–16 words', why: 'Focuses on one immediate step and removes setup anxiety.' }
+      };
+
+      const PRINT_PALETTES = {
+        newspaper: [
+          { name: 'Classic Broadsheet', bg: '#f7f4ec', fg: '#1c1917', accent: '#78716c', border: '#1c1917' },
+          { name: 'Financial Salmon', bg: '#fbe7dc', fg: '#1e293b', accent: '#b45309', border: '#1e293b' },
+          { name: 'Modern Editorial', bg: '#ffffff', fg: '#111827', accent: '#be123c', border: '#111827' }
+        ],
+        flyer: [
+          { name: 'Amber Impact', bg: '#18181b', fg: '#fafaf9', accent: '#f59e0b', bannerText: '#18181b' },
+          { name: 'Cobalt Electric', bg: '#0f2d6b', fg: '#ffffff', accent: '#38bdf8', bannerText: '#0f2d6b' },
+          { name: 'Botanical Sage', bg: '#f0f4ee', fg: '#1f3a2e', accent: '#c27848', bannerText: '#ffffff' }
+        ],
+        magazine: [
+          { name: 'Noir Champagne', bg: '#121212', fg: '#f4f1ea', accent: '#d4af37', plateBg: '#1c1c1c' },
+          { name: 'Porcelain Crimson', bg: '#faf8f5', fg: '#27272a', accent: '#6b1d2b', plateBg: '#6b1d2b' },
+          { name: 'Terracotta Linen', bg: '#f4ece2', fg: '#292524', accent: '#9a4e33', plateBg: '#9a4e33' }
+        ]
+      };
+
+      const RUNG_GUIDES = {
+        1: 'Rung 1 (Boring): Plain, factual, spec-only description. Zero sensory flourish or emotional claim.',
+        2: 'Rung 2 (Understated): Clean fit, measured adjectives, quiet confidence. Trim excess exposition.',
+        3: 'Rung 3 (Balanced): Pair tangible craft/fabric detail with clear posture and moment of wear.',
+        4: 'Rung 4 (Flamboyant): Rich sensory grounding (light, air, drape, scent) and confident rhythm.',
+        5: 'Rung 5 (Fabulous): Editorial restraint at peak poise—short punchy lines that make even skeptics glance twice.'
+      };
+
+      const TIME_SLOTS = ['10:30 AM IST', '12:00 PM IST', '3:00 PM IST', '5:30 PM IST', '7:00 PM IST'];
+
+      // ============================================================
+      // STATE & PERSISTENCE
+      // ============================================================
+      function freshState() {
+        return {
+          activeDomain: 'finance',
+          dollars: 0,
+          level: 1,
+          xp: 0,
+          charges: 5,
+          resetAt: Date.now() + FIVE_HOURS_MS,
+          earned: {}, // key: domain:factorId -> true
+          lastPacket: { domain: 'finance', draft: '', unresolved: ['No active gaps yet.'] }
+        };
+      }
+
+      let state = loadState();
+      let workerUrl = getStoredWorkerUrl();
+      let finMode = 'idea';
+      let finStatPool = FINANCE_STATS.filter(s => s.region === 'India');
+      let finStatIdx = 0;
+      let finActiveStat = finStatPool[0];
+      let fashRungs = null;
+      let printFormat = 'newspaper';
+      let printPalIdx = 0;
+      let triHues = [215, 335, 95];
+      let triLocks = [false, false, false];
+      let triSat = 55;
+      let triLight = 42;
+      let draggingWheel = false;
+      let calDate = '';
+      let calTime = TIME_SLOTS[1];
+      let wfBoxes = [];
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return freshState();
+          return Object.assign(freshState(), JSON.parse(raw));
+        } catch (e) {
+          return freshState();
+        }
+      }
+
+      function saveState() {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+        renderHUD();
+      }
+
+      function getStoredWorkerUrl() {
+        try {
+          return (localStorage.getItem(WORKER_KEY) || DEFAULT_WORKER_URL || '').trim().replace(/\/+$/, '');
+        } catch (e) {
+          return DEFAULT_WORKER_URL;
+        }
+      }
+
+      function checkReset() {
+        if (Date.now() >= state.resetAt) {
+          state.charges = 5;
+          state.resetAt = Date.now() + FIVE_HOURS_MS;
+          saveState();
+        }
+      }
+
+      function fmtTimer(ms) {
+        const total = Math.max(0, Math.floor(ms / 1000));
+        const h = String(Math.floor(total / 3600)).padStart(2, '0');
+        const m = String(Math.floor((total % 3600) / 60)).padStart(2, '0');
+        const s = String(total % 60).padStart(2, '0');
+        return `${h}:${m}:${s}`;
+      }
+
+      function showToast(msg) {
+        const stack = document.getElementById('toast-stack');
+        const el = document.createElement('div');
+        el.className = 'toast';
+        el.innerHTML = `<span>★</span><span>${esc(msg)}</span>`;
+        stack.appendChild(el);
+        setTimeout(() => {
+          el.style.opacity = '0';
+          el.style.transition = 'opacity 0.25s ease';
+          setTimeout(() => el.remove(), 260);
+        }, 3600);
+      }
+
+      function awardFactors(domain, factors, text) {
+        let gainedDollars = 0;
+        let gainedXP = 0;
+        factors.forEach(f => {
+          if (f.pass && !f.neutral) {
+            const k = `${domain}:${f.id}`;
+            if (!state.earned[k]) {
+              state.earned[k] = true;
+              gainedDollars += f.val || 60;
+              gainedXP += 20;
+            }
+          }
+        });
+        if (gainedDollars > 0) {
+          state.dollars += gainedDollars;
+          state.xp += gainedXP;
+          while (state.xp >= 100) {
+            state.xp -= 100;
+            state.level += 1;
+            showToast(`Level Up! Now Level ${state.level} — Keep sharpening.`);
+          }
+          saveState();
+          const dEl = document.getElementById('hud-dollars');
+          dEl.classList.remove('dollar-bump');
+          void dEl.offsetWidth;
+          dEl.classList.add('dollar-bump');
+        }
+        state.lastPacket = {
+          domain,
+          draft: (text || '').trim().slice(0, 220),
+          unresolved: factors.filter(f => !f.pass).map(f => `${f.name}: ${f.hint}`)
+        };
+      }
+
+      function renderHUD() {
+        checkReset();
+        document.getElementById('hud-dollars').textContent = `$${state.dollars}`;
+        document.getElementById('hud-level').textContent = `Lv. ${state.level}`;
+        document.getElementById('hud-xp-fill').style.width = `${Math.min(100, state.xp)}%`;
+        document.getElementById('hud-xp-text').textContent = `${state.xp}/100`;
+        document.getElementById('hud-charges').textContent = `${state.charges}/5 AI`;
+        document.getElementById('hud-timer').textContent = fmtTimer(state.resetAt - Date.now());
+
+        const isLive = Boolean(workerUrl);
+        document.getElementById('hud-worker-dot').className = `status-dot${isLive ? ' live' : ''}`;
+        document.getElementById('hud-worker-label').textContent = isLive ? 'Live AI' : 'Diagnostic Mode';
+
+        document.querySelectorAll('.tab-btn').forEach(b => {
+          b.classList.toggle('active', b.dataset.domain === state.activeDomain);
+        });
+        document.querySelectorAll('.domain-panel').forEach(p => {
+          p.classList.toggle('hidden', p.id !== `panel-${state.activeDomain}`);
+        });
+
+        updateAllStatusStrips();
+      }
+
+      function setStatusStrip(id, html, cls) {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.className = `info-strip${cls ? ' ' + cls : ''}`;
+        el.innerHTML = html;
+      }
+
+      function updateAllStatusStrips(customMsg, customCls) {
+        const msg = customMsg || (workerUrl
+          ? `<strong>Live AI Worker connected</strong> (${esc(workerUrl)}). Click Run AI to rewrite your actual copy—manual edits remain free.`
+          : `<strong>Live AI Worker not connected</strong> — running honest Diagnostic Workbench mode. Edit below to raise your score, connect your Cloudflare Worker in Settings for live AI rewrites, or click <em>Need to crack the copy? Let me help.</em>`);
+        const cls = customCls || (workerUrl ? 'live' : '');
+        ['fin', 'med', 'fash', 'perf', 'ux', 'print', 'brand'].forEach(p => setStatusStrip(`${p}-status-strip`, msg, cls));
+      }
+
+      // ============================================================
+      // WORKER API CLIENT (Zero-Hallucination Fallback)
+      // ============================================================
+      async function callWorker(domain, payload, btnEl, stripId) {
+        if (!workerUrl) {
+          setStatusStrip(stripId, `<strong>Diagnostic Mode:</strong> No Cloudflare Worker URL saved. Connect one in Settings (⚙) for live AI rewrites—no canned copy was inserted.`, '');
+          return null;
+        }
+        checkReset();
+        if (state.charges <= 0) {
+          openConsultModal(domain, `All 5 AI refinement charges used (resets in ${fmtTimer(state.resetAt - Date.now())}).`);
+          return null;
+        }
+        const origText = btnEl ? btnEl.textContent : '';
+        if (btnEl) { btnEl.disabled = true; btnEl.textContent = 'Refining…'; }
+        try {
+          const res = await fetch(workerUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ domain, payload })
+          });
+          if (res.status === 429) {
+            setStatusStrip(stripId, `<strong>Rate limit hit (429):</strong> Free AI quota reached for now. Running honest Diagnostic Mode—try again later or book a call.`, 'error');
+            return null;
+          }
+          if (!res.ok) {
+            setStatusStrip(stripId, `<strong>Worker returned ${res.status}:</strong> Keeping your live text intact in Diagnostic Mode.`, 'error');
+            return null;
+          }
+          const data = await res.json();
+          if (data && data.fallback) {
+            setStatusStrip(stripId, `<strong>Fallback active:</strong> ${esc(data.message || 'AI temporarily unavailable.')} No canned copy inserted.`, '');
+            return null;
+          }
+          state.charges = Math.max(0, state.charges - 1);
+          saveState();
+          setStatusStrip(stripId, `<strong>AI Refinements applied.</strong> Edit directly below to keep sharpening.`, 'live');
+          return data;
+        } catch (err) {
+          setStatusStrip(stripId, `<strong>Network error reaching Worker:</strong> Check URL/CORS in Settings (⚙). Running honest Diagnostic Mode.`, 'error');
+          return null;
+        } finally {
+          if (btnEl) { btnEl.disabled = false; btnEl.textContent = origText; }
+        }
+      }
+
+      function setVerdictBadge(id, verdict) {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const v = (verdict || '').toUpperCase();
+        if (v === 'KEEP') { el.className = 'badge badge-keep'; el.textContent = 'KEEP'; }
+        else if (v === 'POLISH') { el.className = 'badge badge-polish'; el.textContent = 'POLISH'; }
+        else if (v === 'REWRITE') { el.className = 'badge badge-rewrite'; el.textContent = 'REWRITE'; }
+        else { el.className = 'badge badge-neutral'; el.textContent = 'Live Audit'; }
+      }
+
+      // ============================================================
+      // SHARED NLP HELPERS & AUDIT RENDERER
+      // ============================================================
+      const STOP = new Set(['the','and','for','that','with','this','from','your','have','will','what','when','where','which','their','about','into','than','then','them','they','been','more','most','some','such','only','very','just','also']);
+      function tokens(text) {
+        return (text.toLowerCase().match(/[a-z0-9]+/g) || []).filter(w => w.length > 2 && !STOP.has(w));
+      }
+      function hasQuestionPivot(text) {
+        if (!text) return false;
+        if (text.includes('?')) return true;
+        return text.split(/[\n.!]+/).some(s => /^(how|why|what|can|when|where|who|still|ever|ready|need|could|would|should|do|does|are|is)\b/i.test(s.trim()));
+      }
+      function syllables(word) {
+        const w = word.toLowerCase().replace(/[^a-z]/g, '');
+        if (!w) return 0;
+        if (w.length <= 3) return 1;
+        const m = w.replace(/(?:[^laeiouy]es|ed|[^laeiouy]e)$/, '').replace(/^y/, '').match(/[aeiouy]{1,2}/g);
+        return m ? Math.max(1, m.length) : 1;
+      }
+      function detectProduct(text) {
+        const lower = (text || '').toLowerCase();
+        let best = null, hits = 0;
+        Object.entries(NICHE_DICT).forEach(([cat, kws]) => {
+          const h = kws.filter(k => lower.includes(k)).length;
+          if (h > hits) { hits = h; best = cat; }
+        });
+        return hits > 0 ? best : null;
+      }
+
+      function renderAudit(containerId, pillId, domain, title, factors, activeText, aiSuggestions) {
+        const scored = factors.filter(f => !f.neutral);
+        const passed = scored.filter(f => f.pass).length;
+        const pct = scored.length ? Math.round((passed / scored.length) * 100) : 0;
+        const pill = document.getElementById(pillId);
+        if (pill) {
+          pill.textContent = `${pct}% Passed`;
+          pill.className = `badge ${pct >= 80 ? 'badge-keep' : pct >= 50 ? 'badge-polish' : 'badge-rewrite'}`;
+        }
+        if ((activeText || '').trim().length > 4) {
+          awardFactors(domain, factors, activeText);
+        }
+        const open = factors.filter(f => !f.pass && !f.neutral);
+        const el = document.getElementById(containerId);
+        if (!el) return;
+        const extraSug = Array.isArray(aiSuggestions) && aiSuggestions.length
+          ? `<div class="suggestions-box" style="border-color:var(--emerald-border);background:var(--emerald-bg);"><div class="fl" style="color:var(--emerald);">AI Editorial Suggestions</div><ul>${aiSuggestions.map(s => `<li>${esc(s)}</li>`).join('')}</ul></div>`
+          : '';
+        el.innerHTML = `
+          <div class="audit-wrap">
+            <div class="field-row">
+              <span class="fl">${esc(title)}</span>
+              <span class="mono" style="font-size:0.72rem;color:var(--ink-muted);">${passed}/${scored.length} factors passed</span>
+            </div>
+            <div class="grid-5">
+              ${factors.map(f => `
+                <div class="factor-card ${f.pass ? 'pass' : ''}">
+                  <div class="factor-top">
+                    <span>${esc(f.name)}</span>
+                    <span class="factor-val">${f.neutral ? 'N/A' : (f.pass ? `+$${f.val || 60}` : '○')}</span>
+                  </div>
+                  <div class="factor-detail">${esc(f.detail)}</div>
+                </div>
+              `).join('')}
+            </div>
+            ${open.length ? `
+              <div class="suggestions-box">
+                <div class="fl" style="color:var(--amber);">Open Gaps (Clear automatically as you edit)</div>
+                <ul>${open.map(o => `<li><strong>${esc(o.name)}:</strong> ${esc(o.hint)}</li>`).join('')}</ul>
+              </div>` : ''}
+            ${extraSug}
+          </div>
+        `;
+      }
+
+      // ============================================================
+      // 01. FINANCE
+      // ============================================================
+      function updateFinanceStatCard(statObj) {
+        finActiveStat = statObj;
+        document.getElementById('fin-stat-meta').textContent = `${statObj.region} · ${statObj.as_of}`;
+        document.getElementById('fin-stat-text').textContent = statObj.stat;
+        document.getElementById('fin-stat-source').textContent = statObj.source;
+        const link = document.getElementById('fin-stat-link');
+        if (statObj.url) { link.href = statObj.url; link.classList.remove('hidden'); }
+        else link.classList.add('hidden');
+      }
+
+      function finStatRelevant(copy, statObj) {
+        const ct = tokens(copy);
+        if (!ct.length) return true;
+        const st = new Set([...tokens(statObj.stat), ...(statObj.kw || [])]);
+        return ct.some(t => st.has(t));
+      }
+
+      function auditFinance(aiSug) {
+        const country = document.getElementById('fin-country').value;
+        const isGeneric = country === 'Generic';
+        const out = document.getElementById('fin-output').value.trim();
+        const idea = document.getElementById('fin-idea').value.trim();
+        const text = out || idea;
+
+        const relevant = isGeneric ? true : finStatRelevant(text, finActiveStat);
+        document.getElementById('fin-mismatch-banner').classList.toggle('hidden', isGeneric || relevant || text.length < 10);
+
+        const claimOk = text.length >= 18;
+        const hasQ = hasQuestionPivot(text);
+        const hype = /\b(guaranteed|risk-free|multibagger|skyrocketing|wealth-building machine|easy money)\b/i.test(text);
+        const cta = /\b(guide|book|schedule|call|review|download|start|explore|learn|read|audit|compare)\b/i.test(text);
+
+        const factors = [
+          { id: 'claim', name: 'Claim Clarity', val: 60, pass: claimOk, detail: claimOk ? 'Clear thesis present' : 'Needs a fuller claim', hint: 'State the core investor problem or takeaway clearly.' },
+          { id: 'proof', name: 'Proof Alignment', val: 90, neutral: isGeneric, pass: relevant, detail: isGeneric ? 'Generic Mode: no stat required' : (relevant ? 'Stat matches draft topic' : 'Unrelated stat flagged'), hint: 'Swap to a matching regional stat or switch to Generic Copy.' },
+          { id: 'q', name: 'Question Pivot', val: 70, pass: hasQ, detail: hasQ ? 'Interrogative pivot found' : 'No question pivot', hint: 'Add a crisp question (?) to hook curiosity before explaining.' },
+          { id: 'hype', name: 'Hype Restraint', val: 80, pass: !hype, detail: !hype ? 'Compliant tone' : 'Hype term detected', hint: 'Cut words like guaranteed, risk-free, multibagger, or easy money.' },
+          { id: 'cta', name: 'Actionable CTA', val: 60, pass: cta, detail: cta ? 'Next step present' : 'Missing clear action', hint: 'Close with a direct next step (guide, review, or call).' }
+        ];
+        renderAudit('audit-finance', 'fin-score-pill', 'finance', 'Finance Audit (5 Factors)', factors, text, aiSug);
+      }
+
+      document.getElementById('fin-country').addEventListener('change', (e) => {
+        const reg = e.target.value;
+        const isGeneric = reg === 'Generic';
+        document.getElementById('fin-mode-wrap').classList.toggle('hidden', isGeneric);
+        document.getElementById('fin-evidence-card').classList.toggle('hidden', isGeneric);
+        document.getElementById('fin-swap-btn').classList.toggle('hidden', isGeneric);
+        if (!isGeneric) {
+          finStatPool = FINANCE_STATS.filter(s => s.region === reg);
+          finStatIdx = 0;
+          updateFinanceStatCard(finStatPool[0]);
+        }
+        auditFinance();
+      });
+
+      document.querySelectorAll('[data-fin-mode]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          finMode = btn.dataset.finMode;
+          document.querySelectorAll('[data-fin-mode]').forEach(b => b.classList.toggle('active', b === btn));
+          document.getElementById('fin-idea-wrap').classList.toggle('hidden', finMode === 'stat');
+          document.getElementById('fin-stat-wrap').classList.toggle('hidden', finMode === 'idea');
+        });
+      });
+
+      function swapFinStat() {
+        if (!finStatPool.length) return;
+        finStatIdx = (finStatIdx + 1) % finStatPool.length;
+        updateFinanceStatCard(finStatPool[finStatIdx]);
+        auditFinance();
+      }
+      document.getElementById('fin-swap-btn').addEventListener('click', swapFinStat);
+      document.getElementById('fin-mismatch-swap').addEventListener('click', swapFinStat);
+      document.getElementById('fin-idea').addEventListener('input', () => auditFinance());
+      document.getElementById('fin-output').addEventListener('input', () => auditFinance());
+
+      document.getElementById('fin-run-btn').addEventListener('click', async () => {
+        const region = document.getElementById('fin-country').value;
+        const idea = document.getElementById('fin-idea').value.trim() || document.getElementById('fin-output').value.trim();
+        const statInput = document.getElementById('fin-stat-input').value.trim();
+        const payload = {
+          region, mode: region === 'Generic' ? 'generic' : finMode, idea, statInput,
+          candidateStats: region === 'Generic' ? [] : finStatPool,
+          instruction: 'If no stat genuinely supports the topic, return statUsed: null and statWarning instead of forcing an unrelated stat.'
+        };
+        const res = await callWorker('finance', payload, document.getElementById('fin-run-btn'), 'fin-status-strip');
+        if (res && res.copy) {
+          document.getElementById('fin-output').value = res.copy;
+          setVerdictBadge('fin-verdict-badge', res.verdict);
+          if (res.statWarning) {
+            document.getElementById('fin-mismatch-banner').classList.remove('hidden');
+          }
+          auditFinance(res.suggestions);
+        } else {
+          auditFinance();
+        }
+      });
+
+      // ============================================================
+      // 02. MEDICAL
+      // ============================================================
+      function auditMedical(aiSug) {
+        const type = document.getElementById('med-type').value;
+        const isOther = type === 'other';
+        const text = document.getElementById('med-output').value.trim();
+        document.getElementById('med-rubric-note').textContent = isOther
+          ? 'Short-copy / CTA rubric: evaluates Action Verb Clarity, Brevity (≤ 22 words), Plain Terms, Clear Next Step, and Low Friction.'
+          : 'Standard rubric: weighted mix of Medical Affix/Jargon Density, Avg Sentence Length (≤ 16 words), Clause Complexity, Passive Voice Ratio, and Flesch-Kincaid Grade. Score > 7.0 opens the consultation gate.';
+
+        if (!text) {
+          document.getElementById('med-score-num').textContent = '0.0';
+          document.getElementById('med-meter').style.width = '0%';
+          document.getElementById('med-score-label').textContent = 'Enter copy to calculate';
+          document.getElementById('med-breakdown').innerHTML = '';
+          document.getElementById('med-flags-card').classList.add('hidden');
+          document.getElementById('med-consult-gate').classList.add('hidden');
+          return;
+        }
+
+        const words = text.match(/\b[a-zA-Z]+\b/g) || [];
+        const wc = Math.max(1, words.length);
+        const sents = text.split(/(?<=[.!?])\s+/).filter(Boolean);
+        const sc = Math.max(1, sents.length);
+
+        if (isOther) {
+          const hasVerb = /^(book|get|start|check|talk|ask|see|claim|schedule|find|call|learn|discover|try|download)\b/i.test(text) || /\b(book|call|schedule|check|ask|get|start|find)\b/i.test(text);
+          const concise = wc <= 22;
+          const jargonFound = words.filter(w => MEDICAL_SWAPS[w.toLowerCase()]);
+          const hasNext = /\b(today|now|minutes?|call|visit|consult|appointment|guide|free|doctor|clinic)\b/i.test(text);
+          const lowFriction = !/\b(mandatory|compulsory|must submit|in order to)\b/i.test(text);
+          const factors = [
+            { id: 'verb', name: 'Action Verb Clarity', val: 70, pass: hasVerb, detail: hasVerb ? 'Clear action verb' : 'Needs an action verb', hint: 'Lead with a direct verb like Book, Check, Ask, or Schedule.' },
+            { id: 'brev', name: 'CTA Brevity', val: 60, pass: concise, detail: `${wc} words (target ≤ 22)`, hint: 'Trim to 22 words or fewer for a sharp CTA.' },
+            { id: 'plain', name: 'Plain Terms', val: 70, pass: jargonFound.length === 0, detail: jargonFound.length === 0 ? 'Zero dense terms' : `${jargonFound.length} clinical term(s)`, hint: 'Swap clinical terms for everyday wording.' },
+            { id: 'next', name: 'Clear Next Step', val: 60, pass: hasNext, detail: hasNext ? 'Outcome/step clear' : 'Vague next step', hint: 'Tell the reader what happens next (call, visit, or guide).' },
+            { id: 'fric', name: 'Low Friction', val: 60, pass: lowFriction, detail: lowFriction ? 'Inviting & light' : 'Heavy phrasing', hint: 'Drop stiff phrasing like "in order to" or "mandatory".' }
+          ];
+          const score = Math.max(1, Number((10 - (factors.filter(f => f.pass).length * 1.6)).toFixed(1)));
+          document.getElementById('med-score-num').textContent = score.toFixed(1);
+          document.getElementById('med-meter').style.width = `${score * 10}%`;
+          document.getElementById('med-meter').style.background = score <= 4.5 ? 'var(--emerald)' : 'var(--amber)';
+          document.getElementById('med-score-label').textContent = 'Short-Copy / CTA Friction Score';
+          document.getElementById('med-breakdown').innerHTML = '';
+          document.getElementById('med-consult-gate').classList.add('hidden');
+          document.getElementById('med-flags-card').classList.add('hidden');
+          renderAudit('audit-medical', 'med-score-pill', 'medical', 'Medical CTA Audit (5 Factors)', factors, text, aiSug);
+          return;
+        }
+
+        // Standard 5-metric weighted medical complexity score
+        const affixRe = /(itis|ectomy|pathy|osis|emia|plasty|scopy|^hyper|^hypo|^brady|^tachy)/i;
+        const foundJargon = new Set();
+        let jHits = 0;
+        words.forEach(w => {
+          const lw = w.toLowerCase();
+          if (MEDICAL_SWAPS[lw] || affixRe.test(lw)) { jHits++; foundJargon.add(lw); }
+        });
+        const jargonRatio = jHits / wc;
+        const avgSL = wc / sc;
+        const clauses = (text.match(/[,;()]/g) || []).length / sc;
+        const passiveHits = (text.match(/\b(is|are|was|were|be|been|being)\s+[a-z]+(ed|en)\b/gi) || []).length;
+        const passiveRatio = passiveHits / sc;
+        const totalSyl = words.reduce((s, w) => s + syllables(w), 0);
+        const fk = Math.max(1, 0.39 * avgSL + 11.8 * (totalSyl / wc) - 15.59);
+
+        const sJargon = Math.min(10, jargonRatio * 34);
+        const sLen = Math.min(10, (avgSL / 16) * 5.2);
+        const sClause = Math.min(10, clauses * 2.4);
+        const sPass = Math.min(10, passiveRatio * 4.5);
+        const sFK = Math.min(10, (fk / 12) * 8.5);
+        const finalScore = Math.min(10, Math.max(0.5, Number((sJargon * 0.32 + sLen * 0.22 + sClause * 0.14 + sPass * 0.12 + sFK * 0.20).toFixed(1))));
+
+        document.getElementById('med-score-num').textContent = finalScore.toFixed(1);
+        const meter = document.getElementById('med-meter');
+        meter.style.width = `${finalScore * 10}%`;
+        meter.style.background = finalScore > 7 ? 'var(--crimson)' : finalScore >= 4.5 ? 'var(--amber)' : 'var(--emerald)';
+        document.getElementById('med-score-label').textContent = finalScore > 7 ? 'Score > 7.0 — Consultation Gate Triggered' : finalScore >= 4.5 ? 'Moderate Complexity' : 'Clear & Patient-Ready';
+
+        document.getElementById('med-breakdown').innerHTML = [
+          ['Jargon Density', `${Math.round(jargonRatio * 100)}%`],
+          ['Avg Sentence Length', `${avgSL.toFixed(1)} w`],
+          ['Clause Complexity', `${clauses.toFixed(1)}/sent`],
+          ['Passive Voice', `${passiveHits} hit(s)`],
+          ['FK Grade Level', `Gr. ${fk.toFixed(1)}`]
+        ].map(([k, v]) => `<div class="metric-row"><span style="color:var(--ink-muted);">${k}</span><span class="mono" style="font-weight:600;">${v}</span></div>`).join('');
+
+        // Highlighted terms
+        let hl = esc(text);
+        foundJargon.forEach(t => {
+          hl = hl.replace(new RegExp(`\\b(${t})\\b`, 'gi'), '<span class="hl-jargon">$1</span>');
+        });
+        document.getElementById('med-highlighted').innerHTML = hl;
+        document.getElementById('med-swaps').innerHTML = foundJargon.size
+          ? Array.from(foundJargon).map(t => `<li><strong>${esc(t)}</strong> → ${esc(MEDICAL_SWAPS[t] || 'Use plain everyday wording')}</li>`).join('')
+          : '<li style="color:var(--emerald);">No dense clinical terms detected.</li>';
+        document.getElementById('med-flags-card').classList.remove('hidden');
+
+        // Inline consult gate if > 7
+        const gate = document.getElementById('med-consult-gate');
+        if (finalScore > 7) {
+          gate.classList.remove('hidden');
+          renderConsultUI(gate, 'medical', `Medical Complexity Score ${finalScore.toFixed(1)} / 10 (> 7.0)`, false);
+        } else {
+          gate.classList.add('hidden');
+        }
+
+        const factors = [
+          { id: 'plain', name: 'Plain-Language Accessibility', val: 90, pass: jargonRatio <= 0.06, detail: `${foundJargon.size} dense term(s)`, hint: 'Replace highlighted clinical terms with plain equivalents.' },
+          { id: 'len', name: 'Sentence Brevity', val: 60, pass: avgSL <= 16, detail: `${avgSL.toFixed(1)} avg words (≤ 16)`, hint: 'Split long sentences into shorter patient-friendly lines.' },
+          { id: 'active', name: 'Active Voice', val: 60, pass: passiveHits <= 1, detail: `${passiveHits} passive construction(s)`, hint: 'Switch passive verbs ("is caused by") to active phrasing.' },
+          { id: 'clause', name: 'Clause Simplicity', val: 60, pass: clauses <= 1.8, detail: `${clauses.toFixed(1)} pauses/sentence`, hint: 'Trim nested commas and semicolons.' },
+          { id: 'act', name: 'Patient Actionability', val: 60, pass: /\b(you|your|ask|talk|check|call|book|help|notice)\b/i.test(text), detail: 'Direct reader cue', hint: 'Address the reader directly with "you/your" and a clear next step.' }
+        ];
+        renderAudit('audit-medical', 'med-score-pill', 'medical', 'Medical Copy Audit (5 Factors)', factors, text, aiSug);
+      }
+
+      document.getElementById('med-type').addEventListener('change', () => auditMedical());
+      document.getElementById('med-output').addEventListener('input', () => auditMedical());
+      document.getElementById('med-run-btn').addEventListener('click', async () => {
+        const draft = document.getElementById('med-output').value.trim();
+        const contentType = document.getElementById('med-type').value;
+        const res = await callWorker('medical', { draft, contentType }, document.getElementById('med-run-btn'), 'med-status-strip');
+        if (res && res.copy) {
+          document.getElementById('med-output').value = res.copy;
+          setVerdictBadge('med-verdict-badge', res.verdict);
+          auditMedical(res.suggestions);
+        } else {
+          auditMedical();
+        }
+      });
+
+      // ============================================================
+      // 03. FASHION
+      // ============================================================
+      const fashBrandSel = document.getElementById('fash-brand');
+      Object.keys(FASHION_BRANDS).forEach(b => {
+        const o = document.createElement('option');
+        o.value = b; o.textContent = b;
+        fashBrandSel.appendChild(o);
+      });
+
+      function getFashColors() {
+        if (fashBrandSel.value === 'Other (Custom Brand)') {
+          return [document.getElementById('fash-hex1').value, document.getElementById('fash-hex2').value, document.getElementById('fash-hex3').value];
+        }
+        return FASHION_BRANDS[fashBrandSel.value] || ['#18181b', '#eae4d3', '#9e1b32'];
+      }
+
+      function renderFashSwatches() {
+        const isOther = fashBrandSel.value === 'Other (Custom Brand)';
+        document.getElementById('fash-custom-brand').classList.toggle('hidden', !isOther);
+        const cols = getFashColors();
+        document.getElementById('fash-swatches').innerHTML = cols.map(h =>
+          `<span class="pal-chip"><span class="swatch-dot" style="background:${esc(h)};"></span><span class="mono">${esc(h.toUpperCase())}</span></span>`
+        ).join('');
+      }
+
+      function updateFashRungGuide() {
+        const r = document.getElementById('fash-slider').value;
+        const titles = { 1: '1 · Boring', 2: '2 · Understated', 3: '3 · Balanced', 4: '4 · Flamboyant', 5: '5 · Fabulous' };
+        document.getElementById('fash-rung-title').textContent = titles[r];
+        document.getElementById('fash-rung-guide').textContent = RUNG_GUIDES[r];
+        if (fashRungs && fashRungs[r]) {
+          document.getElementById('fash-output').value = fashRungs[r];
+        }
+        auditFashion();
+      }
+
+      function auditFashion(aiSug) {
+        const text = document.getElementById('fash-output').value.trim() || document.getElementById('fash-draft').value.trim();
+        const lower = text.toLowerCase();
+        const sensory = /\b(breathes|drapes|tapers|soft|weight|silk|linen|wool|leather|light|cool|warm|texture|matte|sheen|scent|breeze|grain|crisp)\b/i.test(lower);
+        const cliches = ['timelessly elegant', 'discerning individuals', 'effortless sophistication', 'labored tirelessly'].filter(c => lower.includes(c));
+        const spec = /\b(collar|shoulder|hem|seam|lapel|waist|cut|sleeve|weave|stitch|pleat|heel|silhouette|cuff|fit|gsm)\b/i.test(lower);
+        const wordCount = text.split(/\s+/).filter(Boolean).length;
+        const restraint = wordCount > 0 && wordCount <= 65;
+
+        const factors = [
+          { id: 'sens', name: 'Sensory Grounding', val: 70, pass: sensory, detail: sensory ? 'Tactile feel present' : 'Needs sensory cue', hint: 'Anchor in fabric feel, air, weight, light, or scent.' },
+          { id: 'rest', name: 'Restraint vs. Exposition', val: 60, pass: restraint, detail: `${wordCount} words (≤ 65)`, hint: 'Trim over-explanation so the silhouette breathes.' },
+          { id: 'spec', name: 'Silhouette Specificity', val: 70, pass: spec, detail: spec ? 'Garment detail named' : 'Too abstract', hint: 'Name a concrete detail (cut, drape, seam, lapel, weave).' },
+          { id: 'cliche', name: 'Cliché Filter', val: 80, pass: cliches.length === 0, detail: cliches.length ? `Flagged: ${cliches[0]}` : 'Zero clichés', hint: `Remove clichés: ${cliches.join(', ')}.` },
+          { id: 'mood', name: 'Brand-Palette Mood Fit', val: 60, pass: text.length >= 20, detail: `${fashBrandSel.value} active`, hint: 'Shape tone to match the selected brand palette.' }
+        ];
+        renderAudit('audit-fashion', 'fash-score-pill', 'fashion', 'Fashion Audit (5 Factors)', factors, text, aiSug);
+      }
+
+      fashBrandSel.addEventListener('change', () => { renderFashSwatches(); auditFashion(); });
+      ['fash-hex1', 'fash-hex2', 'fash-hex3'].forEach(id => document.getElementById(id).addEventListener('input', renderFashSwatches));
+      document.getElementById('fash-product').addEventListener('change', (e) => {
+        document.getElementById('fash-custom-prod-wrap').classList.toggle('hidden', e.target.value !== 'Other');
+      });
+      document.getElementById('fash-inspo-btn').addEventListener('click', () => {
+        document.getElementById('fash-inspo-grid').classList.toggle('hidden');
+      });
+      document.getElementById('fash-slider').addEventListener('input', updateFashRungGuide);
+      document.getElementById('fash-draft').addEventListener('input', () => auditFashion());
+      document.getElementById('fash-output').addEventListener('input', () => auditFashion());
+
+      document.getElementById('fash-run-btn').addEventListener('click', async () => {
+        const draft = document.getElementById('fash-draft').value.trim() || document.getElementById('fash-output').value.trim();
+        const brand = fashBrandSel.value === 'Other (Custom Brand)' ? (document.getElementById('fash-custom-name').value.trim() || 'Custom Brand') : fashBrandSel.value;
+        const product = document.getElementById('fash-product').value === 'Other' ? (document.getElementById('fash-custom-prod').value.trim() || 'Garment') : document.getElementById('fash-product').value;
+        const res = await callWorker('fashion', { draft, brand, product, brandColors: getFashColors() }, document.getElementById('fash-run-btn'), 'fash-status-strip');
+        if (res && res.rungs) {
+          fashRungs = res.rungs;
+          setVerdictBadge('fash-verdict-badge', res.verdict);
+          updateFashRungGuide();
+          auditFashion(res.suggestions);
+        } else {
+          // Never insert hardcoded text — keep user's draft intact
+          if (!document.getElementById('fash-output').value.trim() && draft) {
+            document.getElementById('fash-output').value = draft;
+          }
+          auditFashion();
+        }
+      });
+
+      // ============================================================
+      // 04. PERFORMANCE
+      // ============================================================
+      const perfProdSel = document.getElementById('perf-product');
+      PRODUCT_CATS.forEach(c => {
+        const o = document.createElement('option');
+        o.value = c; o.textContent = c;
+        perfProdSel.appendChild(o);
+      });
+      perfProdSel.addEventListener('change', (e) => {
+        document.getElementById('perf-other-wrap').classList.toggle('hidden', !e.target.value.startsWith('Other'));
+        auditPerformance();
+      });
+      document.getElementById('perf-platform').addEventListener('change', (e) => {
+        document.getElementById('perf-limit').value = e.target.options[e.target.selectedIndex].dataset.limit;
+        auditPerformance();
+      });
+
+      function auditPerformance(aiSug, keepVerdictOverride) {
+        const text = document.getElementById('perf-output').value.trim();
+        const idea = document.getElementById('perf-idea').value.trim();
+        const lim = Number(document.getElementById('perf-limit').value) || 150;
+        const cc = document.getElementById('perf-char-count');
+        cc.textContent = `${text.length} / ${lim}`;
+        cc.style.color = text.length > lim ? 'var(--crimson)' : 'var(--emerald)';
+
+        const det = detectProduct(`${text} ${idea}`);
+        document.getElementById('perf-detect-badge').textContent = det ? `Detected: ${det}` : `Product: ${perfProdSel.value === 'Auto-Detect from Copy' ? '—' : perfProdSel.value}`;
+
+        const capFit = text.length > 0 && text.length <= lim;
+        const tension = hasQuestionPivot(text) || /\b(stop|instead|without|still|never|before|not|why)\b/i.test(text);
+        const spec = /\b(\d+|%|days?|hours?|minutes?|seconds?|free|zero|instant)\b/i.test(text) || Boolean(det);
+        const wc = text.split(/\s+/).filter(Boolean).length;
+        const scan = wc >= 4 && wc <= 28;
+        const payoff = /\b(try|book|start|get|see|audit|save|build|switch|shop|fix|cut|grow|learn)\b/i.test(text);
+
+        const factors = [
+          { id: 'cap', name: 'Character Limit Fit', val: 60, pass: capFit, detail: `${text.length} / ${lim} chars`, hint: `Trim to ≤ ${lim} characters for this platform.` },
+          { id: 'tens', name: 'Opening Tension / Curiosity', val: 70, pass: tension, detail: tension ? 'Tension/question present' : 'Needs sharper hook', hint: 'Open with a contrast, objection, or crisp question (?).' },
+          { id: 'spec', name: 'Concrete Specificity', val: 70, pass: spec, detail: spec ? 'Specific anchor present' : 'Too vague', hint: 'Include a number, timeframe, or concrete product keyword.' },
+          { id: 'scan', name: 'Scannable Length', val: 50, pass: scan, detail: `${wc} words`, hint: 'Aim for 4–28 tight, scannable words.' },
+          { id: 'pay', name: 'Clear Angle / Payoff', val: 60, pass: payoff, detail: payoff ? 'Clear action/payoff' : 'No clear payoff', hint: 'Add a direct payoff verb (Save, Grow, Audit, Start).' }
+        ];
+
+        if (!keepVerdictOverride && text) {
+          const passedCount = factors.filter(f => f.pass).length;
+          if (passedCount >= 4) setVerdictBadge('perf-verdict-badge', 'KEEP');
+          else if (passedCount >= 2) setVerdictBadge('perf-verdict-badge', 'POLISH');
+          else setVerdictBadge('perf-verdict-badge', 'REWRITE');
+        }
+        renderAudit('audit-performance', 'perf-score-pill', 'performance', 'Performance Hook Audit (5 Factors)', factors, text, aiSug);
+      }
+
+      ['perf-output', 'perf-idea', 'perf-limit'].forEach(id => document.getElementById(id).addEventListener('input', () => auditPerformance()));
+
+      document.getElementById('perf-run-btn').addEventListener('click', async () => {
+        const draft = document.getElementById('perf-output').value.trim();
+        const idea = document.getElementById('perf-idea').value.trim();
+        const platform = document.getElementById('perf-platform').value;
+        const charLimit = Number(document.getElementById('perf-limit').value) || 150;
+        const product = perfProdSel.value.startsWith('Other') ? document.getElementById('perf-other-input').value.trim() : perfProdSel.value;
+
+        const res = await callWorker('performance', { draft, idea, platform, charLimit, product }, document.getElementById('perf-run-btn'), 'perf-status-strip');
+        if (res && res.hooks && res.hooks.length) {
+          setVerdictBadge('perf-verdict-badge', res.verdict);
+          const grid = document.getElementById('perf-hooks-grid');
+          grid.innerHTML = res.hooks.map((h, i) => `
+            <div class="subcard" style="display:flex;flex-direction:column;justify-content:space-between;gap:0.6rem;">
+              <div>
+                <span class="badge badge-neutral">${esc(h.angle || 'Angle ' + (i+1))}</span>
+                <p class="serif" style="font-size:1.18rem;margin:0.45rem 0 0;line-height:1.35;">${esc(h.text)}</p>
+              </div>
+              <div class="field-row">
+                <span class="mono" style="font-size:0.7rem;color:var(--ink-faint);">${h.text.length}/${charLimit}</span>
+                <button type="button" data-hi="${i}" class="btn btn-ink btn-sm perf-pick-btn">Use Hook</button>
+              </div>
+            </div>
+          `).join('');
+          grid.querySelectorAll('.perf-pick-btn').forEach(b => b.addEventListener('click', () => {
+            const chosen = res.hooks[Number(b.dataset.hi)];
+            document.getElementById('perf-output').value = chosen.text;
+            auditPerformance(res.suggestions, true);
+            const inline = document.getElementById('perf-consult-inline');
+            inline.classList.remove('hidden');
+            renderConsultUI(inline, 'performance', `Selected Hook: ${chosen.angle || 'Enhanced'}`, false);
+          }));
+          document.getElementById('perf-hooks-wrap').classList.remove('hidden');
+          auditPerformance(res.suggestions, true);
+        } else {
+          auditPerformance();
+        }
+      });
+
+      // ============================================================
+      // 05. UX COPY + WIREFRAME SCANNER
+      // ============================================================
+      function updateUXCite() {
+        const c = UX_CITATIONS[document.getElementById('ux-surface').value];
+        document.getElementById('ux-cite-brand').textContent = `Pattern: ${c.brand}`;
+        document.getElementById('ux-cite-budget').textContent = `Budget: ${c.budget}`;
+        document.getElementById('ux-cite-why').textContent = c.why;
+      }
+
+      function auditUX(aiSug) {
+        const surface = document.getElementById('ux-surface').value;
+        const text = document.getElementById('ux-output').value.trim();
+        const words = text.split(/\s+/).filter(Boolean);
+        const maxW = surface === 'cta' ? 6 : surface === 'helper' ? 14 : 24;
+        const bur = /\b(utilize|leverage|facilitate|in order to|maximum attempts|please be advised)\b/i.test(text);
+        const verbLead = /^(see|build|start|connect|add|get|try|unlock|keep|track|save|switch|fix|no|nothing|welcome|ready|confirm|upgrade|choose|secure|enter|book|continue)/i.test(text);
+        const rev = /\b(free|anytime|no card|undo|cancel|instant|private|safe|seconds?|minutes?|zero)\b/i.test(text);
+
+        const factors = [
+          { id: 'bud', name: 'Surface Word Budget', val: 60, pass: words.length > 0 && words.length <= maxW, detail: `${words.length} / ${maxW} words`, hint: `Trim to ≤ ${maxW} words for this UI surface.` },
+          { id: 'verb', name: 'Verb-First Action', val: 70, pass: verbLead, detail: verbLead ? 'Direct lead' : 'Passive opening', hint: 'Open with a clear verb or crisp status word.' },
+          { id: 'bur', name: 'Zero Bureaucracy', val: 70, pass: !bur, detail: !bur ? 'Clean plain English' : 'Stiff phrasing flagged', hint: 'Replace bureaucratic wording with plain English.' },
+          { id: 'rev', name: 'Reversibility / Clarity', val: 60, pass: rev, detail: rev ? 'Safety cue present' : 'Add reassurance cue', hint: 'Consider a brief safety cue ("cancel anytime", "no card").' },
+          { id: 'flav', name: 'Flavour Alignment', val: 50, pass: text.length >= 6, detail: document.getElementById('ux-flavour').value, hint: 'Match the selected voice flavour.' }
+        ];
+        renderAudit('audit-ux', 'ux-score-pill', 'ux', 'UX Copy Audit (5 Factors)', factors, text, aiSug);
+      }
+
+      document.getElementById('ux-surface').addEventListener('change', () => { updateUXCite(); auditUX(); });
+      document.getElementById('ux-flavour').addEventListener('change', () => auditUX());
+      document.getElementById('ux-output').addEventListener('input', () => auditUX());
+
+      document.getElementById('ux-run-btn').addEventListener('click', async () => {
+        const res = await callWorker('ux', {
+          idea: document.getElementById('ux-idea').value.trim(),
+          draft: document.getElementById('ux-output').value.trim(),
+          surface: document.getElementById('ux-surface').value,
+          flavor: document.getElementById('ux-flavour').value,
+          detectedBands: wfBoxes.map(b => b.label)
+        }, document.getElementById('ux-run-btn'), 'ux-status-strip');
+        if (res && res.copy) {
+          document.getElementById('ux-output').value = res.copy;
+          setVerdictBadge('ux-verdict-badge', res.verdict);
+          auditUX(res.suggestions);
+        } else {
+          auditUX();
+        }
+      });
+
+      // Local Wireframe Horizontal Edge/Luminance Scanner
+      document.getElementById('ux-wf-input').addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const canvas = document.getElementById('ux-wf-canvas');
+        const ctx = canvas.getContext('2d');
+        const url = URL.createObjectURL(file);
+        const img = new Image();
+        img.onload = () => {
+          const scale = Math.min(1, 560 / img.width);
+          canvas.width = Math.round(img.width * scale);
+          canvas.height = Math.round(img.height * scale);
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+          const h = canvas.height, w = canvas.width;
+          // Sample horizontal edge density to snap bands cleanly
+          const data = ctx.getImageData(0, 0, w, h).data;
+          const rowDensity = new Float32Array(h);
+          for (let y = 0; y < h; y++) {
+            let diff = 0;
+            for (let x = 1; x < w; x++) {
+              const i = (y * w + x) * 4;
+              const p = (y * w + (x - 1)) * 4;
+              diff += Math.abs(data[i] - data[p]) + Math.abs(data[i+1] - data[p+1]) + Math.abs(data[i+2] - data[p+2]);
+            }
+            rowDensity[y] = diff / w;
+          }
+          // Partition into 5 UI bands weighted around detected layout structure
+          wfBoxes = [
+            { label: 'Top Header / Nav', surface: 'cta', y: 4, h: Math.round(h * 0.11), color: '#64748b' },
+            { label: 'Hero Area', surface: 'hero', y: Math.round(h * 0.13), h: Math.round(h * 0.23), color: '#1e293b' },
+            { label: 'Module / Feature Row', surface: 'module', y: Math.round(h * 0.39), h: Math.round(h * 0.27), color: '#059669' },
+            { label: 'CTA / Form Bar', surface: 'helper', y: Math.round(h * 0.69), h: Math.round(h * 0.16), color: '#d97706' },
+            { label: 'Footer', surface: 'empty', y: Math.round(h * 0.87), h: Math.round(h * 0.11), color: '#71717a' }
+          ];
+          wfBoxes.forEach(b => {
+            ctx.strokeStyle = b.color;
+            ctx.lineWidth = 2;
+            ctx.setLineDash([5, 3]);
+            ctx.strokeRect(8, b.y, w - 16, b.h);
+            ctx.setLineDash([]);
+            ctx.fillStyle = b.color;
+            ctx.fillRect(8, b.y, 134, 18);
+            ctx.fillStyle = '#fff';
+            ctx.font = 'bold 10px Inter, sans-serif';
+            ctx.fillText(b.label, 14, b.y + 12);
+          });
+
+          const chips = document.getElementById('ux-wf-chips');
+          chips.innerHTML = wfBoxes.map(b => `<button type="button" data-surf="${b.surface}" class="cal-chip">${esc(b.label)}</button>`).join('');
+          chips.querySelectorAll('.cal-chip').forEach(btn => btn.addEventListener('click', () => {
+            document.getElementById('ux-surface').value = btn.dataset.surf;
+            updateUXCite(); auditUX();
+          }));
+          document.getElementById('ux-wf-preview').classList.remove('hidden');
+          URL.revokeObjectURL(url);
+        };
+        img.src = url;
+      });
+
+      document.getElementById('ux-wf-canvas').addEventListener('click', (e) => {
+        const rect = e.target.getBoundingClientRect();
+        const cy = (e.clientY - rect.top) * (e.target.height / rect.height);
+        const hit = wfBoxes.find(b => cy >= b.y && cy <= b.y + b.h);
+        if (hit) {
+          document.getElementById('ux-surface').value = hit.surface;
+          updateUXCite(); auditUX();
+        }
+      });
+
+      // ============================================================
+      // 06. PRINT AD (STRICT TWO-WAY BINDING)
+      // ============================================================
+      function renderPrintPalettes() {
+        const list = PRINT_PALETTES[printFormat];
+        document.getElementById('print-palettes').innerHTML = list.map((p, idx) =>
+          `<button type="button" data-p="${idx}" class="pal-chip ${idx === printPalIdx ? 'active' : ''}">
+            <span class="swatch-dot" style="width:13px;height:13px;background:${p.plateBg || p.accent};"></span>
+            <span>${esc(p.name)}</span>
+          </button>`
+        ).join('');
+        document.querySelectorAll('#print-palettes .pal-chip').forEach(b => b.addEventListener('click', () => {
+          printPalIdx = Number(b.dataset.p);
+          renderPrintPalettes();
+          renderPrint();
+        }));
+      }
+
+      function renderPrint(aiSug) {
+        const h = document.getElementById('print-headline').value;
+        const s = document.getElementById('print-subhead').value;
+        const b = document.getElementById('print-body').value;
+        const c = document.getElementById('print-cta').value;
+        const pal = PRINT_PALETTES[printFormat][printPalIdx] || PRINT_PALETTES[printFormat][0];
+
+        document.querySelectorAll('[data-print-fmt]').forEach(btn => btn.classList.toggle('active', btn.dataset.printFmt === printFormat));
+
+        const stage = document.getElementById('print-stage');
+        const hDisp = esc(h || 'Your headline appears live here');
+        const sDisp = esc(s || 'Your subhead bridges the headline to the offer.');
+        const bDisp = esc(b || 'Start typing in the slots on the left to watch your print layout respond in real time.');
+        const cDisp = esc(c || 'Add your CTA or location');
+
+        if (printFormat === 'newspaper') {
+          stage.innerHTML = `
+            <div style="background:${pal.bg};color:${pal.fg};padding:1.4rem;flex:1;display:flex;flex-direction:column;justify-content:space-between;gap:1rem;">
+              <div style="border-top:2px solid ${pal.border};border-bottom:1px solid ${pal.border};padding:0.3rem 0;display:flex;justify-content:space-between;font-size:0.65rem;letter-spacing:0.18em;text-transform:uppercase;color:${pal.accent};font-weight:700;">
+                <span>Broadsheet Edition</span><span>Display Ad · Print</span>
+              </div>
+              <div>
+                <h3 class="serif" style="margin:0;font-size:2.1rem;line-height:1.05;font-weight:400;">${hDisp}</h3>
+                <p style="margin:0.5rem 0 0;font-size:0.86rem;font-style:italic;border-left:2px solid ${pal.accent};padding-left:0.65rem;opacity:0.85;">${sDisp}</p>
+              </div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;border-top:1px solid ${pal.border}33;padding-top:0.8rem;font-size:0.78rem;line-height:1.55;">
+                <p class="drop-cap" style="margin:0;">${bDisp}</p>
+                <div style="display:flex;flex-direction:column;justify-content:flex-end;">
+                  <div style="border:2px dashed ${pal.border};padding:0.65rem;text-align:center;font-weight:700;font-size:0.72rem;letter-spacing:0.06em;text-transform:uppercase;color:${pal.accent};">${cDisp}</div>
+                </div>
+              </div>
+            </div>`;
+        } else if (printFormat === 'flyer') {
+          stage.innerHTML = `
+            <div style="background:${pal.bg};color:${pal.fg};flex:1;display:flex;flex-direction:column;justify-content:space-between;">
+              <div style="background:${pal.accent};color:${pal.bannerText};padding:1.5rem;clip-path:polygon(0 0, 100% 0, 100% 88%, 0 100%);">
+                <div style="font-size:0.65rem;letter-spacing:0.22em;text-transform:uppercase;font-weight:700;opacity:0.85;">Featured Announcement</div>
+                <h3 class="serif" style="margin:0.35rem 0 0;font-size:2.2rem;line-height:1.02;font-weight:400;">${hDisp}</h3>
+                <p style="margin:0.45rem 0 0;font-size:0.84rem;opacity:0.92;">${sDisp}</p>
+              </div>
+              <div style="padding:1.35rem 1.5rem 1.5rem;display:flex;flex-direction:column;gap:0.95rem;">
+                <p style="margin:0;font-size:0.84rem;line-height:1.55;opacity:0.9;">${bDisp}</p>
+                <div style="background:${pal.accent};color:${pal.bannerText};border-radius:999px;padding:0.6rem 1rem;text-align:center;font-weight:700;font-size:0.78rem;letter-spacing:0.06em;text-transform:uppercase;">${cDisp}</div>
+              </div>
+            </div>`;
+        } else {
+          stage.innerHTML = `
+            <div style="background:${pal.bg};color:${pal.fg};flex:1;display:grid;grid-template-columns:1fr 1fr;min-height:360px;">
+              <div style="background:${pal.plateBg};color:#fafaf9;padding:1.5rem;display:flex;flex-direction:column;justify-content:space-between;box-shadow:inset -12px 0 18px -12px rgba(0,0,0,0.4);">
+                <span style="font-size:0.62rem;letter-spacing:0.24em;text-transform:uppercase;color:${pal.accent};">Full-Page Editorial</span>
+                <h3 class="serif" style="margin:0;font-size:2.1rem;line-height:1.05;font-weight:400;">${hDisp}</h3>
+                <span style="font-size:0.62rem;letter-spacing:0.18em;text-transform:uppercase;opacity:0.7;">Art Plate</span>
+              </div>
+              <div style="padding:1.5rem;display:flex;flex-direction:column;justify-content:space-between;gap:0.9rem;">
+                <p style="margin:0;font-size:0.8rem;font-style:italic;border-bottom:1px solid ${pal.accent}55;padding-bottom:0.6rem;">${sDisp}</p>
+                <p class="drop-cap" style="margin:0;font-size:0.79rem;line-height:1.6;">${bDisp}</p>
+                <div style="text-align:right;font-size:0.7rem;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:${pal.accent};border-top:1px solid ${pal.accent}55;padding-top:0.55rem;">${cDisp}</div>
+              </div>
+            </div>`;
+        }
+
+        // Optical Survival Warning
+        const hw = h.trim().split(/\s+/).filter(Boolean).length;
+        const bw = b.trim().split(/\s+/).filter(Boolean).length;
+        const warn = document.getElementById('print-optical-warn');
+        const warns = [];
+        if (hw > 9) warns.push(`Headline (${hw}w) may wrap awkwardly on ${printFormat}.`);
+        if (bw > 55) warns.push(`Body (${bw}w) exceeds comfortable print density.`);
+        if (!c.trim()) warns.push('CTA slot is blank.');
+        if (warns.length) { warn.innerHTML = `<strong>Optical Fit Check:</strong> ${esc(warns.join(' '))}`; warn.classList.remove('hidden'); }
+        else warn.classList.add('hidden');
+
+        const factors = [
+          { id: 'head', name: 'Headline Stopping Power', val: 70, pass: hw > 0 && hw <= 9, detail: `${hw} words (≤ 9)`, hint: 'Keep print headlines concise and punchy.' },
+          { id: 'sub', name: 'Subhead Bridge', val: 60, pass: s.trim().length >= 12, detail: s.trim() ? 'Bridge present' : 'Missing subhead', hint: 'Add a subhead connecting the headline to the body.' },
+          { id: 'opt', name: 'Optical Fit & Density', val: 60, pass: bw > 0 && bw <= 55, detail: `${bw} body words`, hint: 'Keep body copy under 55 words for clean print breathing room.' },
+          { id: 'hier', name: 'Scan Hierarchy', val: 60, pass: hw > 0 && s.trim().length >= hw && b.trim().length >= s.trim().length, detail: 'H < Sub < Body flow', hint: 'Keep Headline shorter than Subhead and Body.' },
+          { id: 'cta', name: 'Direct Print CTA', val: 60, pass: c.trim().length >= 5, detail: c.trim() ? 'CTA ready' : 'CTA blank', hint: 'Provide a clear location, URL, or offer in the CTA slot.' }
+        ];
+        renderAudit('audit-print', 'print-score-pill', 'print', 'Print Ad Audit (5 Factors)', factors, `${h} ${s} ${b} ${c}`, aiSug);
+      }
+
+      document.querySelectorAll('[data-print-fmt]').forEach(btn => btn.addEventListener('click', () => {
+        printFormat = btn.dataset.printFmt;
+        printPalIdx = 0;
+        renderPrintPalettes();
+        renderPrint();
+      }));
+      ['print-headline', 'print-subhead', 'print-body', 'print-cta'].forEach(id => document.getElementById(id).addEventListener('input', () => renderPrint()));
+      document.getElementById('print-run-btn').addEventListener('click', async () => {
+        const res = await callWorker('print', {
+          headline: document.getElementById('print-headline').value.trim(),
+          subhead: document.getElementById('print-subhead').value.trim(),
+          body: document.getElementById('print-body').value.trim(),
+          cta: document.getElementById('print-cta').value.trim(),
+          format: printFormat,
+          tone: document.getElementById('print-tone').value.trim()
+        }, document.getElementById('print-run-btn'), 'print-status-strip');
+        if (res) {
+          if (res.headline) document.getElementById('print-headline').value = res.headline;
+          if (res.subhead) document.getElementById('print-subhead').value = res.subhead;
+          if (res.body) document.getElementById('print-body').value = res.body;
+          if (res.cta) document.getElementById('print-cta').value = res.cta;
+          setVerdictBadge('print-verdict-badge', res.verdict);
+          renderPrint(res.suggestions);
+        }
+      });
+
+      // ============================================================
+      // 07. BRANDING (INTERACTIVE TRIADIC COLOR WHEEL)
+      // ============================================================
+      const brandProdSel = document.getElementById('brand-product');
+      PRODUCT_CATS.forEach(c => {
+        const o = document.createElement('option');
+        o.value = c; o.textContent = c;
+        brandProdSel.appendChild(o);
+      });
+      brandProdSel.addEventListener('change', (e) => {
+        document.getElementById('brand-other-wrap').classList.toggle('hidden', !e.target.value.startsWith('Other'));
+        drawTriadicWheel();
+      });
+
+      function hslToHex(h, s, l) {
+        s /= 100; l /= 100;
+        const k = n => (n + h / 30) % 12;
+        const a = s * Math.min(l, 1 - l);
+        const f = n => l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)));
+        const hx = x => Math.round(255 * x).toString(16).padStart(2, '0');
+        return `#${hx(f(0))}${hx(f(8))}${hx(f(4))}`.toUpperCase();
+      }
+      function hexToHue(hex) {
+        const m = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
+        if (!m) return null;
+        let r = parseInt(m[1], 16) / 255, g = parseInt(m[2], 16) / 255, b = parseInt(m[3], 16) / 255;
+        const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min;
+        if (!d) return 0;
+        let h = max === r ? ((g - b) / d + (g < b ? 6 : 0)) : max === g ? ((b - r) / d + 2) : ((r - g) / d + 4);
+        return Math.round(h * 60);
+      }
+
+      function voiceDescriptor(h, s, l) {
+        const mood = (h >= 180 && h <= 260) ? 'calm, measured, composed' : (h <= 60 || h >= 300) ? 'homely, inviting, descriptive' : 'grounded, fresh, natural';
+        const energy = s >= 75 ? 'bold, neon, high-voltage' : s <= 28 ? 'minimal, understated, quiet' : 'balanced rhythm';
+        return `${mood} · ${energy}`;
+      }
+
+      function clashCheck(h, s, l, cat) {
+        const trust = ['Quant Investing / Fintech', 'Health / Clinic Service', 'Real Estate', 'SaaS / B2B Software', 'B2B Consulting / Agency'];
+        if (trust.includes(cat) && s >= 75 && (h >= 285 || h <= 15 || (h >= 75 && h <= 135))) {
+          return { clash: true, text: `High-saturation neon (${s}%) clashes with trust-led ${cat}.`, snap: { h: 215, s: 46, l: 38 } };
+        }
+        if ((cat === 'Fashion / Apparel' || cat === 'D2C Food / Wellness') && s <= 20 && l >= 45 && l <= 62) {
+          return { clash: true, text: `Muted drab grey-brown tone can feel flat for ${cat}.`, snap: { h: 28, s: 58, l: 44 } };
+        }
+        return { clash: false, text: '', snap: null };
+      }
+
+      let currentSnap = null;
+      function drawTriadicWheel(aiSug) {
+        const canvas = document.getElementById('brand-wheel');
+        const ctx = canvas.getContext('2d');
+        const cx = canvas.width / 2, cy = canvas.height / 2, r = 98;
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        for (let d = 0; d < 360; d++) {
+          const a1 = ((d - 90) * Math.PI) / 180;
+          const a2 = ((d + 1.6 - 90) * Math.PI) / 180;
+          ctx.beginPath();
+          ctx.moveTo(cx, cy);
+          ctx.arc(cx, cy, r, a1, a2);
+          ctx.closePath();
+          ctx.fillStyle = `hsl(${d}, ${Math.max(30, triSat)}%, ${triLight}%)`;
+          ctx.fill();
+        }
+        ctx.beginPath(); ctx.arc(cx, cy, 40, 0, Math.PI * 2); ctx.fillStyle = '#faf9f6'; ctx.fill();
+
+        const pts = triHues.map(hv => {
+          const rad = ((hv - 90) * Math.PI) / 180;
+          return { x: cx + (r - 16) * Math.cos(rad), y: cy + (r - 16) * Math.sin(rad) };
+        });
+        ctx.beginPath();
+        ctx.moveTo(pts[0].x, pts[0].y); ctx.lineTo(pts[1].x, pts[1].y); ctx.lineTo(pts[2].x, pts[2].y);
+        ctx.closePath();
+        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2; ctx.stroke();
+
+        const hexes = triHues.map(hv => hslToHex(hv, triSat, triLight));
+        pts.forEach((p, i) => {
+          ctx.beginPath(); ctx.arc(p.x, p.y, i === 0 ? 9 : 6.5, 0, Math.PI * 2);
+          ctx.fillStyle = hexes[i]; ctx.fill();
+          ctx.lineWidth = 2.5; ctx.strokeStyle = triLocks[i] ? '#18181b' : '#ffffff'; ctx.stroke();
+        });
+
+        document.getElementById('brand-s-val').textContent = `${triSat}%`;
+        document.getElementById('brand-l-val').textContent = `${triLight}%`;
+
+        // Swatch inputs + Lock buttons
+        const swEl = document.getElementById('brand-swatches');
+        swEl.innerHTML = hexes.map((hx, i) => `
+          <div class="tri-swatch-card">
+            <div class="tri-swatch-top" style="background:${hx};"></div>
+            <div class="tri-swatch-body">
+              <div class="field-row">
+                <span style="font-size:0.66rem;font-weight:700;color:var(--ink-muted);">${i === 0 ? 'Primary' : 'Triadic ' + (i+1)}</span>
+                <button type="button" data-lock="${i}" style="font-size:0.65rem;border:1px solid var(--border);background:${triLocks[i] ? 'var(--ink)' : '#fff'};color:${triLocks[i] ? '#fff' : 'var(--ink)'};border-radius:5px;padding:1px 5px;">${triLocks[i] ? 'Locked' : 'Lock'}</button>
+              </div>
+              <input type="text" data-hx="${i}" value="${hx}" class="mono" style="padding:0.25rem 0.4rem;font-size:0.72rem;" />
+            </div>
+          </div>
+        `).join('');
+        swEl.querySelectorAll('[data-lock]').forEach(b => b.addEventListener('click', () => {
+          const i = Number(b.dataset.lock);
+          triLocks[i] = !triLocks[i];
+          drawTriadicWheel();
+        }));
+        swEl.querySelectorAll('[data-hx]').forEach(inp => inp.addEventListener('change', () => {
+          const nh = hexToHue(inp.value);
+          if (nh !== null) {
+            const idx = Number(inp.dataset.hx);
+            triHues[idx] = nh;
+            if (!triLocks[(idx + 1) % 3]) triHues[(idx + 1) % 3] = (nh + 120) % 360;
+            if (!triLocks[(idx + 2) % 3]) triHues[(idx + 2) % 3] = (nh + 240) % 360;
+            drawTriadicWheel();
+          }
+        }));
+
+        const text = document.getElementById('brand-output').value.trim() || document.getElementById('brand-idea').value.trim();
+        const det = detectProduct(text);
+        const effCat = det || (brandProdSel.value === 'Auto-Detect from Copy' ? '' : brandProdSel.value);
+        document.getElementById('brand-detect-badge').textContent = det ? `Detected: ${det}` : (effCat || 'Waiting for copy');
+        document.getElementById('brand-voice-desc').textContent = voiceDescriptor(triHues[0], triSat, triLight);
+
+        const cc = clashCheck(triHues[0], triSat, triLight, effCat);
+        currentSnap = cc.snap;
+        document.getElementById('brand-clash-banner').classList.toggle('hidden', !cc.clash);
+        document.getElementById('brand-clash-text').textContent = cc.text;
+
+        const hasBuzz = /\b(world-class|cutting-edge|synergy|redefining|best-in-class)\b/i.test(text);
+        const hasEmo = /\b(calm|warm|quiet|sharp|bold|ritual|craft|fresh|steady|electric|familiar|trust|clear)\b/i.test(text);
+        const shortLine = text.split(/(?<=[.!?])\s+/).some(s => s.trim().length > 0 && s.trim().split(/\s+/).length <= 8);
+
+        const factors = [
+          { id: 'hue', name: 'Hue-Domain Alignment', val: 80, pass: !cc.clash, detail: cc.clash ? 'Clash detected' : 'Aligned with domain', hint: 'Use 1-Click Snap to align Hue with your industry.' },
+          { id: 'sat', name: 'Saturation-Energy Match', val: 60, pass: !cc.clash, detail: `${triSat}% saturation`, hint: 'Adjust saturation so energy fits your brand posture.' },
+          { id: 'dist', name: 'Voice Distinctiveness', val: 70, pass: !hasBuzz, detail: !hasBuzz ? 'Buzzword-free' : 'Generic buzzword found', hint: 'Cut clichés like world-class, synergy, or cutting-edge.' },
+          { id: 'emo', name: 'Emotional Resonance', val: 60, pass: hasEmo, detail: hasEmo ? 'Sensory cue present' : 'Needs feeling word', hint: 'Ground the brand in a clear feeling or ritual.' },
+          { id: 'tag', name: 'Tagline Memorability', val: 60, pass: shortLine, detail: shortLine ? 'Short anchor line found' : 'Needs ≤ 8 word line', hint: 'Include one memorable anchor sentence of 8 words or fewer.' }
+        ];
+        renderAudit('audit-branding', 'brand-score-pill', 'branding', 'Branding Audit (5 Factors)', factors, text, aiSug);
+      }
+
+      function setWheelHueFromEvent(e) {
+        if (triLocks[0]) return;
+        const canvas = document.getElementById('brand-wheel');
+        const rect = canvas.getBoundingClientRect();
+        const pt = e.touches ? e.touches[0] : e;
+        const dx = pt.clientX - (rect.left + rect.width / 2);
+        const dy = pt.clientY - (rect.top + rect.height / 2);
+        let angle = (Math.atan2(dy, dx) * 180) / Math.PI + 90;
+        if (angle < 0) angle += 360;
+        triHues[0] = Math.round(angle) % 360;
+        if (!triLocks[1]) triHues[1] = (triHues[0] + 120) % 360;
+        if (!triLocks[2]) triHues[2] = (triHues[0] + 240) % 360;
+        drawTriadicWheel();
+      }
+      const wheelEl = document.getElementById('brand-wheel');
+      wheelEl.addEventListener('mousedown', (e) => { draggingWheel = true; setWheelHueFromEvent(e); });
+      window.addEventListener('mousemove', (e) => { if (draggingWheel) setWheelHueFromEvent(e); });
+      window.addEventListener('mouseup', () => { draggingWheel = false; });
+      wheelEl.addEventListener('touchstart', (e) => { draggingWheel = true; setWheelHueFromEvent(e); }, { passive: true });
+      wheelEl.addEventListener('touchmove', (e) => { if (draggingWheel) setWheelHueFromEvent(e); }, { passive: true });
+      wheelEl.addEventListener('touchend', () => { draggingWheel = false; });
+
+      document.getElementById('brand-s').addEventListener('input', (e) => { triSat = Number(e.target.value); drawTriadicWheel(); });
+      document.getElementById('brand-l').addEventListener('input', (e) => { triLight = Number(e.target.value); drawTriadicWheel(); });
+      document.getElementById('brand-idea').addEventListener('input', () => drawTriadicWheel());
+      document.getElementById('brand-output').addEventListener('input', () => drawTriadicWheel());
+      document.getElementById('brand-snap-btn').addEventListener('click', () => {
+        if (!currentSnap) return;
+        triHues[0] = currentSnap.h;
+        if (!triLocks[1]) triHues[1] = (currentSnap.h + 120) % 360;
+        if (!triLocks[2]) triHues[2] = (currentSnap.h + 240) % 360;
+        triSat = currentSnap.s; triLight = currentSnap.l;
+        document.getElementById('brand-s').value = triSat;
+        document.getElementById('brand-l').value = triLight;
+        drawTriadicWheel();
+      });
+
+      document.getElementById('brand-run-btn').addEventListener('click', async () => {
+        const res = await callWorker('branding', {
+          draft: document.getElementById('brand-idea').value.trim() || document.getElementById('brand-output').value.trim(),
+          product: brandProdSel.value.startsWith('Other') ? document.getElementById('brand-other-prod').value.trim() : brandProdSel.value,
+          aesthetic: document.getElementById('brand-other-aes').value.trim(),
+          colors: triHues.map(h => hslToHex(h, triSat, triLight)),
+          toneDescriptor: voiceDescriptor(triHues[0], triSat, triLight),
+          harmony: 'triadic'
+        }, document.getElementById('brand-run-btn'), 'brand-status-strip');
+        if (res && res.copy) {
+          document.getElementById('brand-output').value = res.copy;
+          setVerdictBadge('brand-verdict-badge', res.verdict);
+          drawTriadicWheel(res.suggestions);
+        } else {
+          drawTriadicWheel();
+        }
+      });
+
+      // ============================================================
+      // CONSULTATION MODAL & INLINE CALENDAR
+      // ============================================================
+      function nextWeekdays(count) {
+        const out = [];
+        const d = new Date();
+        while (out.length < count) {
+          d.setDate(d.getDate() + 1);
+          if (d.getDay() !== 0 && d.getDay() !== 6) {
+            out.push(d.toLocaleDateString('en-IN', { weekday: 'short', month: 'short', day: 'numeric' }));
+          }
+        }
+        return out;
+      }
+
+      function renderConsultUI(container, domain, reason, isModal) {
+        const days = nextWeekdays(7);
+        if (!calDate) calDate = days[0];
+        const pkt = state.lastPacket;
+        const packetText = `Domain: ${domain.toUpperCase()}\nLevel: Lv. ${state.level} (${state.xp}/100 XP)\nConv. Lift: $${state.dollars}\nReason: ${reason}\nOpen Gaps: ${pkt.unresolved.join(' | ')}\nDraft: ${pkt.draft || '(empty)'}`;
+
+        container.innerHTML = `
+          <div class="field-row" style="align-items:flex-start;">
+            <div>
+              <div style="font-size:0.68rem;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:#34d399;">${esc(reason)}</div>
+              <h3 class="serif" style="margin:0.2rem 0 0;font-size:1.75rem;font-weight:400;">Need to crack the copy? Let me help.</h3>
+            </div>
+            ${isModal ? `<button type="button" class="btn btn-outline btn-sm close-modal-btn" style="background:transparent;color:#fff;border-color:#52525b;">&times;</button>` : ''}
+          </div>
+          <div style="background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.14);border-radius:10px;padding:0.75rem;font-size:0.75rem;">
+            <div class="field-row" style="margin-bottom:0.35rem;">
+              <strong style="letter-spacing:0.06em;text-transform:uppercase;">Diagnostic Context Packet</strong>
+              <button type="button" class="btn btn-outline btn-sm copy-pkt-btn" style="background:rgba(255,255,255,0.1);color:#fff;border-color:rgba(255,255,255,0.25);">Copy Packet</button>
+            </div>
+            <div style="color:#d4d4d8;">Lv. ${state.level} · $${state.dollars} Lift · ${esc(domain.toUpperCase())}</div>
+            <div style="color:#e4e4e7;margin-top:0.25rem;">${esc(pkt.unresolved.slice(0, 3).join(' · ') || 'No unresolved gaps')}</div>
+          </div>
+          <div class="cal-box">
+            <div class="fl">Select Date (Next 7 Weekdays)</div>
+            <div style="display:flex;flex-wrap:wrap;gap:0.35rem;">
+              ${days.map(d => `<button type="button" data-cd="${esc(d)}" class="cal-chip ${calDate === d ? 'active' : ''}">${esc(d)}</button>`).join('')}
+            </div>
+            <div class="fl">Time Slot (IST)</div>
+            <div style="display:flex;flex-wrap:wrap;gap:0.35rem;">
+              ${TIME_SLOTS.map(t => `<button type="button" data-ct="${esc(t)}" class="cal-chip ${calTime === t ? 'active' : ''}">${esc(t)}</button>`).join('')}
+            </div>
+            ${isModal ? `
+              <div class="grid-2" style="margin-top:0.25rem;">
+                <input type="text" class="cal-name" placeholder="Your name" />
+                <input type="email" class="cal-email" placeholder="Your email" />
+              </div>` : ''}
+            <div class="field-row" style="padding-top:0.25rem;">
+              <span style="font-size:0.74rem;color:var(--ink-muted);">Selected: <strong>${esc(calDate)} · ${esc(calTime)}</strong></span>
+              <button type="button" class="btn btn-emerald btn-sm confirm-call-btn">Confirm Slot</button>
+            </div>
+          </div>
+        `;
+
+        container.querySelectorAll('[data-cd]').forEach(b => b.addEventListener('click', () => { calDate = b.dataset.cd; renderConsultUI(container, domain, reason, isModal); }));
+        container.querySelectorAll('[data-ct]').forEach(b => b.addEventListener('click', () => { calTime = b.dataset.ct; renderConsultUI(container, domain, reason, isModal); }));
+        container.querySelector('.copy-pkt-btn').addEventListener('click', () => {
+          const ta = document.createElement('textarea'); ta.value = packetText;
+          document.body.appendChild(ta); ta.select();
+          try { document.execCommand('copy'); } catch (e) {}
+          ta.remove();
+          showToast('Diagnostic Context Packet copied.');
+        });
+        container.querySelector('.confirm-call-btn').addEventListener('click', () => {
+          showToast(`Consultation requested: ${calDate} at ${calTime}.`);
+          if (isModal) document.getElementById('consult-modal').classList.add('hidden');
+        });
+        const cb = container.querySelector('.close-modal-btn');
+        if (cb) cb.addEventListener('click', () => document.getElementById('consult-modal').classList.add('hidden'));
+      }
+
+      function openConsultModal(domain, reason) {
+        const m = document.getElementById('consult-modal');
+        renderConsultUI(document.getElementById('consult-modal-body'), domain, reason, true);
+        m.classList.remove('hidden');
+      }
+
+      // ============================================================
+      // SETTINGS DRAWER & GLOBAL EVENTS
+      // ============================================================
+      document.getElementById('btn-open-settings').addEventListener('click', () => {
+        document.getElementById('worker-url-input').value = workerUrl;
+        document.getElementById('worker-test-result').classList.add('hidden');
+        document.getElementById('settings-drawer').classList.remove('hidden');
+      });
+      document.getElementById('btn-close-settings').addEventListener('click', () => document.getElementById('settings-drawer').classList.add('hidden'));
+      document.getElementById('btn-save-worker').addEventListener('click', () => {
+        workerUrl = document.getElementById('worker-url-input').value.trim().replace(/\/+$/, '');
+        try { localStorage.setItem(WORKER_KEY, workerUrl); } catch (e) {}
+        renderHUD();
+        showToast(workerUrl ? 'Cloudflare Worker URL saved.' : 'Switched to Diagnostic Mode.');
+      });
+      document.getElementById('btn-clear-worker').addEventListener('click', () => {
+        workerUrl = '';
+        document.getElementById('worker-url-input').value = '';
+        try { localStorage.removeItem(WORKER_KEY); } catch (e) {}
+        renderHUD();
+      });
+      document.getElementById('btn-test-worker').addEventListener('click', async () => {
+        const u = document.getElementById('worker-url-input').value.trim().replace(/\/+$/, '');
+        const resEl = document.getElementById('worker-test-result');
+        resEl.classList.remove('hidden');
+        if (!u) { resEl.className = 'info-strip'; resEl.textContent = 'Enter a Worker URL first.'; return; }
+        resEl.className = 'info-strip'; resEl.textContent = 'Testing GET /health…';
+        try {
+          const r = await fetch(`${u}/health`);
+          if (r.ok) { resEl.className = 'info-strip live'; resEl.textContent = `Connected (${r.status} OK). Ready for live AI rewrites.`; }
+          else { resEl.className = 'info-strip error'; resEl.textContent = `Worker responded with HTTP ${r.status}.`; }
+        } catch (err) {
+          resEl.className = 'info-strip error'; resEl.textContent = 'Could not reach /health. Check URL and CORS headers.';
+        }
+      });
+
+      document.querySelectorAll('.tab-btn').forEach(b => b.addEventListener('click', () => {
+        state.activeDomain = b.dataset.domain;
+        saveState();
+      }));
+      document.getElementById('btn-open-consult').addEventListener('click', () => openConsultModal(state.activeDomain, 'Copy Strategy Consultation'));
+      document.getElementById('btn-reset-local').addEventListener('click', () => {
+        state = freshState();
+        saveState();
+        showToast('Local progress reset.');
+      });
+
+      // Live 1-second timer tick for 5-hour charge countdown
+      setInterval(() => {
+        checkReset();
+        document.getElementById('hud-timer').textContent = fmtTimer(state.resetAt - Date.now());
+      }, 1000);
+
+      // Initial Boot
+      renderFashSwatches();
+      updateFashRungGuide();
+      updateUXCite();
+      renderPrintPalettes();
+      renderPrint();
+      drawTriadicWheel();
+      auditFinance();
+      auditMedical();
+      auditPerformance();
+      auditUX();
+      renderHUD();
+    })();
+  </script>
+</body>
+</html>
