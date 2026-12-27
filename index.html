@@ -3683,8 +3683,7 @@
         }, document.getElementById('brand-chat-send-btn'), 'brand-status-strip');
 
         if (!res) return;
-        const reply = res.reply || res.conversationalReply || (Array.isArray(res.suggestions) && res.suggestions.length ? res.suggestions.join('
-• ') : '') || res.positioningLine || res.copy || 'Refined the brief context above.';
+        const reply = res.reply || res.conversationalReply || (Array.isArray(res.suggestions) && res.suggestions.length ? res.suggestions.join('\n• ') : '') || res.positioningLine || res.copy || 'Refined the brief context above.';
         brandChatHistory.push({ role: 'assistant', text: reply });
         if (res.positioningLine || res.copy) setReadonlyBox('brand-pos-out', res.positioningLine || res.copy);
         if (res.tagline) setReadonlyBox('brand-tag-out', res.tagline);
