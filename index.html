@@ -6,7 +6,7 @@
   <title>CrackTheCopy — For briefs that take too much time.</title>
   <link rel="preconnect" href="[https://fonts.googleapis.com](https://fonts.googleapis.com)" />
   <link rel="preconnect" href="[https://fonts.gstatic.com](https://fonts.gstatic.com)" crossorigin />
-  <link href="[https://fonts.googleapis.com/css2?family=Bodoni+Moda:wght@600;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=DM+Sans:wght@400;600&family=DM+Serif+Display&family=Fraunces:wght@600;700&family=IBM+Plex+Mono:wght@400;600&family=Inter:wght@400;500;600;700&family=Lora:ital,wght@0,400;0,600;1,400&family=Merriweather:ital,wght@0,400;0,600;0,700;1,400&family=Montserrat:wght@400;600;700&family=Oswald:wght@500;700&family=Playfair+Display:wght@600;700;800&family=Source+Serif+4:wght@400;600&display=swap](https://fonts.googleapis.com/css2?family=Bodoni+Moda:wght@600;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=DM+Sans:wght@400;600&family=DM+Serif+Display&family=Fraunces:wght@600;700&family=IBM+Plex+Mono:wght@400;600&family=Inter:wght@400;500;600;700&family=Lora:ital,wght@0,400;0,600;1,400&family=Merriweather:ital,wght@0,400;0,600;0,700;1,400&family=Montserrat:wght@400;600;700&family=Oswald:wght@500;700&family=Playfair+Display:wght@600;700;800&family=Source+Serif+4:wght@400;600&display=swap)" rel="stylesheet" />
+  <link href="[https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=DM+Sans:wght@400;600;700&family=IBM+Plex+Mono:wght@400;600&family=Lato:ital,wght@0,400;0,700;0,900;1,400&family=Lora:ital,wght@0,400;0,600;1,400&family=Merriweather:ital,wght@0,400;0,700;1,400&family=Montserrat:wght@400;600;700&family=Oswald:wght@500;700&family=Playfair+Display:wght@600;700;800&display=swap](https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=DM+Sans:wght@400;600;700&family=IBM+Plex+Mono:wght@400;600&family=Lato:ital,wght@0,400;0,700;0,900;1,400&family=Lora:ital,wght@0,400;0,600;1,400&family=Merriweather:ital,wght@0,400;0,700;1,400&family=Montserrat:wght@400;600;700&family=Oswald:wght@500;700&family=Playfair+Display:wght@600;700;800&display=swap)" rel="stylesheet" />
   <style>
     :root {
       --bg: #FAF9F6;
@@ -31,21 +31,20 @@
       --radius: 14px;
       --radius-sm: 10px;
       --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.06);
-      --shadow-lg: 0 16px 40px rgba(0, 0, 0, 0.14);
-      --font-editorial: 'Merriweather', Georgia, serif;
-      --font-ui: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      --shadow-lg: 0 16px 40px rgba(0, 0, 0, 0.16);
+      --font-site: 'Lato', -apple-system, BlinkMacSystemFont, sans-serif;
       --font-mono: 'IBM Plex Mono', monospace;
     }
 
-    /* Conversion Mode Themes (Background + Text) */
-    html[data-theme="neon"] {
-      --bg: #07080A; --surface: #111417; --surface-alt: #181C20;
-      --ink: #39FF14; --ink-muted: #86EFAC; --ink-faint: #4ADE80;
-      --border: #1F3A28; --border-strong: #39FF14;
-      --accent: #39FF14; --accent-ink: #07080A;
-      --emerald: #39FF14; --emerald-bg: #0B2012; --emerald-border: #22C55E;
-      --amber-bg: #261C05; --amber-border: #CA8A04;
-      --crimson-bg: #2A0C0C; --crimson-border: #EF4444;
+    /* Conversion Mode Default: Slate Grey + Emerald / Forest Green */
+    html[data-theme="slate-emerald"] {
+      --bg: #1E293B; --surface: #273449; --surface-alt: #334155;
+      --ink: #34D399; --ink-muted: #A7F3D0; --ink-faint: #6EE7B7;
+      --border: #3B4C63; --border-strong: #10B981;
+      --accent: #10B981; --accent-ink: #0F172A;
+      --emerald: #34D399; --emerald-bg: #13382E; --emerald-border: #10B981;
+      --amber-bg: #362C12; --amber-border: #D97706;
+      --crimson-bg: #3B1A1E; --crimson-border: #F87171;
     }
     html[data-theme="cream-mint"] {
       --bg: #FAF6EC; --surface: #FFFDF7; --surface-alt: #F2ECE0;
@@ -85,10 +84,10 @@
     }
 
     * { box-sizing: border-box; }
-    html, body { margin: 0; padding: 0; background: var(--bg); color: var(--ink); font-family: var(--font-ui); -webkit-font-smoothing: antialiased; }
+    html, body { margin: 0; padding: 0; background: var(--bg); color: var(--ink); font-family: var(--font-site); -webkit-font-smoothing: antialiased; }
     body { min-height: 100vh; padding-bottom: 5.5rem; }
 
-    h1, h2, h3, .serif, .editorial-box { font-family: var(--font-editorial); font-weight: 600; }
+    h1, h2, h3, .editorial-box { font-family: var(--font-site); font-weight: 700; }
     .mono { font-family: var(--font-mono); }
     .hidden { display: none !important; }
 
@@ -102,52 +101,49 @@
       max-width: 1180px; margin: 0 auto;
       display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem;
     }
-    .brand-title { font-family: var(--font-editorial); font-weight: 700; font-size: 1.28rem; letter-spacing: -0.02em; margin: 0; }
-    .brand-sub { font-size: 0.78rem; color: var(--ink-muted); margin: 0.12rem 0 0; font-family: var(--font-editorial); font-weight: 400; font-style: italic; }
+    .brand-title { font-weight: 900; font-size: 1.32rem; letter-spacing: -0.02em; margin: 0; }
+    .brand-sub { font-size: 0.8rem; color: var(--ink-muted); margin: 0.12rem 0 0; font-style: italic; }
 
     .top-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
     .lift-pill {
       display: inline-flex; align-items: center; gap: 0.5rem;
       padding: 0.38rem 0.7rem; border-radius: 999px;
       border: 1px solid var(--border-strong); background: var(--surface-alt);
-      font-size: 0.76rem; font-weight: 600;
+      font-size: 0.76rem; font-weight: 700;
     }
     .lift-bar { width: 58px; height: 6px; border-radius: 999px; background: var(--border); overflow: hidden; }
     .lift-fill { height: 100%; background: var(--emerald); width: 0%; transition: width 0.25s; }
 
+    /* Counter Popover (Starts counting down at <= 15 remaining) */
+    .charges-wrap { position: relative; display: inline-flex; align-items: center; }
+    .charges-pop {
+      position: absolute; top: calc(100% + 8px); right: 0; z-index: 55;
+      min-width: 230px; padding: 0.65rem 0.8rem; border-radius: 10px;
+      background: var(--ink); color: var(--bg); font-size: 0.75rem; line-height: 1.4;
+      box-shadow: var(--shadow-lg); border: 1px solid var(--border-strong);
+    }
+    .charges-pop.limit-hit { background: var(--crimson); color: #FFFFFF; border-color: #FCA5A5; }
+
     /* Conversion Theme Bar */
-    .theme-bar {
-      background: var(--surface-alt); border-bottom: 1px solid var(--border);
-      padding: 0.5rem 1.25rem;
-    }
-    .theme-bar-inner {
-      max-width: 1180px; margin: 0 auto;
-      display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem;
-      font-size: 0.75rem;
-    }
+    .theme-bar { background: var(--surface-alt); border-bottom: 1px solid var(--border); padding: 0.5rem 1.25rem; }
+    .theme-bar-inner { max-width: 1180px; margin: 0 auto; display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem; font-size: 0.76rem; }
     .theme-chip {
       display: inline-flex; align-items: center; gap: 0.35rem;
       padding: 0.32rem 0.65rem; border-radius: 999px;
       border: 1px solid var(--border-strong); background: var(--surface); color: var(--ink);
-      font-size: 0.72rem; font-weight: 600; cursor: pointer;
+      font-size: 0.72rem; font-weight: 700; cursor: pointer; font-family: var(--font-site);
     }
     .theme-chip.active { outline: 2px solid var(--accent); }
-    .theme-dot { width: 12px; height: 12px; border-radius: 50%; border: 1px solid rgba(128,128,128,0.4); display: inline-block; }
+    .theme-dot { width: 12px; height: 12px; border-radius: 50%; border: 1px solid rgba(128,128,128,0.45); display: inline-block; }
 
-    /* Domain Navigation Tabs */
-    .nav-wrap {
-      background: var(--surface); border-bottom: 1px solid var(--border);
-      overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none;
-    }
+    /* Navigation Tabs */
+    .nav-wrap { background: var(--surface); border-bottom: 1px solid var(--border); overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
     .nav-wrap::-webkit-scrollbar { display: none; }
-    .nav-tabs {
-      max-width: 1180px; margin: 0 auto; padding: 0.55rem 1.25rem;
-      display: flex; gap: 0.45rem; min-width: max-content;
-    }
+    .nav-tabs { max-width: 1180px; margin: 0 auto; padding: 0.55rem 1.25rem; display: flex; gap: 0.45rem; min-width: max-content; }
     .tab-btn {
-      padding: 0.55rem 0.9rem; border-radius: 999px; border: 1px solid var(--border);
+      padding: 0.52rem 0.92rem; border-radius: 999px; border: 1px solid var(--border);
       background: var(--surface-alt); color: var(--ink-muted);
-      font-family: var(--font-editorial); font-weight: 600; font-size: 0.8rem;
+      font-family: var(--font-site); font-weight: 700; font-size: 0.82rem;
       cursor: pointer; white-space: nowrap; min-height: 40px; transition: all 0.15s;
     }
     .tab-btn.active { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
@@ -159,10 +155,7 @@
       border-radius: var(--radius); padding: 1.25rem; box-shadow: var(--shadow-sm);
       display: flex; flex-direction: column; gap: 1rem;
     }
-    .subcard {
-      background: var(--surface-alt); border: 1px solid var(--border);
-      border-radius: var(--radius-sm); padding: 0.9rem;
-    }
+    .subcard { background: var(--surface-alt); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 0.9rem; }
     .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
     .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.85rem; }
     .field-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; }
@@ -174,16 +167,35 @@
     input[type="text"], input[type="email"], input[type="url"], input[type="number"], select, textarea {
       width: 100%; padding: 0.65rem 0.8rem; border-radius: var(--radius-sm);
       border: 1px solid var(--border-strong); background: var(--surface); color: var(--ink);
-      font-family: var(--font-ui); font-size: 0.92rem; line-height: 1.45;
+      font-family: var(--font-site); font-size: 0.94rem; line-height: 1.5;
     }
-    textarea.editorial-box { font-family: var(--font-editorial); font-weight: 600; font-size: 0.98rem; line-height: 1.6; }
+    textarea.editorial-box { font-weight: 400; font-size: 0.98rem; line-height: 1.6; }
     input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+    /* Non-editable One-Click Copy AI Output Box */
+    .ai-readonly-box {
+      width: 100%; min-height: 108px; padding: 0.85rem 0.95rem; border-radius: var(--radius-sm);
+      border: 1px solid var(--emerald-border); background: var(--emerald-bg); color: var(--ink);
+      font-family: var(--font-site); font-size: 0.98rem; font-weight: 700; line-height: 1.6;
+      cursor: pointer; white-space: pre-wrap; position: relative; transition: border-color 0.15s;
+    }
+    .ai-readonly-box:hover { border-color: var(--emerald); }
+    .ai-readonly-box.empty { color: var(--ink-faint); font-weight: 400; font-style: italic; cursor: default; }
+
+    .boost-banner {
+      padding: 0.55rem 0.85rem; border-radius: 8px; font-size: 0.82rem; font-weight: 700;
+      background: var(--emerald-bg); border: 1px solid var(--emerald-border); color: var(--emerald);
+    }
+    .mismatch-banner {
+      padding: 0.7rem 0.9rem; border-radius: 8px; font-size: 0.85rem; font-weight: 700;
+      background: var(--amber-bg); border: 1px solid var(--amber-border); color: var(--amber);
+    }
 
     /* Buttons & Badges */
     .btn {
       display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem;
       padding: 0.6rem 1rem; border-radius: var(--radius-sm); border: 1px solid transparent;
-      font-family: var(--font-editorial); font-weight: 600; font-size: 0.84rem;
+      font-family: var(--font-site); font-weight: 700; font-size: 0.85rem;
       cursor: pointer; min-height: 42px; transition: opacity 0.15s, transform 0.1s;
     }
     .btn:active { transform: scale(0.98); }
@@ -191,20 +203,20 @@
     .btn-primary { background: var(--accent); color: var(--accent-ink); }
     .btn-ink { background: var(--ink); color: var(--bg); }
     .btn-outline { background: var(--surface); color: var(--ink); border-color: var(--border-strong); }
-    .btn-sm { padding: 0.38rem 0.7rem; font-size: 0.76rem; min-height: 34px; }
+    .btn-sm { padding: 0.36rem 0.7rem; font-size: 0.76rem; min-height: 34px; }
     .btn-pill { border-radius: 999px; }
 
     .seg-group { display: inline-flex; gap: 0.35rem; flex-wrap: wrap; }
     .seg-btn {
-      padding: 0.45rem 0.85rem; border-radius: 999px; border: 1px solid var(--border-strong);
-      background: var(--surface); color: var(--ink-muted); font-weight: 600; font-size: 0.78rem;
-      cursor: pointer; min-height: 36px;
+      padding: 0.44rem 0.85rem; border-radius: 999px; border: 1px solid var(--border-strong);
+      background: var(--surface); color: var(--ink-muted); font-family: var(--font-site);
+      font-weight: 700; font-size: 0.78rem; cursor: pointer; min-height: 36px;
     }
     .seg-btn.active { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
 
     .badge {
       display: inline-flex; align-items: center; gap: 0.3rem;
-      padding: 0.22rem 0.6rem; border-radius: 999px; font-size: 0.72rem; font-weight: 700;
+      padding: 0.24rem 0.62rem; border-radius: 999px; font-size: 0.73rem; font-weight: 700;
       border: 1px solid var(--border-strong); background: var(--surface-alt); color: var(--ink);
     }
     .badge-keep { background: var(--emerald-bg); border-color: var(--emerald-border); color: var(--emerald); }
@@ -212,138 +224,87 @@
     .badge-rewrite { background: var(--crimson-bg); border-color: var(--crimson-border); color: var(--crimson); }
 
     .status-strip {
-      padding: 0.6rem 0.85rem; border-radius: var(--radius-sm); font-size: 0.8rem;
+      padding: 0.6rem 0.85rem; border-radius: var(--radius-sm); font-size: 0.82rem;
       border: 1px solid var(--border); background: var(--surface-alt); color: var(--ink-muted);
     }
     .status-strip.live { background: var(--emerald-bg); border-color: var(--emerald-border); color: var(--ink); }
     .status-strip.error { background: var(--crimson-bg); border-color: var(--crimson-border); color: var(--crimson); }
 
     /* Medical Dual Gauge */
-    .med-gauge {
-      background: var(--surface-alt); border: 1px solid var(--border); border-radius: var(--radius-sm);
-      padding: 1rem; display: flex; flex-direction: column; gap: 0.6rem;
-    }
-    .score-big { font-family: var(--font-editorial); font-size: 2.1rem; font-weight: 700; line-height: 1; }
+    .med-gauge { background: var(--surface-alt); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 1rem; display: flex; flex-direction: column; gap: 0.6rem; }
+    .score-big { font-size: 2.1rem; font-weight: 900; line-height: 1; }
     .meter-track { width: 100%; height: 9px; border-radius: 999px; background: var(--border); overflow: hidden; }
     .meter-fill { height: 100%; width: 0%; transition: width 0.25s; }
-    .med-ba-box {
-      padding: 0.75rem; border-radius: var(--radius-sm);
-      background: var(--emerald-bg); border: 1px solid var(--emerald-border);
-      display: flex; flex-direction: column; gap: 0.5rem;
-    }
+    .med-ba-box { padding: 0.75rem; border-radius: var(--radius-sm); background: var(--emerald-bg); border: 1px solid var(--emerald-border); display: flex; flex-direction: column; gap: 0.5rem; }
 
-    /* Fashion Swatches */
+    /* Swatches */
     .swatch-chip {
       display: inline-flex; align-items: center; gap: 0.4rem;
       padding: 0.3rem 0.6rem; border-radius: 8px;
-      border: 1px solid var(--border-strong); background: var(--surface); font-size: 0.74rem; font-weight: 600;
+      border: 1px solid var(--border-strong); background: var(--surface); font-size: 0.74rem; font-weight: 700;
     }
     .swatch-dot { width: 15px; height: 15px; border-radius: 50%; border: 1px solid rgba(128,128,128,0.35); display: inline-block; flex-shrink: 0; }
     .swatch-chip input[type="color"] { width: 22px; height: 22px; border: none; background: transparent; padding: 0; cursor: pointer; }
 
-    /* Print Mockups */
+    /* Print Mockups (Uniform font across all elements) */
     .print-stage {
       border-radius: var(--radius-sm); border: 1px solid var(--border-strong);
       padding: 1.5rem; min-height: 360px; display: flex; flex-direction: column; justify-content: space-between;
       transition: all 0.2s;
     }
-    .print-newspaper {
-      background: #F6F2E9; color: #1A1A1A; border: 2px solid #222;
-      box-shadow: inset 0 0 0 4px #F6F2E9, inset 0 0 0 5px #333;
-    }
+    .print-stage * { font-family: inherit !important; }
+    .print-newspaper { background: #F6F2E9; color: #1A1A1A; border: 2px solid #222; box-shadow: inset 0 0 0 4px #F6F2E9, inset 0 0 0 5px #333; }
     .print-newspaper .p-cols { column-count: 2; column-gap: 1.25rem; column-rule: 1px solid #999; }
-    .print-flyer {
-      background: linear-gradient(135deg, #111827 0%, #1F2937 100%); color: #F9FAFB;
-      border: 4px solid #F59E0B; text-align: center;
-    }
-    .print-magazine {
-      background: #FFFFFF; color: #111111; border: 1px solid #D4D4D8;
-      display: grid; grid-template-columns: 1.15fr 1fr; gap: 1.25rem; align-items: center;
-    }
-    .print-mag-art {
-      background: linear-gradient(160deg, #E7E5E4, #A8A29E); min-height: 280px; border-radius: 6px;
-      display: flex; flex-direction: column; justify-content: flex-end; padding: 1rem; color: #1C1917;
-    }
+    .print-flyer { background: linear-gradient(135deg, #111827 0%, #1F2937 100%); color: #F9FAFB; border: 4px solid #F59E0B; text-align: center; }
+    .print-magazine { background: #FFFFFF; color: #111111; border: 1px solid #D4D4D8; display: grid; grid-template-columns: 1.15fr 1fr; gap: 1.25rem; align-items: center; }
+    .print-mag-art { background: linear-gradient(160deg, #E7E5E4, #A8A29E); min-height: 280px; border-radius: 6px; display: flex; flex-direction: column; justify-content: flex-end; padding: 1rem; color: #1C1917; }
 
-    /* UX Wireframe Dynamic Bands */
-    .ux-band-row {
-      display: grid; grid-template-columns: 150px 1fr auto; gap: 0.5rem; align-items: center;
-      padding: 0.5rem; border-radius: 8px; border: 1px solid var(--border); background: var(--surface);
-    }
+    /* UX Wireframe Bands */
+    .ux-band-row { display: grid; grid-template-columns: 150px 1fr auto; gap: 0.5rem; align-items: center; padding: 0.5rem; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); }
 
-    /* Branding Color Wheel & Harmonies */
+    /* Branding Harmony Cards */
     .harmony-card {
-      padding: 0.75rem; border-radius: var(--radius-sm);
+      padding: 0.8rem; border-radius: var(--radius-sm);
       border: 1px solid var(--border-strong); background: var(--surface);
-      cursor: pointer; display: flex; flex-direction: column; gap: 0.4rem; transition: all 0.15s;
+      cursor: pointer; display: flex; flex-direction: column; gap: 0.35rem; transition: all 0.15s;
     }
     .harmony-card.active { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
 
-    /* Audit List */
-    .audit-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 0.55rem; }
-    .audit-item {
-      padding: 0.6rem 0.7rem; border-radius: 8px; border: 1px solid var(--border); background: var(--surface-alt);
-      font-size: 0.77rem;
-    }
+    /* Audit Grid */
+    .audit-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); gap: 0.55rem; }
+    .audit-item { padding: 0.6rem 0.7rem; border-radius: 8px; border: 1px solid var(--border); background: var(--surface-alt); font-size: 0.78rem; }
     .audit-item.pass { border-color: var(--emerald-border); background: var(--emerald-bg); }
 
     /* Hovering AI Suggestions Float */
-    .ai-float-wrap {
-      position: fixed; bottom: 1.1rem; right: 1.1rem; z-index: 60;
-      display: flex; flex-direction: column; align-items: flex-end; gap: 0.5rem;
-      max-width: min(410px, calc(100vw - 1.5rem));
-    }
+    .ai-float-wrap { position: fixed; bottom: 1.1rem; right: 1.1rem; z-index: 60; display: flex; flex-direction: column; align-items: flex-end; gap: 0.5rem; max-width: min(410px, calc(100vw - 1.5rem)); }
     .ai-float-trigger {
       display: inline-flex; align-items: center; gap: 0.5rem;
-      background: var(--ink); color: var(--bg);
-      border: 1px solid var(--border-strong); border-radius: 999px;
-      padding: 0.6rem 1rem; font-family: var(--font-editorial); font-size: 0.8rem; font-weight: 600;
+      background: var(--ink); color: var(--bg); border: 1px solid var(--border-strong);
+      border-radius: 999px; padding: 0.6rem 1rem; font-family: var(--font-site); font-size: 0.82rem; font-weight: 700;
       box-shadow: var(--shadow-lg); cursor: pointer;
     }
     .ai-float-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--emerald); }
     .ai-float-panel {
       display: none; width: 100%; background: var(--surface); color: var(--ink);
       border: 1px solid var(--border-strong); border-radius: var(--radius);
-      padding: 1rem; box-shadow: var(--shadow-lg); font-size: 0.82rem;
-      max-height: 65vh; overflow-y: auto;
+      padding: 1rem; box-shadow: var(--shadow-lg); font-size: 0.82rem; max-height: 65vh; overflow-y: auto;
     }
     .ai-float-wrap:hover .ai-float-panel, .ai-float-wrap.pinned .ai-float-panel { display: block; }
     .ai-float-panel ul { margin: 0.35rem 0 0; padding-left: 1.15rem; }
     .ai-float-panel li + li { margin-top: 0.3rem; }
 
     /* Modals */
-    .modal-backdrop {
-      position: fixed; inset: 0; z-index: 80; background: rgba(0, 0, 0, 0.62);
-      display: flex; align-items: center; justify-content: center; padding: 1rem;
-    }
-    .modal-box {
-      width: 100%; max-width: 480px; background: var(--surface); color: var(--ink);
-      border: 1px solid var(--border-strong); border-radius: var(--radius);
-      padding: 1.35rem; box-shadow: var(--shadow-lg); max-height: 90vh; overflow-y: auto;
-      display: flex; flex-direction: column; gap: 0.9rem;
-    }
+    .modal-backdrop { position: fixed; inset: 0; z-index: 80; background: rgba(0, 0, 0, 0.62); display: flex; align-items: center; justify-content: center; padding: 1rem; }
+    .modal-box { width: 100%; max-width: 480px; background: var(--surface); color: var(--ink); border: 1px solid var(--border-strong); border-radius: var(--radius); padding: 1.35rem; box-shadow: var(--shadow-lg); max-height: 90vh; overflow-y: auto; display: flex; flex-direction: column; gap: 0.9rem; }
     .cal-grid { display: flex; flex-wrap: wrap; gap: 0.4rem; }
-    .cal-chip {
-      padding: 0.42rem 0.7rem; border-radius: 8px; border: 1px solid var(--border-strong);
-      background: var(--surface-alt); color: var(--ink); font-size: 0.76rem; font-weight: 600; cursor: pointer;
-    }
+    .cal-chip { padding: 0.42rem 0.7rem; border-radius: 8px; border: 1px solid var(--border-strong); background: var(--surface-alt); color: var(--ink); font-size: 0.76rem; font-weight: 700; cursor: pointer; font-family: var(--font-site); }
     .cal-chip.active { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
 
-    /* Toast */
     .toast-stack { position: fixed; top: 1rem; right: 1rem; z-index: 90; display: flex; flex-direction: column; gap: 0.45rem; }
-    .toast {
-      background: var(--ink); color: var(--bg); padding: 0.6rem 0.95rem;
-      border-radius: 10px; font-size: 0.8rem; font-weight: 600; box-shadow: var(--shadow-lg);
-    }
+    .toast { background: var(--ink); color: var(--bg); padding: 0.6rem 0.95rem; border-radius: 10px; font-size: 0.82rem; font-weight: 700; box-shadow: var(--shadow-lg); }
 
-    footer {
-      max-width: 1180px; margin: 2rem auto 0; padding: 1rem 1.25rem;
-      border-top: 1px solid var(--border); display: flex; flex-wrap: wrap;
-      justify-content: space-between; align-items: center; gap: 0.75rem;
-      font-size: 0.78rem; color: var(--ink-muted);
-    }
+    footer { max-width: 1180px; margin: 2rem auto 0; padding: 1rem 1.25rem; border-top: 1px solid var(--border); display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.75rem; font-size: 0.8rem; color: var(--ink-muted); }
 
-    /* Mobile Friendliness */
     @media (max-width: 820px) {
       .grid-2, .grid-3, .print-magazine { grid-template-columns: 1fr; }
       .print-newspaper .p-cols { column-count: 1; }
@@ -372,8 +333,11 @@
           <span id="lift-text" class="mono">$0 / $10,000</span>
           <div class="lift-bar"><div id="lift-fill" class="lift-fill"></div></div>
         </div>
-        <button id="conv-mode-btn" type="button" class="btn btn-outline btn-sm btn-pill" disabled title="Unlocks at $10,000 Conversion Lift">⚡ Conversion Mode (Locked)</button>
-        <span id="charges-pill" class="badge mono">5/5 AI</span>
+        <button id="conv-mode-btn" type="button" class="btn btn-outline btn-sm btn-pill" disabled>⚡ Conversion Mode (Locked)</button>
+        <div class="charges-wrap">
+          <span id="charges-pill" class="badge mono" style="cursor:pointer;">20/20 AI</span>
+          <div id="charges-pop" class="charges-pop hidden"></div>
+        </div>
         <button id="settings-open-btn" type="button" class="btn btn-outline btn-sm btn-pill">⚙ Settings</button>
         <button id="header-book-btn" type="button" class="btn btn-primary btn-sm btn-pill">Book a Call</button>
       </div>
@@ -383,8 +347,8 @@
   <!-- CONVERSION MODE THEME BAR -->
   <div id="conv-theme-bar" class="theme-bar hidden">
     <div class="theme-bar-inner">
-      <strong class="serif">⚡ Conversion Mode Active (1.25x AI Depth · Ice-Cold Sales Copy) — Theme:</strong>
-      <button type="button" class="theme-chip active" data-set-theme="neon"><span class="theme-dot" style="background:#07080A;border-color:#39FF14;"></span>Black &amp; Neon Green</button>
+      <strong>⚡ Conversion Mode Active (1.25x AI Depth · Ice-Cold Sales Copy) — Theme:</strong>
+      <button type="button" class="theme-chip active" data-set-theme="slate-emerald"><span class="theme-dot" style="background:#1E293B;border-color:#10B981;"></span>Slate &amp; Emerald</button>
       <button type="button" class="theme-chip" data-set-theme="cream-mint"><span class="theme-dot" style="background:#FAF6EC;border-color:#15803D;"></span>Cream &amp; Mint</button>
       <button type="button" class="theme-chip" data-set-theme="white-darkred"><span class="theme-dot" style="background:#FFFFFF;border-color:#7F1D1D;"></span>White &amp; Dark Red</button>
       <button type="button" class="theme-chip" data-set-theme="blue-dandelion"><span class="theme-dot" style="background:#0D2554;border-color:#FACC15;"></span>Blue &amp; Dandelion</button>
@@ -412,12 +376,14 @@
       <div class="field-row">
         <div>
           <h2 style="margin:0;font-size:1.25rem;">01. Finance Copy Workbench</h2>
-          <div style="font-size:0.8rem;color:var(--ink-muted);">Original copy stays at top. AI-altered copy and live daily sources render below.</div>
+          <div style="font-size:0.82rem;color:var(--ink-muted);">Original copy stays on top. AI-altered copy renders below (click to copy) with live suggested sources.</div>
         </div>
         <span id="fin-verdict-badge" class="badge">Ready</span>
       </div>
 
       <div id="fin-status-strip" class="status-strip">Connect your Worker URL in Settings (⚙) for live news-backed Finance rewrites.</div>
+      <div id="fin-mismatch-box" class="mismatch-banner hidden"></div>
+      <div id="fin-boost-box" class="boost-banner hidden">Great copy. Here's another idea you can try.</div>
 
       <div class="grid-2">
         <div>
@@ -428,7 +394,7 @@
             <option value="Europe">Europe (ECB / Euro Stoxx)</option>
             <option value="UK">United Kingdom (FTSE / BoE)</option>
             <option value="Japan">Japan (Nikkei / BoJ)</option>
-            <option value="Global">Global Markets</option>
+            <option value="Global">Global Markets (Includes Crypto / Macro)</option>
             <option value="Generic">Generic</option>
           </select>
         </div>
@@ -447,8 +413,8 @@
       </div>
 
       <div id="fin-stat-wrap" class="hidden">
-        <label class="fl" for="fin-stat-input">Add a Stat or Source Link (Optional — AI also pulls daily live sources)</label>
-        <input id="fin-stat-input" type="text" placeholder="e.g. 62% of equity mutual fund assets stayed invested > 2 years, or paste URL..." />
+        <label class="fl" for="fin-stat-input">Add a Stat or Source Link</label>
+        <input id="fin-stat-input" type="text" placeholder="Paste a matching stat or article URL..." />
       </div>
 
       <div class="field-row">
@@ -457,8 +423,11 @@
       </div>
 
       <div>
-        <label class="fl" for="fin-output" style="color:var(--emerald);">Altered Copy Output (Editable)</label>
-        <textarea id="fin-output" class="editorial-box" rows="4" placeholder="Your AI-altered, compliant finance copy will appear here..."></textarea>
+        <div class="field-row" style="margin-bottom:0.3rem;">
+          <span class="fl" style="margin:0;color:var(--emerald);">Altered Copy Output (Click to Copy)</span>
+          <button type="button" class="btn btn-outline btn-sm copy-target-btn" data-copy-id="fin-output">Copy to Clipboard</button>
+        </div>
+        <div id="fin-output" class="ai-readonly-box empty" data-placeholder="Your AI-altered, compliant finance copy will appear here...">Your AI-altered, compliant finance copy will appear here...</div>
       </div>
 
       <div id="fin-evidence-card" class="subcard hidden">
@@ -466,8 +435,8 @@
           <span class="fl" style="margin:0;color:var(--accent);">Suggested Live Stat &amp; Primary Source</span>
           <span id="fin-stat-meta" class="mono" style="font-size:0.72rem;color:var(--ink-muted);"></span>
         </div>
-        <p id="fin-stat-text" class="serif" style="margin:0.45rem 0;font-size:0.95rem;"></p>
-        <a id="fin-stat-url" href="#" target="_blank" rel="noopener noreferrer" style="font-size:0.78rem;color:var(--accent);font-weight:600;"></a>
+        <p id="fin-stat-text" style="margin:0.45rem 0;font-size:0.95rem;font-weight:700;"></p>
+        <a id="fin-stat-url" href="#" target="_blank" rel="noopener noreferrer" style="font-size:0.8rem;color:var(--accent);font-weight:700;"></a>
         <div id="fin-extra-sources" style="margin-top:0.75rem;padding-top:0.65rem;border-top:1px solid var(--border);"></div>
       </div>
 
@@ -479,12 +448,13 @@
       <div class="field-row">
         <div>
           <h2 style="margin:0;font-size:1.25rem;">02. Medical Clarity &amp; Conveyance Lab</h2>
-          <div style="font-size:0.8rem;color:var(--ink-muted);">Mode-specific guardrails balance readability with accurate clinical conveyance.</div>
+          <div style="font-size:0.82rem;color:var(--ink-muted);">Mode-specific guardrails balance readability with accurate clinical conveyance.</div>
         </div>
         <span id="med-verdict-badge" class="badge">Ready</span>
       </div>
 
       <div id="med-status-strip" class="status-strip">Select a medical format to set its Complexity &amp; Conveyance guardrails.</div>
+      <div id="med-boost-box" class="boost-banner hidden">Great copy. Here's another idea you can try.</div>
 
       <div class="grid-2">
         <div style="display:flex;flex-direction:column;gap:0.75rem;">
@@ -497,7 +467,7 @@
               <option value="other">Short Copy / Appointment CTA (Complexity ≤ 4.0 · Conveyance ≥ 8.5)</option>
             </select>
           </div>
-          <div id="med-guardrail-note" class="subcard" style="font-size:0.78rem;color:var(--ink-muted);"></div>
+          <div id="med-guardrail-note" class="subcard" style="font-size:0.8rem;color:var(--ink-muted);"></div>
           <div>
             <label class="fl" for="med-draft">Original Medical Draft (Preserved)</label>
             <textarea id="med-draft" class="editorial-box" rows="6" placeholder="Paste your medical draft here..."></textarea>
@@ -509,12 +479,12 @@
         </div>
 
         <div style="display:flex;flex-direction:column;gap:0.75rem;">
-          <div id="med-ai-wrap" class="subcard hidden" style="border-color:var(--emerald-border);background:var(--emerald-bg);">
-            <div class="field-row" style="margin-bottom:0.4rem;">
-              <label class="fl" for="med-ai-output" style="margin:0;color:var(--emerald);">AI Refined Copy (Editable)</label>
-              <button id="med-copy-btn" type="button" class="btn btn-outline btn-sm">Copy</button>
+          <div id="med-ai-wrap" class="hidden" style="display:flex;flex-direction:column;gap:0.35rem;">
+            <div class="field-row">
+              <span class="fl" style="margin:0;color:var(--emerald);">AI Refined Copy (Click to Copy)</span>
+              <button type="button" class="btn btn-outline btn-sm copy-target-btn" data-copy-id="med-ai-output">Copy to Clipboard</button>
             </div>
-            <textarea id="med-ai-output" class="editorial-box" rows="4"></textarea>
+            <div id="med-ai-output" class="ai-readonly-box empty" data-placeholder="AI refined copy will appear here...">AI refined copy will appear here...</div>
           </div>
 
           <div class="med-gauge">
@@ -523,17 +493,17 @@
                 <span class="fl">Complexity (Lower = Simpler)</span>
                 <div id="med-score-num" class="score-big">0.0</div>
                 <div class="meter-track" style="margin:0.35rem 0;"><div id="med-meter" class="meter-fill"></div></div>
-                <div id="med-score-label" style="font-size:0.74rem;color:var(--ink-muted);">Enter draft</div>
+                <div id="med-score-label" style="font-size:0.75rem;color:var(--ink-muted);">Enter draft</div>
               </div>
               <div>
-                <span class="fl">Conveyance (Higher = Clearer Meaning)</span>
+                <span class="fl">Conveyance (Higher = Clearer)</span>
                 <div id="med-conv-num" class="score-big">0.0</div>
                 <div class="meter-track" style="margin:0.35rem 0;"><div id="med-conv-meter" class="meter-fill" style="background:var(--accent);"></div></div>
-                <div id="med-conv-label" style="font-size:0.74rem;color:var(--ink-muted);">Guardrail active</div>
+                <div id="med-conv-label" style="font-size:0.75rem;color:var(--ink-muted);">Guardrail active</div>
               </div>
             </div>
             <div id="med-before-after" class="med-ba-box hidden"></div>
-            <div id="med-breakdown" style="font-size:0.76rem;display:grid;grid-template-columns:1fr 1fr;gap:0.35rem;margin-top:0.25rem;"></div>
+            <div id="med-breakdown" style="font-size:0.78rem;display:grid;grid-template-columns:1fr 1fr;gap:0.35rem;margin-top:0.25rem;"></div>
           </div>
         </div>
       </div>
@@ -546,12 +516,13 @@
       <div class="field-row">
         <div>
           <h2 style="margin:0;font-size:1.25rem;">03. Fashion Editorial Studio</h2>
-          <div style="font-size:0.8rem;color:var(--ink-muted);">Pick a product category first, then a heritage brand (signature colors drive the AI voice) or Custom Brand for structural positioning.</div>
+          <div style="font-size:0.82rem;color:var(--ink-muted);">Handles short, poetic, or full drafts—category and brand color DNA shape the AI voice.</div>
         </div>
         <span id="fash-verdict-badge" class="badge">Ready</span>
       </div>
 
       <div id="fash-status-strip" class="status-strip">Brand color DNA is sent directly to the AI to shape mood, fabric imagery, and rhythm.</div>
+      <div id="fash-boost-box" class="boost-banner hidden">Great copy. Here's another idea you can try.</div>
 
       <div class="grid-2">
         <div>
@@ -576,24 +547,27 @@
         </div>
         <div style="display:flex;flex-direction:column;align-items:flex-end;gap:0.25rem;">
           <button id="fash-struct-btn" type="button" class="btn btn-outline btn-sm" disabled>Toggle Structural Inspirations</button>
-          <span id="fash-struct-hint" style="font-size:0.7rem;color:var(--ink-faint);">Locked for legacy brands — select "Other (Custom Brand)"</span>
+          <span id="fash-struct-hint" style="font-size:0.72rem;color:var(--ink-faint);">Locked for legacy brands — select "Other (Custom Brand)"</span>
         </div>
       </div>
 
       <div id="fash-struct-panel" class="subcard hidden">
         <div class="fl" style="color:var(--accent);">Detailed Brand Positioning &amp; Structural Feedback</div>
-        <div id="fash-struct-content" style="font-size:0.84rem;line-height:1.55;">Run AI Refine under <strong>Other (Custom Brand)</strong> to generate tailored positioning, tonal architecture, and differentiation feedback.</div>
+        <div id="fash-struct-content" style="font-size:0.86rem;line-height:1.55;">Run AI Refine under <strong>Other (Custom Brand)</strong> to generate tailored positioning and tonal architecture feedback.</div>
       </div>
 
       <div class="grid-2">
         <div>
           <label class="fl" for="fash-draft">Original Fashion Draft</label>
-          <textarea id="fash-draft" class="editorial-box" rows="4" placeholder="Paste your fashion product or campaign draft..."></textarea>
+          <textarea id="fash-draft" class="editorial-box" rows="4" placeholder="Paste any fashion draft—even a short 5-word vibe works..."></textarea>
         </div>
         <div>
-          <label class="fl" for="fash-output" style="color:var(--emerald);">AI Color-Guided Fashion Copy</label>
-          <textarea id="fash-output" class="editorial-box" rows="4" placeholder="AI refined copy shaped by the brand's colors appears here..."></textarea>
-          <div id="fash-color-note" style="font-size:0.76rem;color:var(--ink-muted);margin-top:0.35rem;"></div>
+          <div class="field-row" style="margin-bottom:0.3rem;">
+            <span class="fl" style="margin:0;color:var(--emerald);">AI Color-Guided Fashion Copy (Click to Copy)</span>
+            <button type="button" class="btn btn-outline btn-sm copy-target-btn" data-copy-id="fash-output">Copy to Clipboard</button>
+          </div>
+          <div id="fash-output" class="ai-readonly-box empty" data-placeholder="AI refined copy shaped by the brand's colors appears here...">AI refined copy shaped by the brand's colors appears here...</div>
+          <div id="fash-color-note" style="font-size:0.78rem;color:var(--ink-muted);margin-top:0.35rem;"></div>
         </div>
       </div>
 
@@ -611,12 +585,13 @@
       <div class="field-row">
         <div>
           <h2 style="margin:0;font-size:1.25rem;">04. Performance Ad Hook Engine</h2>
-          <div style="font-size:0.8rem;color:var(--ink-muted);">Auto-detects product + target audience and generates strictly character-bounded hooks.</div>
+          <div style="font-size:0.82rem;color:var(--ink-muted);">Auto-detects product + target audience and generates strictly character-bounded hooks.</div>
         </div>
         <span id="perf-verdict-badge" class="badge">Ready</span>
       </div>
 
       <div id="perf-status-strip" class="status-strip">Paste your ad draft, set platform limits, and click Run AI to generate 3 bounded hooks.</div>
+      <div id="perf-boost-box" class="boost-banner hidden">Great copy. Here's another idea you can try.</div>
 
       <div class="grid-2">
         <div>
@@ -646,11 +621,14 @@
           <textarea id="perf-draft" class="editorial-box" rows="4" placeholder="Paste your current ad copy or offer description..."></textarea>
         </div>
         <div>
-          <div class="field-row">
-            <label class="fl" for="perf-new-hook" style="color:var(--emerald);margin:0;">Your brand new hook</label>
-            <span id="perf-char-count" class="mono" style="font-size:0.74rem;color:var(--ink-muted);">0 / 125</span>
+          <div class="field-row" style="margin-bottom:0.3rem;">
+            <span class="fl" style="color:var(--emerald);margin:0;">Your brand new hook (Click to Copy)</span>
+            <div style="display:flex;align-items:center;gap:0.45rem;">
+              <span id="perf-char-count" class="mono" style="font-size:0.74rem;color:var(--ink-muted);">0 / 125</span>
+              <button type="button" class="btn btn-outline btn-sm copy-target-btn" data-copy-id="perf-new-hook">Copy</button>
+            </div>
           </div>
-          <textarea id="perf-new-hook" class="editorial-box" rows="4" placeholder="Click 'Use Hook' on any generated option below to load it here..."></textarea>
+          <div id="perf-new-hook" class="ai-readonly-box empty" data-placeholder="Click 'Use Hook' on any generated option below to load it here...">Click 'Use Hook' on any generated option below to load it here...</div>
         </div>
       </div>
 
@@ -660,12 +638,12 @@
       </div>
 
       <div id="perf-hooks-wrap" class="hidden" style="display:flex;flex-direction:column;gap:0.75rem;">
-        <div class="fl" style="color:var(--accent);">3 Generated Hooks (Click "Use Hook" to populate "Your brand new hook")</div>
+        <div class="fl" style="color:var(--accent);">3 Generated Hooks (Click "Use Hook" to populate &amp; copy)</div>
         <div id="perf-hooks-grid" class="grid-3"></div>
         <div class="subcard" style="border-color:var(--accent);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0.75rem;">
           <div>
             <div class="fl" style="margin:0;color:var(--accent);">Detected Target Audience</div>
-            <div id="perf-aud-callout" class="serif" style="font-size:0.95rem;margin-top:0.2rem;"></div>
+            <div id="perf-aud-callout" style="font-size:0.96rem;font-weight:700;margin-top:0.2rem;"></div>
           </div>
           <button id="perf-waiting-btn" type="button" class="btn btn-ink">Your customers are waiting</button>
         </div>
@@ -679,12 +657,13 @@
       <div class="field-row">
         <div>
           <h2 style="margin:0;font-size:1.25rem;">05. UX Copy &amp; Wireframe Scanner</h2>
-          <div style="font-size:0.8rem;color:var(--ink-muted);">Industry-accurate benchmarks (beyond SaaS) + real HTML, Figma JSON/.fig, and image wireframe band detection.</div>
+          <div style="font-size:0.82rem;color:var(--ink-muted);">Industry-accurate benchmarks (beyond SaaS) + HTML, Figma JSON/.fig, and image wireframe parser.</div>
         </div>
         <span id="ux-verdict-badge" class="badge">Ready</span>
       </div>
 
-      <div id="ux-status-strip" class="status-strip">Pick your industry vertical, upload an HTML/Figma/image wireframe (optional), and refine.</div>
+      <div id="ux-status-strip" class="status-strip">Pick your industry vertical, upload a wireframe (optional), and refine.</div>
+      <div id="ux-boost-box" class="boost-banner hidden">Great copy. Here's another idea you can try.</div>
 
       <div class="grid-3">
         <div>
@@ -698,7 +677,7 @@
             <option value="Travel & Hospitality">Travel &amp; Hospitality (e.g., Airbnb)</option>
             <option value="EdTech & Learning">EdTech &amp; Learning (e.g., Duolingo)</option>
             <option value="Real Estate & Housing">Real Estate &amp; Housing (e.g., Zillow)</option>
-            <option value="Fintech & Payments">Fintech &amp; Payments (e.g., Stripe / Zerodha)</option>
+            <option value="Fintech & Payments">Fintech &amp; Payments (e.g., Zerodha)</option>
             <option value="B2B SaaS & Dev Tools">B2B SaaS &amp; Dev Tools (e.g., Linear)</option>
             <option value="Other">Other (Custom Industry)</option>
           </select>
@@ -730,13 +709,13 @@
         <div class="field-row">
           <div>
             <span class="fl" style="margin:0;">Upload Wireframe (HTML, Figma .json / .fig, SVG, PNG, JPG)</span>
-            <div style="font-size:0.75rem;color:var(--ink-muted);">Parses real HTML tags, Figma node exports, or visual bands into editable copy rows.</div>
+            <div style="font-size:0.76rem;color:var(--ink-muted);">Extracts real HTML tags, Figma text layers, or visual bands into copy slots.</div>
           </div>
           <input id="ux-wf-input" type="file" accept=".html,.htm,.json,.fig,.svg,.png,.jpg,.jpeg,.webp" style="max-width:280px;" />
         </div>
         <div id="ux-wf-preview" class="hidden" style="margin-top:0.75rem;display:flex;flex-direction:column;gap:0.65rem;">
           <canvas id="ux-wf-canvas" class="hidden" style="max-width:100%;height:auto;border:1px solid var(--border);border-radius:8px;"></canvas>
-          <div id="ux-wf-status" style="font-size:0.76rem;color:var(--ink-muted);"></div>
+          <div id="ux-wf-status" style="font-size:0.78rem;color:var(--ink-muted);"></div>
           <div id="ux-wf-fields" style="display:flex;flex-direction:column;gap:0.45rem;"></div>
         </div>
       </div>
@@ -745,7 +724,7 @@
         <div style="display:flex;flex-direction:column;gap:0.75rem;">
           <div>
             <label class="fl" for="ux-idea">Product Context / Goal</label>
-            <input id="ux-idea" type="text" placeholder="e.g. Electric commuter bicycle launch page, or CRM onboarding..." />
+            <input id="ux-idea" type="text" placeholder="e.g. Dark Roast Special, commuter bike launch..." />
           </div>
           <div>
             <label class="fl" for="ux-draft">Original UX Draft (Preserved)</label>
@@ -758,18 +737,21 @@
         </div>
 
         <div style="display:flex;flex-direction:column;gap:0.75rem;">
-          <div id="ux-ai-wrap" class="subcard" style="border-color:var(--emerald-border);background:var(--emerald-bg);">
-            <label class="fl" for="ux-ai-output" style="color:var(--emerald);">AI Refined UX Copy (Separate Output)</label>
-            <textarea id="ux-ai-output" class="editorial-box" rows="3" placeholder="AI refined copy appears here without touching your draft..."></textarea>
+          <div>
+            <div class="field-row" style="margin-bottom:0.3rem;">
+              <span class="fl" style="margin:0;color:var(--emerald);">AI Refined UX Copy (Click to Copy)</span>
+              <button type="button" class="btn btn-outline btn-sm copy-target-btn" data-copy-id="ux-ai-output">Copy to Clipboard</button>
+            </div>
+            <div id="ux-ai-output" class="ai-readonly-box empty" data-placeholder="AI refined copy appears here without touching your draft...">AI refined copy appears here without touching your draft...</div>
           </div>
           <div class="subcard">
             <div class="field-row">
               <span class="fl" style="margin:0;color:var(--accent);">Industry Landing-Page Benchmark</span>
-              <a id="ux-cite-link" href="#" target="_blank" rel="noopener noreferrer" style="font-size:0.76rem;color:var(--accent);font-weight:600;">Visit ↗</a>
+              <a id="ux-cite-link" href="#" target="_blank" rel="noopener noreferrer" style="font-size:0.78rem;color:var(--accent);font-weight:700;">Visit ↗</a>
             </div>
-            <div id="ux-cite-brand" class="serif" style="font-size:1rem;margin-top:0.3rem;"></div>
+            <div id="ux-cite-brand" style="font-size:1rem;font-weight:900;margin-top:0.3rem;"></div>
             <div id="ux-cite-budget" class="mono" style="font-size:0.72rem;color:var(--emerald);margin:0.2rem 0;"></div>
-            <div id="ux-cite-why" style="font-size:0.8rem;color:var(--ink-muted);"></div>
+            <div id="ux-cite-why" style="font-size:0.82rem;color:var(--ink-muted);"></div>
           </div>
         </div>
       </div>
@@ -782,12 +764,13 @@
       <div class="field-row">
         <div>
           <h2 style="margin:0;font-size:1.25rem;">06. Print Ad Creative Studio</h2>
-          <div style="font-size:0.8rem;color:var(--ink-muted);">Live Newspaper, Flyer &amp; Magazine mockups with pre-loaded Google Fonts and AI font + design suggestions.</div>
+          <div style="font-size:0.82rem;color:var(--ink-muted);">Uniform single-font typography across Newspaper, Flyer &amp; Magazine proofs + AI font &amp; layout notes.</div>
         </div>
         <span id="print-verdict-badge" class="badge">Ready</span>
       </div>
 
-      <div id="print-status-strip" class="status-strip">Edit copy or run AI to populate the print templates and get font &amp; layout suggestions.</div>
+      <div id="print-status-strip" class="status-strip">Switch formats or fonts freely—the chosen font stays uniform across the entire print proof.</div>
+      <div id="print-boost-box" class="boost-banner hidden">Great copy. Here's another idea you can try.</div>
 
       <div class="grid-3">
         <div>
@@ -799,14 +782,16 @@
           </div>
         </div>
         <div>
-          <label class="fl" for="print-font">Pre-Loaded Print Font Pairing</label>
+          <label class="fl" for="print-font">Uniform Print Font (All Formats)</label>
           <select id="print-font">
-            <option value="classic">Classic Editorial (Merriweather + Lora)</option>
-            <option value="broadsheet">Broadsheet Authority (Playfair Display + Source Serif 4)</option>
-            <option value="poster">Bold Poster / Flyer (Oswald + Montserrat)</option>
-            <option value="luxury">Luxury Magazine (Bodoni Moda + Cormorant Garamond)</option>
-            <option value="swiss">Swiss Modern Print (DM Serif Display + DM Sans)</option>
-            <option value="editorial">Contemporary Editorial (Fraunces + IBM Plex Mono)</option>
+            <option value="lato">Lato (Clean Modern Sans)</option>
+            <option value="merriweather">Merriweather (Classic Editorial Serif)</option>
+            <option value="playfair">Playfair Display (High-Contrast Broadsheet)</option>
+            <option value="lora">Lora (Warm Literary Serif)</option>
+            <option value="montserrat">Montserrat (Geometric Poster Sans)</option>
+            <option value="oswald">Oswald (Condensed Impact Display)</option>
+            <option value="dmsans">DM Sans (Swiss Crisp Sans)</option>
+            <option value="cormorant">Cormorant Garamond (Luxury Magazine Serif)</option>
           </select>
         </div>
         <div>
@@ -818,29 +803,33 @@
       <div class="grid-2">
         <div style="display:flex;flex-direction:column;gap:0.65rem;">
           <div>
-            <label class="fl" for="print-headline">Headline (≤ 9 words)</label>
+            <label class="fl" for="print-headline">Headline (3–8 words)</label>
             <input id="print-headline" type="text" value="Built for mornings that refuse instant coffee." />
           </div>
           <div>
-            <label class="fl" for="print-subhead">Subhead</label>
+            <label class="fl" for="print-subhead">Subhead (6–16 words)</label>
             <input id="print-subhead" type="text" value="Small-batch Chikmagalur Arabica roasted within 48 hours of dispatch." />
           </div>
           <div>
-            <label class="fl" for="print-body">Body Copy (≤ 45 words)</label>
+            <label class="fl" for="print-body">Body Copy (18–42 words)</label>
             <textarea id="print-body" rows="3">Most supermarket beans sit on warehouse shelves for six months before you open the bag. We roast to order in micro-lots so every Moka pot pour lands with cocoa depth and zero bitterness.</textarea>
           </div>
           <div>
-            <label class="fl" for="print-cta">Call to Action</label>
+            <label class="fl" for="print-cta">Call to Action (Specific, ≥ 4 words)</label>
             <input id="print-cta" type="text" value="Scan or visit roastery.in for your first 250g tin." />
           </div>
           <div class="field-row">
             <button id="print-run-btn" type="button" class="btn btn-primary">Run AI Polish + Font/Design Notes</button>
-            <button id="print-apply-font-btn" type="button" class="btn btn-outline btn-sm hidden">Apply AI Font Pairing</button>
+            <button id="print-apply-font-btn" type="button" class="btn btn-outline btn-sm hidden">Apply AI Font</button>
+            <span id="print-score-pill" class="badge mono">Audit: 0/5</span>
           </div>
         </div>
 
-        <div>
-          <span class="fl">Live Print Preview</span>
+        <div style="display:flex;flex-direction:column;gap:0.65rem;">
+          <div class="field-row">
+            <span class="fl" style="margin:0;">Live Uniform-Font Print Preview</span>
+            <button id="print-copy-all-btn" type="button" class="btn btn-outline btn-sm">Copy Full Ad Copy</button>
+          </div>
           <div id="print-stage" class="print-stage print-newspaper"></div>
         </div>
       </div>
@@ -853,12 +842,13 @@
       <div class="field-row">
         <div>
           <h2 style="margin:0;font-size:1.25rem;">07. Branding &amp; Adobe Color Harmony Lab</h2>
-          <div style="font-size:0.8rem;color:var(--ink-muted);">Set max 2 brand colors (3rd color computed intelligently) across all 8 Adobe Color Wheels—each harmony generates its own tailored copy variation.</div>
+          <div style="font-size:0.82rem;color:var(--ink-muted);">Each Adobe Color Harmony carries a distinct aesthetic feeling profile that transforms the copy tone.</div>
         </div>
         <span id="brand-verdict-badge" class="badge">Ready</span>
       </div>
 
-      <div id="brand-status-strip" class="status-strip">Select an industry preset or customize up to 2 anchor colors, then click Run AI for harmony-matched brand variations.</div>
+      <div id="brand-status-strip" class="status-strip">Pick up to 2 brand anchor colors (3rd color computed intelligently), then click Run AI for 8 tone-shifted variations.</div>
+      <div id="brand-boost-box" class="boost-banner hidden">Great copy. Here's another idea you can try.</div>
 
       <div class="grid-3">
         <div>
@@ -875,7 +865,7 @@
         <div>
           <div class="field-row">
             <span class="fl" style="margin:0;">Anchor Color 2 (Max 2)</span>
-            <label style="font-size:0.72rem;display:inline-flex;align-items:center;gap:0.25rem;cursor:pointer;">
+            <label style="font-size:0.74rem;display:inline-flex;align-items:center;gap:0.25rem;cursor:pointer;">
               <input id="brand-use-c2" type="checkbox" checked /> Enable
             </label>
           </div>
@@ -887,12 +877,13 @@
       </div>
 
       <div class="grid-2">
-        <div class="subcard" style="display:flex;flex-direction:column;align-items:center;gap:0.75rem;">
+        <div class="subcard" style="display:flex;flex-direction:column;align-items:center;gap:0.7rem;">
           <div class="field-row" style="width:100%;">
             <span class="fl" style="margin:0;">Adobe Color Harmony Wheel</span>
             <span id="brand-active-harmony-label" class="badge">Analogous</span>
           </div>
-          <canvas id="brand-wheel" width="240" height="240" style="max-width:100%;height:auto;"></canvas>
+          <div id="brand-feeling-bar" style="width:100%;font-size:0.78rem;color:var(--ink-muted);text-align:center;"></div>
+          <canvas id="brand-wheel" width="230" height="230" style="max-width:100%;height:auto;"></canvas>
           <div id="brand-computed-swatches" style="display:flex;flex-wrap:wrap;gap:0.4rem;justify-content:center;"></div>
           <div id="brand-harmony-pills" class="seg-group" style="justify-content:center;"></div>
         </div>
@@ -903,18 +894,21 @@
             <textarea id="brand-idea" class="editorial-box" rows="3" placeholder="Paste your brand positioning idea or tagline draft..."></textarea>
           </div>
           <div class="field-row">
-            <button id="brand-run-btn" type="button" class="btn btn-primary">Run AI (Generate All Harmony Variations)</button>
+            <button id="brand-run-btn" type="button" class="btn btn-primary">Run AI (Generate All 8 Harmony Tones)</button>
             <span id="brand-score-pill" class="badge mono">Audit: 0/5</span>
           </div>
           <div>
-            <label class="fl" for="brand-output" style="color:var(--emerald);">Refined Brand Copy (Active Harmony Output)</label>
-            <textarea id="brand-output" class="editorial-box" rows="4" placeholder="Select any Adobe Color Harmony variation to load its copy here..."></textarea>
+            <div class="field-row" style="margin-bottom:0.3rem;">
+              <span class="fl" style="margin:0;color:var(--emerald);">Refined Brand Copy (Click to Copy)</span>
+              <button type="button" class="btn btn-outline btn-sm copy-target-btn" data-copy-id="brand-output">Copy to Clipboard</button>
+            </div>
+            <div id="brand-output" class="ai-readonly-box empty" data-placeholder="Click Run AI, then select any Adobe Color Harmony below to load its tone-matched copy...">Click Run AI, then select any Adobe Color Harmony below to load its tone-matched copy...</div>
           </div>
         </div>
       </div>
 
       <div>
-        <div class="fl" style="color:var(--accent);">Color Harmony Copy Variations (Click any harmony to switch wheel + load copy)</div>
+        <div class="fl" style="color:var(--accent);">8 Color Harmony Aesthetic Profiles &amp; Copy Variations (Click any card to switch wheel + load copy)</div>
         <div id="brand-variations-grid" class="grid-2"></div>
       </div>
 
@@ -935,28 +929,25 @@
       <div class="field-row">
         <div>
           <h2 style="margin:0;font-size:1.25rem;">Discover copy and design that works</h2>
-          <p style="margin:0.2rem 0 0;font-size:0.86rem;color:var(--ink-muted);font-family:var(--font-editorial);">Book a call with me</p>
+          <p style="margin:0.2rem 0 0;font-size:0.88rem;color:var(--ink-muted);">Book a call with me</p>
         </div>
         <button id="book-close-btn" type="button" class="btn btn-outline btn-sm">&times;</button>
       </div>
-
+      <div id="book-limit-note" class="mismatch-banner hidden"></div>
       <div>
         <span class="fl">1. Choose a Day</span>
         <div id="cal-days" class="cal-grid"></div>
       </div>
-
       <div>
         <span class="fl">2. Choose a Time Slot (IST)</span>
         <div id="cal-slots" class="cal-grid"></div>
       </div>
-
       <div>
         <label class="fl" for="book-email">3. Your Email</label>
         <input id="book-email" type="email" placeholder="you@company.com" required />
       </div>
-
       <button id="book-submit-btn" type="button" class="btn btn-primary" style="width:100%;">Confirm Call Slot</button>
-      <div id="book-feedback" style="font-size:0.78rem;color:var(--emerald);text-align:center;"></div>
+      <div id="book-feedback" style="font-size:0.8rem;color:var(--emerald);text-align:center;font-weight:700;"></div>
     </div>
   </div>
 
@@ -984,14 +975,14 @@
 
   <script>
     (function () {
-      const DEFAULT_WORKER = localStorage.getItem('ctc_worker_url') || '';
-      const DEFAULT_SHEET = localStorage.getItem('ctc_sheet_url') || '';
-      const STATE_KEY = 'ctc_v4_state';
+      const MAX_CHARGES = 20;
+      const WINDOW_MS = 5 * 60 * 60 * 1000; // 5 hours
       const LIFT_TARGET = 10000;
+      const STATE_KEY = 'ctc_v5_state';
 
       const freshState = () => ({
-        charges: 5,
-        resetAt: Date.now() + 18000000,
+        charges: MAX_CHARGES,
+        resetAt: Date.now() + WINDOW_MS,
         lift: 0,
         earnedKeys: {},
         conversionMode: false,
@@ -999,13 +990,16 @@
       });
 
       let state = (() => {
-        try { return { ...freshState(), ...(JSON.parse(localStorage.getItem(STATE_KEY) || '{}')) }; }
-        catch (_) { return freshState(); }
+        try {
+          const parsed = JSON.parse(localStorage.getItem(STATE_KEY) || '{}');
+          return { ...freshState(), ...parsed };
+        } catch (_) { return freshState(); }
       })();
 
-      let workerUrl = DEFAULT_WORKER;
-      let sheetUrl = DEFAULT_SHEET;
+      let workerUrl = localStorage.getItem('ctc_worker_url') || '';
+      let sheetUrl = localStorage.getItem('ctc_sheet_url') || '';
       let activeDomain = 'finance';
+      const domainAllMet = { finance: false, medical: false, fashion: false, performance: false, ux: false, print: false, branding: false };
 
       const esc = (s) => String(s || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
 
@@ -1015,8 +1009,55 @@
         el.className = 'toast';
         el.textContent = msg;
         stack.appendChild(el);
-        setTimeout(() => el.remove(), 3200);
+        setTimeout(() => el.remove(), 3000);
       }
+
+      function fmtCountdown(ms) {
+        const sec = Math.max(0, Math.floor(ms / 1000));
+        const h = Math.floor(sec / 3600);
+        const m = Math.floor((sec % 3600) / 60);
+        const s = sec % 60;
+        return `${h}h ${String(m).padStart(2, '0')}m ${String(s).padStart(2, '0')}s`;
+      }
+
+      // Non-editable AI box helpers + one-click clipboard copy
+      function setReadonlyBox(id, text) {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const val = String(text || '').trim();
+        if (!val || /^\s*\{[\s\S]*\}\s*$/.test(val)) {
+          el.textContent = el.dataset.placeholder || '';
+          el.classList.add('empty');
+          el.dataset.value = '';
+        } else {
+          el.textContent = val;
+          el.classList.remove('empty');
+          el.dataset.value = val;
+        }
+      }
+      function getReadonlyBox(id) {
+        const el = document.getElementById(id);
+        return (el && el.dataset.value) ? el.dataset.value : '';
+      }
+      function copyText(txt, btnEl) {
+        if (!txt) { showToast('Nothing to copy yet — run AI first.'); return; }
+        navigator.clipboard?.writeText(txt);
+        showToast('Copied to clipboard!');
+        if (btnEl) {
+          const orig = btnEl.textContent;
+          btnEl.textContent = 'Copied ✓';
+          setTimeout(() => { btnEl.textContent = orig; }, 1400);
+        }
+      }
+
+      document.querySelectorAll('.ai-readonly-box').forEach(box => {
+        box.addEventListener('click', () => {
+          if (box.dataset.value) copyText(box.dataset.value);
+        });
+      });
+      document.querySelectorAll('.copy-target-btn').forEach(btn => {
+        btn.addEventListener('click', () => copyText(getReadonlyBox(btn.dataset.copyId), btn));
+      });
 
       function saveState() {
         localStorage.setItem(STATE_KEY, JSON.stringify(state));
@@ -1025,9 +1066,9 @@
 
       function checkReset() {
         if (Date.now() > state.resetAt) {
-          state.charges = 5;
-          state.resetAt = Date.now() + 18000000;
-          saveState();
+          state.charges = MAX_CHARGES;
+          state.resetAt = Date.now() + WINDOW_MS;
+          localStorage.setItem(STATE_KEY, JSON.stringify(state));
         }
       }
 
@@ -1051,9 +1092,28 @@
         saveState();
       }
 
-      function updateHeaderUI() {
+      function updateChargesPopover() {
         checkReset();
-        document.getElementById('charges-pill').textContent = `${state.charges}/5 AI`;
+        const pill = document.getElementById('charges-pill');
+        const pop = document.getElementById('charges-pop');
+        pill.textContent = `${state.charges}/${MAX_CHARGES} AI`;
+        const rem = fmtCountdown(state.resetAt - Date.now());
+
+        if (state.charges <= 0) {
+          pop.className = 'charges-pop limit-hit';
+          pop.innerHTML = `<strong>0/${MAX_CHARGES} AI runs left.</strong><br/>Limit resets in <span class="mono">${rem}</span>. Book a call for hands-on copy help.`;
+          pop.classList.remove('hidden');
+        } else if (state.charges <= 15) {
+          pop.className = 'charges-pop';
+          pop.innerHTML = `<strong>${state.charges} of ${MAX_CHARGES} AI runs remaining</strong><br/>5-hr window resets in <span class="mono">${rem}</span>`;
+          pop.classList.remove('hidden');
+        } else {
+          pop.classList.add('hidden');
+        }
+      }
+
+      function updateHeaderUI() {
+        updateChargesPopover();
         document.getElementById('lift-text').textContent = `$${state.lift.toLocaleString()} / $${LIFT_TARGET.toLocaleString()}`;
         document.getElementById('lift-fill').style.width = `${Math.min(100, (state.lift / LIFT_TARGET) * 100)}%`;
 
@@ -1075,15 +1135,22 @@
         }
       }
 
+      setInterval(updateChargesPopover, 1000);
+
+      document.getElementById('charges-pill').addEventListener('click', () => {
+        const pop = document.getElementById('charges-pop');
+        pop.classList.toggle('hidden');
+      });
+
       document.getElementById('conv-mode-btn').addEventListener('click', () => {
         if (state.lift < LIFT_TARGET) return;
         state.conversionMode = !state.conversionMode;
         if (state.conversionMode) {
-          applyTheme(state.theme === 'default' ? 'neon' : state.theme);
-          showToast('⚡ Conversion Mode ON: 1.25x AI tokens + ice-cold sales copy.');
+          applyTheme(state.theme === 'default' ? 'slate-emerald' : state.theme);
+          showToast('⚡ Conversion Mode ON: 1.25x AI tokens + Slate & Emerald.');
         } else {
           applyTheme('default');
-          showToast('Returned to Standard Editorial Mode.');
+          showToast('Returned to Standard Mode.');
         }
       });
 
@@ -1091,7 +1158,6 @@
         btn.addEventListener('click', () => applyTheme(btn.dataset.setTheme));
       });
 
-      // Navigation tabs
       document.querySelectorAll('.tab-btn').forEach(btn => {
         btn.addEventListener('click', () => {
           activeDomain = btn.dataset.tab;
@@ -1119,9 +1185,10 @@
         const wrap = document.getElementById(containerId);
         const pill = document.getElementById(pillId);
         const passed = factors.filter(f => f.pass).length;
+        domainAllMet[domain] = passed === factors.length && factors.length > 0;
         if (pill) pill.textContent = `Audit: ${passed}/${factors.length}`;
         factors.forEach(f => {
-          if (f.pass) awardLift(`${domain}:${f.id}`, 450);
+          if (f.pass) awardLift(`${domain}:${f.id}`, 350);
         });
         if (!wrap) return;
         wrap.innerHTML = factors.map(f => `
@@ -1132,7 +1199,11 @@
         `).join('');
       }
 
-      // Floating AI Suggestions Box with "Click for more insights" -> Book a Call
+      function setBoostBanner(id, show) {
+        const el = document.getElementById(id);
+        if (el) el.classList.toggle('hidden', !show);
+      }
+
       function showAISuggestionsFloat(domain, verdict, suggestions, statWarning, extraSections) {
         const box = document.getElementById('ai-float-box');
         const items = Array.isArray(suggestions) ? suggestions.filter(Boolean) : [];
@@ -1151,11 +1222,11 @@
               <span class="badge ${badgeCls}">${esc(v)} · ${esc(domain)}</span>
               <button type="button" class="btn btn-outline btn-sm ai-float-close">&times;</button>
             </div>
-            ${statWarning ? `<div style="background:var(--amber-bg);border:1px solid var(--amber-border);border-radius:8px;padding:0.5rem;margin-bottom:0.5rem;font-size:0.75rem;"><strong>Note:</strong> ${esc(statWarning)}</div>` : ''}
+            ${statWarning ? `<div style="background:var(--amber-bg);border:1px solid var(--amber-border);border-radius:8px;padding:0.5rem;margin-bottom:0.5rem;font-size:0.76rem;"><strong>Note:</strong> ${esc(statWarning)}</div>` : ''}
             ${items.length ? `<div class="fl" style="color:var(--emerald);">AI Editorial Suggestions</div><ul>${items.map(s => `<li>${esc(s)}</li>`).join('')}</ul>` : ''}
             ${extras.map(sec => `<div class="fl" style="color:var(--accent);margin-top:0.65rem;">${esc(sec.title)}</div><ul>${sec.items.map(s => `<li>${esc(s)}</li>`).join('')}</ul>`).join('')}
             <button type="button" class="btn btn-primary btn-sm ai-more-insights-btn" style="width:100%;margin-top:0.75rem;">Click for more insights</button>
-            <div style="margin-top:0.4rem;font-size:0.68rem;color:var(--ink-faint);text-align:center;">Hover to view · Click pill to pin/unpin</div>
+            <div style="margin-top:0.4rem;font-size:0.7rem;color:var(--ink-faint);text-align:center;">Hover to view · Click pill to pin/unpin</div>
           </div>
           <button type="button" class="ai-float-trigger">
             <span class="ai-float-dot"></span>
@@ -1181,7 +1252,9 @@
         }
         checkReset();
         if (state.charges <= 0) {
-          openBookModal(domain);
+          const rem = fmtCountdown(state.resetAt - Date.now());
+          showToast(`0/${MAX_CHARGES} AI runs left. Resets in ${rem}.`);
+          openBookModal(domain, `You've used all ${MAX_CHARGES} AI refinements for this 5-hour window (resets in ${rem}). Book a call for direct help.`);
           return null;
         }
         const orig = btnEl ? btnEl.textContent : '';
@@ -1190,19 +1263,33 @@
           const res = await fetch(workerUrl, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ domain, payload, conversionMode: state.conversionMode })
+            body: JSON.stringify({
+              domain,
+              payload: { ...payload, allCriteriaMet: Boolean(domainAllMet[domain]) },
+              conversionMode: state.conversionMode
+            })
           });
           if (!res.ok) {
-            setStatusStrip(stripId, `<strong>Worker returned ${res.status}:</strong> Check your Worker deployment.`, 'error');
+            setStatusStrip(stripId, `<strong>Worker returned ${res.status}:</strong> Check your Cloudflare Worker deployment.`, 'error');
             return null;
           }
           const data = await res.json();
           if (typeof data.copy === 'string' && /^\s*\{[\s\S]*\}\s*$/.test(data.copy)) data.copy = '';
 
-          state.charges = Math.max(0, state.charges - 1);
-          awardLift(`ai:${domain}:${Date.now()}`, 850);
-          saveState();
-          setStatusStrip(stripId, `<strong>AI Refinements applied${state.conversionMode ? ' (Conversion Mode · 1.25x depth)' : ''}.</strong> Hover the bottom-right pill for editorial insights.`, 'live');
+          if (!data.sourceMismatch && !data.parseError) {
+            state.charges = Math.max(0, state.charges - 1);
+            awardLift(`ai:${domain}:${Date.now()}`, 650);
+            saveState();
+          }
+
+          if (data.parseError) {
+            setStatusStrip(stripId, `<strong>Formatting hiccup:</strong> Please click Refine once more (no AI charge deducted).`, 'error');
+            return null;
+          }
+
+          if (!data.sourceMismatch) {
+            setStatusStrip(stripId, `<strong>AI Refinements applied${state.conversionMode ? ' (Conversion Mode · 1.25x depth)' : ''}.</strong> Click the output box to copy.`, 'live');
+          }
 
           const extras = [];
           if (Array.isArray(data.fontSuggestions) && data.fontSuggestions.length) extras.push({ title: 'AI Font Suggestions', items: data.fontSuggestions });
@@ -1218,7 +1305,7 @@
       }
 
       // ============================================================
-      // 01. FINANCE
+      // 01. FINANCE (STRICT 5-FACTOR + INSTANT MISMATCH CHECK)
       // ============================================================
       let finMode = 'idea-only';
       document.querySelectorAll('[data-fin-mode]').forEach(btn => {
@@ -1226,36 +1313,78 @@
           finMode = btn.dataset.finMode;
           document.querySelectorAll('[data-fin-mode]').forEach(b => b.classList.toggle('active', b === btn));
           document.getElementById('fin-stat-wrap').classList.toggle('hidden', finMode !== 'add-stat');
+          checkFinanceMismatchLive();
         });
       });
 
+      function checkFinanceMismatchLive() {
+        const region = document.getElementById('fin-country').value;
+        const txt = document.getElementById('fin-idea').value.toLowerCase();
+        const statTxt = finMode === 'add-stat' ? document.getElementById('fin-stat-input').value.toLowerCase() : '';
+        const isCrypto = /\b(bitcoin|btc|ethereum|eth|crypto|solana|altcoin|defi|web3)\b/i.test(txt);
+        let msg = '';
+        if (isCrypto && ['India', 'US', 'Europe', 'UK', 'Japan'].includes(region)) {
+          msg = "We can't find sources for the given copy. Please try another option.";
+        } else if (region === 'India' && /\b(401k|roth ira|s&p 500|ftse|nikkei|federal reserve)\b/i.test(txt)) {
+          msg = "We can't find sources for the given copy. Please try another option.";
+        } else if (region === 'US' && /\b(nifty|sensex|sebi|rbi|amfi|sip|lakh|crore)\b/i.test(txt)) {
+          msg = "We can't find sources for the given copy. Please try another option.";
+        } else if (isCrypto && statTxt && /\b(mutual-fund|mutual fund|sip|nifty|flexi|mid-cap|small-cap)\b/i.test(statTxt)) {
+          msg = "We can't find sources for the given copy. Please try another option.";
+        }
+        const box = document.getElementById('fin-mismatch-box');
+        box.textContent = msg;
+        box.classList.toggle('hidden', !msg);
+        return msg;
+      }
+
       function auditFinance() {
-        const text = document.getElementById('fin-output').value.trim() || document.getElementById('fin-idea').value.trim();
-        const hype = /\b(cutting-edge|synergistic|guaranteed|risk-free|unprecedented|unlock financial freedom)\b/i.test(text);
-        const hasNum = /\d+(\.\d+)?%|\b(CAGR|RBI|SEBI|AMFI|Fed|S&P|Nifty|bps|year|years)\b/i.test(text);
+        const text = getReadonlyBox('fin-output') || document.getElementById('fin-idea').value.trim();
+        const wc = text.split(/\s+/).filter(Boolean).length;
+        const hype = /\b(cutting-edge|synergistic|guaranteed|risk-free|unprecedented|unlock financial freedom|effortless|next-gen)\b/i.test(text);
+        const hasNum = /\d+(\.\d+)?%|\b(CAGR|RBI|SEBI|AMFI|Fed|S&P|Nifty|bps|\$\d|₹\d)\b/i.test(text);
         const hasQ = /\?/.test(text);
-        const concise = text.split(/\s+/).filter(Boolean).length >= 12 && text.split(/\s+/).filter(Boolean).length <= 95;
+        const hasCta = /\b(review|compare|check|calculate|explore|read|book|start|see|download)\b/i.test(text);
         renderAudit('audit-finance', 'fin-score-pill', 'finance', [
-          { id: 'hype', name: 'Zero Hype / Fluff', pass: text.length > 0 && !hype, detail: hype ? 'Buzzwords detected' : 'Clean restraint' },
-          { id: 'num', name: 'Grounded Anchor', pass: hasNum, detail: hasNum ? 'Metric/institution cited' : 'Add a concrete stat' },
-          { id: 'q', name: 'Reader Pivot', pass: hasQ, detail: hasQ ? 'Question hook active' : 'Consider a direct question' },
-          { id: 'len', name: 'Scannable Length', pass: concise, detail: `${text.split(/\s+/).filter(Boolean).length} words` }
+          { id: 'hype', name: 'Zero Hype / Fluff', pass: wc >= 8 && !hype, detail: hype ? 'Buzzwords flagged' : 'Compliant tone' },
+          { id: 'num', name: 'Concrete Stat / Authority', pass: hasNum, detail: hasNum ? 'Metric or body cited' : 'Needs stat/institution' },
+          { id: 'q', name: 'Reader Question Pivot', pass: hasQ, detail: hasQ ? 'Question hook active' : 'Add a direct question' },
+          { id: 'cta', name: 'Clear Next Step', pass: hasCta, detail: hasCta ? 'Actionable CTA' : 'Add a clear CTA verb' },
+          { id: 'len', name: 'Tight Budget (18–75w)', pass: wc >= 18 && wc <= 75, detail: `${wc} words` }
         ]);
       }
 
-      document.getElementById('fin-idea').addEventListener('input', auditFinance);
-      document.getElementById('fin-output').addEventListener('input', auditFinance);
+      document.getElementById('fin-country').addEventListener('change', checkFinanceMismatchLive);
+      document.getElementById('fin-idea').addEventListener('input', () => { checkFinanceMismatchLive(); auditFinance(); });
+      document.getElementById('fin-stat-input').addEventListener('input', checkFinanceMismatchLive);
 
       document.getElementById('fin-run-btn').addEventListener('click', async () => {
         const idea = document.getElementById('fin-idea').value.trim();
         if (!idea) { showToast('Enter your original finance copy at the top first.'); return; }
+        const localMismatch = checkFinanceMismatchLive();
+        if (localMismatch) {
+          document.getElementById('fin-evidence-card').classList.add('hidden');
+          setStatusStrip('fin-status-strip', `<strong>Option Mismatch:</strong> ${esc(localMismatch)}`, 'error');
+          return;
+        }
+        const wasAllMet = domainAllMet.finance;
         const region = document.getElementById('fin-country').value;
         const statInput = finMode === 'add-stat' ? document.getElementById('fin-stat-input').value.trim() : '';
         const res = await callWorker('finance', { region, mode: finMode, idea, statInput }, document.getElementById('fin-run-btn'), 'fin-status-strip');
         if (!res) return;
 
-        // Original top textbox (#fin-idea) is untouched; altered copy goes into bottom textbox (#fin-output)
-        if (res.copy) document.getElementById('fin-output').value = res.copy;
+        if (res.sourceMismatch) {
+          const msg = res.mismatchMessage || "We can't find sources for the given copy. Please try another option.";
+          const box = document.getElementById('fin-mismatch-box');
+          box.textContent = msg;
+          box.classList.remove('hidden');
+          document.getElementById('fin-evidence-card').classList.add('hidden');
+          setStatusStrip('fin-status-strip', `<strong>Option Mismatch:</strong> ${esc(msg)}`, 'error');
+          return;
+        }
+
+        setBoostBanner('fin-boost-box', wasAllMet || res.verdict === 'KEEP');
+        if (res.copy) setReadonlyBox('fin-output', res.copy);
         setVerdictBadge('fin-verdict-badge', res.verdict);
 
         const card = document.getElementById('fin-evidence-card');
@@ -1271,7 +1400,7 @@
           const sources = Array.isArray(res.additionalSources) ? res.additionalSources : [];
           extraWrap.innerHTML = sources.length
             ? `<div class="fl" style="color:var(--emerald);">Additional Suggested Sources</div>` +
-              sources.map(s => `<div style="margin-top:0.35rem;font-size:0.8rem;"><a href="${esc(s.url || '#')}" target="_blank" rel="noopener noreferrer" style="color:var(--accent);font-weight:600;">${esc(s.title)}</a> <span style="color:var(--ink-muted);">— ${esc(s.source || '')}${s.note ? ' · ' + esc(s.note) : ''}</span></div>`).join('')
+              sources.map(s => `<div style="margin-top:0.35rem;font-size:0.8rem;"><a href="${esc(s.url || '#')}" target="_blank" rel="noopener noreferrer" style="color:var(--accent);font-weight:700;">${esc(s.title)}</a> <span style="color:var(--ink-muted);">— ${esc(s.source || '')}${s.note ? ' · ' + esc(s.note) : ''}</span></div>`).join('')
             : '';
           card.classList.remove('hidden');
         }
@@ -1279,13 +1408,13 @@
       });
 
       // ============================================================
-      // 02. MEDICAL (MODE GUARDRAILS: COMPLEXITY + CONVEYANCE)
+      // 02. MEDICAL (STRICT 5-FACTOR GUARDRAILS)
       // ============================================================
       const MED_GUARDRAILS = {
-        patient:  { maxComp: 4.5, minConv: 8.0, note: 'Patient Leaflet Guardrail: Keep Complexity ≤ 4.5 while preserving ≥ 8.0 Conveyance (clear action + warm explanation).' },
-        product:  { maxComp: 5.8, minConv: 8.0, note: 'Medical Product Guardrail: Keep Complexity ≤ 5.8 while preserving ≥ 8.0 Conveyance (clear mechanism + tangible benefit).' },
-        clinical: { maxComp: 7.5, minConv: 8.5, note: 'Clinical Marketing Guardrail: Allows accurate clinical terminology (Complexity ≤ 7.5) while demanding ≥ 8.5 Conveyance (precision + takeaway).' },
-        other:    { maxComp: 4.0, minConv: 8.5, note: 'Short CTA Guardrail: Keep Complexity ≤ 4.0 and Conveyance ≥ 8.5 (direct action verb, zero friction).' }
+        patient:  { maxComp: 4.5, minConv: 8.0, maxSL: 14, note: 'Patient Leaflet: Complexity ≤ 4.5, Conveyance ≥ 8.0, Avg Sentence ≤ 14w.' },
+        product:  { maxComp: 5.8, minConv: 8.0, maxSL: 16, note: 'Medical Product: Complexity ≤ 5.8, Conveyance ≥ 8.0, Avg Sentence ≤ 16w.' },
+        clinical: { maxComp: 7.5, minConv: 8.5, maxSL: 20, note: 'Clinical / HCP Doc: Complexity ≤ 7.5, Conveyance ≥ 8.5, Avg Sentence ≤ 20w.' },
+        other:    { maxComp: 4.0, minConv: 8.5, maxSL: 12, note: 'Short CTA: Complexity ≤ 4.0, Conveyance ≥ 8.5, Avg Sentence ≤ 12w.' }
       };
       const MED_JARGON = ['dyslipidemia','hypertriglyceridemia','adjudication','cholecystectomy','laparoscopic','preoperative','deferral','therapeutic','efficacy','regimen','hypertension','myocardial','idiopathic','pathophysiology','contraindicated'];
 
@@ -1297,17 +1426,16 @@
         const avgSL = wc / sc;
         const jHits = words.filter(w => MED_JARGON.includes(w.toLowerCase()) || /(itis|ectomy|pathy|emia|scopy)/i.test(w)).length;
         const passive = (text.match(/\b(is|are|was|were|be|been)\s+[a-z]+(ed|en)\b/gi) || []).length;
-        const jargonWeight = mode === 'clinical' ? 14 : mode === 'product' ? 24 : 34;
-        const comp = Math.min(10, Math.max(0.8, Number(((jHits / wc) * jargonWeight + (avgSL / 18) * 3.8 + (passive / sc) * 1.8).toFixed(1))));
+        const jargonWeight = mode === 'clinical' ? 14 : mode === 'product' ? 24 : 36;
+        const comp = Math.min(10, Math.max(0.8, Number(((jHits / wc) * jargonWeight + (avgSL / 16) * 3.8 + (passive / sc) * 1.8).toFixed(1))));
 
-        // Conveyance heuristic: retains concrete mechanism/benefit, active guidance, specificity, not stripped empty
-        const hasBenefit = /\b(helps?|reduces?|lowers?|protects?|shows?|measures?|prevents?|improves?|supports?|checks?|tracks?)\b/i.test(text);
-        const hasMechanism = /\b(blood|heart|cholesterol|dose|study|trial|sensor|skin|doctor|clinician|clinic|symptom|scan|test|procedure|fasting|surgery)\b/i.test(text);
-        const hasAction = /\b(you|your|ask|talk|book|schedule|call|start|check|review)\b/i.test(text);
-        const substance = wc >= (mode === 'other' ? 5 : 14);
-        let conv = 4.5 + (hasBenefit ? 1.8 : 0) + (hasMechanism ? 1.7 : 0) + (hasAction ? 1.2 : 0) + (substance ? 0.8 : -1.5);
+        const hasBenefit = /\b(helps?|reduces?|lowers?|protects?|shows?|measures?|prevents?|improves?|supports?|keeps?|safe)\b/i.test(text);
+        const hasMechanism = /\b(blood|heart|cholesterol|dose|study|trial|sensor|skin|doctor|clinician|clinic|symptom|scan|test|surgery|gallbladder|fasting|eating|drinking)\b/i.test(text);
+        const hasAction = /\b(you|your|ask|talk|book|schedule|call|start|check|follow|review)\b/i.test(text);
+        const substance = wc >= (mode === 'other' ? 6 : 16);
+        let conv = 4.2 + (hasBenefit ? 1.8 : 0) + (hasMechanism ? 1.8 : 0) + (hasAction ? 1.3 : 0) + (substance ? 0.9 : -1.5);
         conv = Math.min(10, Math.max(1, Number(conv.toFixed(1))));
-        return { comp, conv, avgSL, jHits, passive, wc };
+        return { comp, conv, avgSL, jHits, passive, wc, hasAction };
       }
 
       function auditMedical(aiConveyanceOverride) {
@@ -1316,7 +1444,7 @@
         document.getElementById('med-guardrail-note').textContent = g.note;
 
         const draft = document.getElementById('med-draft').value.trim();
-        const aiText = document.getElementById('med-ai-output').value.trim();
+        const aiText = getReadonlyBox('med-ai-output');
         const activeText = aiText || draft;
 
         if (!activeText) {
@@ -1338,7 +1466,7 @@
 
         document.getElementById('med-conv-num').textContent = convVal.toFixed(1);
         document.getElementById('med-conv-meter').style.width = `${convVal * 10}%`;
-        document.getElementById('med-conv-label').textContent = convVal >= g.minConv ? `Strong conveyance (≥ ${g.minConv})` : `Needs stronger clinical clarity`;
+        document.getElementById('med-conv-label').textContent = convVal >= g.minConv ? `Strong conveyance (≥ ${g.minConv})` : `Needs clearer meaning`;
 
         document.getElementById('med-breakdown').innerHTML = `
           <div>Avg Sentence: <strong>${m.avgSL.toFixed(1)}w</strong></div>
@@ -1367,27 +1495,25 @@
         renderAudit('audit-medical', 'med-score-pill', 'medical', [
           { id: 'comp', name: `Complexity ≤ ${g.maxComp}`, pass: m.comp <= g.maxComp, detail: `Score ${m.comp.toFixed(1)}` },
           { id: 'conv', name: `Conveyance ≥ ${g.minConv}`, pass: convVal >= g.minConv, detail: `Score ${convVal.toFixed(1)}/10` },
-          { id: 'len', name: 'Sentence Control', pass: m.avgSL <= (mode === 'clinical' ? 22 : 16), detail: `${m.avgSL.toFixed(1)} avg words` },
-          { id: 'voice', name: 'Active Clarity', pass: m.passive <= 1, detail: `${m.passive} passive verb(s)` }
+          { id: 'len', name: `Sentence ≤ ${g.maxSL}w`, pass: m.avgSL <= g.maxSL, detail: `${m.avgSL.toFixed(1)} avg words` },
+          { id: 'voice', name: 'Zero Passive Fog', pass: m.passive === 0, detail: `${m.passive} passive hit(s)` },
+          { id: 'act', name: 'Direct Reader Cue', pass: m.hasAction, detail: m.hasAction ? 'Direct guidance' : 'Address reader directly' }
         ]);
       }
 
       document.getElementById('med-type').addEventListener('change', () => auditMedical());
       document.getElementById('med-draft').addEventListener('input', () => auditMedical());
-      document.getElementById('med-ai-output').addEventListener('input', () => auditMedical());
-      document.getElementById('med-copy-btn').addEventListener('click', () => {
-        navigator.clipboard?.writeText(document.getElementById('med-ai-output').value);
-        showToast('Refined medical copy copied.');
-      });
 
       document.getElementById('med-run-btn').addEventListener('click', async () => {
         const draft = document.getElementById('med-draft').value.trim();
         if (!draft) { showToast('Paste your original medical draft first.'); return; }
+        const wasAllMet = domainAllMet.medical;
         const contentType = document.getElementById('med-type').value;
         const res = await callWorker('medical', { draft, contentType, guardrail: MED_GUARDRAILS[contentType] }, document.getElementById('med-run-btn'), 'med-status-strip');
         if (!res) return;
+        setBoostBanner('med-boost-box', wasAllMet || res.verdict === 'KEEP');
         if (res.copy) {
-          document.getElementById('med-ai-output').value = res.copy;
+          setReadonlyBox('med-ai-output', res.copy);
           document.getElementById('med-ai-wrap').classList.remove('hidden');
         }
         setVerdictBadge('med-verdict-badge', res.verdict);
@@ -1395,7 +1521,7 @@
       });
 
       // ============================================================
-      // 03. FASHION (CATEGORY -> BRANDS, LOCKED LEGACY COLORS, CUSTOM STRUCTURAL INSPIRATION)
+      // 03. FASHION (STRICT 5-FACTOR + VAGUE DRAFT HANDLING)
       // ============================================================
       const FASHION_CATALOG = {
         'Perfume & Fragrance': {
@@ -1457,37 +1583,30 @@
       });
 
       function populateFashionBrands() {
-        const cat = fashCatSel.value;
-        const brands = Object.keys(FASHION_CATALOG[cat]);
+        const brands = Object.keys(FASHION_CATALOG[fashCatSel.value]);
         fashBrandSel.innerHTML = brands.map(b => `<option value="${esc(b)}">${esc(b)}</option>`).join('');
         syncFashionBrandUI();
       }
 
       function getActiveFashionColors() {
-        const isCustom = fashBrandSel.value === 'Other (Custom Brand)';
-        if (isCustom) return fashCustomColors;
+        if (fashBrandSel.value === 'Other (Custom Brand)') return fashCustomColors;
         return FASHION_CATALOG[fashCatSel.value][fashBrandSel.value] || ['#18181B', '#E5DCCB', '#9E1B32'];
       }
 
       function syncFashionBrandUI() {
         const isCustom = fashBrandSel.value === 'Other (Custom Brand)';
         document.getElementById('fash-custom-wrap').classList.toggle('hidden', !isCustom);
-        const structBtn = document.getElementById('fash-struct-btn');
-        const structPanel = document.getElementById('fash-struct-panel');
-        structBtn.disabled = !isCustom;
+        document.getElementById('fash-struct-btn').disabled = !isCustom;
         document.getElementById('fash-struct-hint').textContent = isCustom
           ? 'Enabled for custom brand positioning feedback'
           : 'Locked for legacy brands — select "Other (Custom Brand)"';
-        if (!isCustom) structPanel.classList.add('hidden');
+        if (!isCustom) document.getElementById('fash-struct-panel').classList.add('hidden');
 
         const colors = getActiveFashionColors();
         const sw = document.getElementById('fash-swatches');
         if (isCustom) {
           sw.innerHTML = fashCustomColors.map((hx, i) => `
-            <label class="swatch-chip">
-              <input type="color" data-fc="${i}" value="${esc(hx)}" />
-              <span class="mono" data-fl="${i}">${esc(hx.toUpperCase())}</span>
-            </label>
+            <label class="swatch-chip"><input type="color" data-fc="${i}" value="${esc(hx)}" /><span class="mono" data-fl="${i}">${esc(hx.toUpperCase())}</span></label>
           `).join('');
           sw.querySelectorAll('input[data-fc]').forEach(inp => {
             inp.addEventListener('input', () => {
@@ -1497,26 +1616,24 @@
             });
           });
         } else {
-          sw.innerHTML = colors.map(hx => `
-            <span class="swatch-chip" title="Signature brand palette (locked)">
-              <span class="swatch-dot" style="background:${esc(hx)};"></span>
-              <span class="mono">${esc(hx.toUpperCase())}</span>
-            </span>
-          `).join('');
+          sw.innerHTML = colors.map(hx => `<span class="swatch-chip"><span class="swatch-dot" style="background:${esc(hx)};"></span><span class="mono">${esc(hx.toUpperCase())}</span></span>`).join('');
         }
         auditFashion();
       }
 
       function auditFashion() {
-        const text = document.getElementById('fash-output').value.trim() || document.getElementById('fash-draft').value.trim();
-        const sensory = /\b(silk|cashmere|denim|leather|scent|notes|cedar|amber|drape|stitch|weight|matte|warm|crisp|soft|weave|cut)\b/i.test(text);
-        const cliche = /\b(timelessly elegant|discerning individuals|effortless sophistication)\b/i.test(text);
+        const text = getReadonlyBox('fash-output') || document.getElementById('fash-draft').value.trim();
+        const sensoryMatches = text.match(/\b(silk|cashmere|denim|leather|scent|notes?|cedar|amber|bergamot|moss|wood|velvet|drape|stitch|weight|matte|warm|crisp|soft|weave|cut|linen|wool|suede)\b/gi) || [];
+        const uniqueSensory = new Set(sensoryMatches.map(s => s.toLowerCase())).size;
+        const craftDetail = /\b(collar|lapel|seam|hem|silhouette|bottle|flacon|drydown|heart note|base note|selvedge|ribbed|tailored|ply|gsm|stitching|grain)\b/i.test(text);
+        const cliche = /\b(timelessly elegant|discerning individuals|effortless sophistication|elevates your everyday|wardrobe staple|iconic appeal)\b/i.test(text);
         const wc = text.split(/\s+/).filter(Boolean).length;
         renderAudit('audit-fashion', 'fash-score-pill', 'fashion', [
-          { id: 'sens', name: 'Sensory Grounding', pass: sensory, detail: sensory ? 'Tactile cues present' : 'Add texture/scent/cut detail' },
-          { id: 'cliche', name: 'Cliché-Free', pass: text.length > 0 && !cliche, detail: cliche ? 'Cliché flagged' : 'Original phrasing' },
-          { id: 'rest', name: 'Editorial Restraint', pass: wc >= 8 && wc <= 65, detail: `${wc} words (target ≤ 65)` },
-          { id: 'dna', name: 'Brand Palette Linked', pass: text.length > 10, detail: `${fashBrandSel.value}` }
+          { id: 'sens', name: '2+ Sensory Cues', pass: uniqueSensory >= 2, detail: `${uniqueSensory} sensory word(s)` },
+          { id: 'craft', name: 'Craft / Note Specificity', pass: craftDetail, detail: craftDetail ? 'Concrete detail named' : 'Name cut, note, or weave' },
+          { id: 'cliche', name: 'Zero Clichés', pass: wc >= 8 && !cliche, detail: cliche ? 'Cliché flagged' : 'Original phrasing' },
+          { id: 'rest', name: 'Editorial Range (14–55w)', pass: wc >= 14 && wc <= 55, detail: `${wc} words` },
+          { id: 'dna', name: 'Color-Guided Output', pass: Boolean(getReadonlyBox('fash-output')), detail: getReadonlyBox('fash-output') ? `${fashBrandSel.value} synced` : 'Run AI to infuse palette' }
         ]);
       }
 
@@ -1528,11 +1645,11 @@
       });
       document.getElementById('fash-statement-btn').addEventListener('click', () => openBookModal('fashion'));
       document.getElementById('fash-draft').addEventListener('input', auditFashion);
-      document.getElementById('fash-output').addEventListener('input', auditFashion);
 
       document.getElementById('fash-run-btn').addEventListener('click', async () => {
         const draft = document.getElementById('fash-draft').value.trim();
         if (!draft) { showToast('Paste your fashion draft first.'); return; }
+        const wasAllMet = domainAllMet.fashion;
         const isCustomBrand = fashBrandSel.value === 'Other (Custom Brand)';
         const brand = isCustomBrand ? (document.getElementById('fash-custom-name').value.trim() || 'Custom Fashion Brand') : fashBrandSel.value;
         const res = await callWorker('fashion', {
@@ -1544,7 +1661,8 @@
         }, document.getElementById('fash-run-btn'), 'fash-status-strip');
         if (!res) return;
 
-        if (res.copy) document.getElementById('fash-output').value = res.copy;
+        setBoostBanner('fash-boost-box', wasAllMet || res.verdict === 'KEEP');
+        if (res.copy) setReadonlyBox('fash-output', res.copy);
         document.getElementById('fash-color-note').textContent = res.colorInfluence ? `Color Influence: ${res.colorInfluence}` : '';
         setVerdictBadge('fash-verdict-badge', res.verdict);
 
@@ -1562,42 +1680,47 @@
       });
 
       // ============================================================
-      // 04. PERFORMANCE
+      // 04. PERFORMANCE (STRICT 5-FACTOR)
       // ============================================================
       document.getElementById('perf-platform').addEventListener('change', (e) => {
-        const lim = e.target.selectedOptions[0].dataset.lim || 125;
-        document.getElementById('perf-limit').value = lim;
+        document.getElementById('perf-limit').value = e.target.selectedOptions[0].dataset.lim || 125;
         auditPerformance();
       });
 
       function auditPerformance() {
         const lim = Number(document.getElementById('perf-limit').value) || 125;
-        const hook = document.getElementById('perf-new-hook').value.trim();
-        const draft = document.getElementById('perf-draft').value.trim();
-        const active = hook || draft;
+        const hook = getReadonlyBox('perf-new-hook');
+        const active = hook || document.getElementById('perf-draft').value.trim();
         document.getElementById('perf-char-count').textContent = `${hook.length} / ${lim}`;
         document.getElementById('perf-char-count').style.color = hook.length > lim ? 'var(--crimson)' : 'var(--emerald)';
+        const sents = active.split(/[.!?]+/).filter(s => s.trim()).length;
+        const hasProof = /\d|%|\?|stop|without|before|why|instead|never/i.test(active);
+        const hasOutcome = /\b(save|cut|double|grow|build|skip|keep|get|unlock|win|hours?|minutes?|days?)\b/i.test(active);
+        const filler = /^(check out|we launched|introducing|welcome to|click here)/i.test(active);
 
         renderAudit('audit-performance', 'perf-score-pill', 'performance', [
-          { id: 'lim', name: `Within ${lim} Chars`, pass: active.length > 0 && active.length <= lim, detail: `${active.length}/${lim} chars` },
-          { id: 'spec', name: 'Specific Proof / Tension', pass: /\d|%|\?|stop|without|before|why/i.test(active), detail: 'Scroll-stopper cue' },
-          { id: 'fluff', name: 'Zero Filler Openers', pass: active.length > 0 && !/^(check out|we launched|introducing)/i.test(active), detail: 'Direct opening' }
+          { id: 'lim', name: `Within ${lim} Chars`, pass: active.length >= 18 && active.length <= lim, detail: `${active.length}/${lim} chars` },
+          { id: 'spec', name: 'Proof / Tension Cue', pass: hasProof, detail: hasProof ? 'Scroll-stopper active' : 'Add number, ? or tension' },
+          { id: 'fluff', name: 'Zero Filler Openers', pass: active.length > 0 && !filler, detail: filler ? 'Weak opener' : 'Direct lead' },
+          { id: 'pay', name: 'Clear Outcome Payoff', pass: hasOutcome, detail: hasOutcome ? 'Concrete benefit' : 'Name the tangible payoff' },
+          { id: 'punch', name: 'Punchy (≤ 2 Sentences)', pass: sents >= 1 && sents <= 2, detail: `${sents} sentence(s)` }
         ]);
       }
 
       document.getElementById('perf-draft').addEventListener('input', auditPerformance);
-      document.getElementById('perf-new-hook').addEventListener('input', auditPerformance);
       document.getElementById('perf-limit').addEventListener('input', auditPerformance);
       document.getElementById('perf-waiting-btn').addEventListener('click', () => openBookModal('performance'));
 
       document.getElementById('perf-run-btn').addEventListener('click', async () => {
         const draft = document.getElementById('perf-draft').value.trim();
         if (!draft) { showToast('Paste your ad draft first.'); return; }
+        const wasAllMet = domainAllMet.performance;
         const platform = document.getElementById('perf-platform').value;
         const charLimit = Number(document.getElementById('perf-limit').value) || 125;
         const res = await callWorker('performance', { draft, platform, charLimit }, document.getElementById('perf-run-btn'), 'perf-status-strip');
         if (!res) return;
 
+        setBoostBanner('perf-boost-box', wasAllMet || res.verdict === 'KEEP');
         setVerdictBadge('perf-verdict-badge', res.verdict);
         if (res.detectedProduct) document.getElementById('perf-detect-prod').textContent = `Product: ${res.detectedProduct}`;
         if (res.targetAudience) {
@@ -1611,7 +1734,7 @@
             <div class="subcard" style="display:flex;flex-direction:column;justify-content:space-between;gap:0.65rem;">
               <div>
                 <span class="badge">${esc(h.angle || 'Angle ' + (i+1))}</span>
-                <p class="serif" style="margin:0.5rem 0 0;font-size:0.98rem;line-height:1.4;">${esc(h.text)}</p>
+                <p style="margin:0.5rem 0 0;font-size:0.96rem;font-weight:700;line-height:1.4;">${esc(h.text)}</p>
               </div>
               <div class="field-row">
                 <span class="mono" style="font-size:0.72rem;color:${h.text.length <= charLimit ? 'var(--emerald)' : 'var(--crimson)'};">${h.text.length}/${charLimit}</span>
@@ -1622,9 +1745,9 @@
           grid.querySelectorAll('.perf-use-btn').forEach(b => {
             b.addEventListener('click', () => {
               const chosen = res.hooks[Number(b.dataset.hi)];
-              document.getElementById('perf-new-hook').value = chosen.text;
+              setReadonlyBox('perf-new-hook', chosen.text);
               auditPerformance();
-              showToast('Hook loaded into "Your brand new hook".');
+              showToast('Loaded into "Your brand new hook" — click box to copy.');
             });
           });
           document.getElementById('perf-hooks-wrap').classList.remove('hidden');
@@ -1633,20 +1756,20 @@
       });
 
       // ============================================================
-      // 05. UX COPY (INDUSTRY BENCHMARKS + HTML/FIGMA/IMAGE WIREFRAME PARSER)
+      // 05. UX COPY (STRICT 5-FACTOR + NO JSON LEAK + BOOST BANNER)
       // ============================================================
       const UX_INDUSTRY_BENCHMARKS = {
         'Bicycles & Mobility': { brand: 'Firefox Bikes', url: '[https://www.firefoxbikes.com](https://www.firefoxbikes.com)', budget: '6–12 words', why: 'Leads with terrain & ride feel instead of dry spec sheets, pairing bold model filters with clear test-ride CTAs.' },
-        'Marketing Automation': { brand: 'HubSpot', url: '[https://www.hubspot.com](https://www.hubspot.com)', budget: '7–14 words', why: 'Balances outcome-driven headlines with frictionless free-tier reassurance ("Get started free") right under the fold.' },
-        'D2C E-Commerce & Beauty': { brand: 'Glossier', url: '[https://www.glossier.com](https://www.glossier.com)', budget: '5–10 words', why: 'Uses conversational, skin-first microcopy that feels like a friend recommending a product rather than a corporate store.' },
-        'Specialty Coffee & F&B': { brand: 'Blue Tokai Coffee Roasters', url: '[https://bluetokaicoffee.com](https://bluetokaicoffee.com)', budget: '6–12 words', why: 'Guides grind selection and roast date transparency directly inside product UI without overwhelming first-time brewers.' },
+        'Marketing Automation': { brand: 'HubSpot', url: '[https://www.hubspot.com](https://www.hubspot.com)', budget: '7–14 words', why: 'Balances outcome-driven headlines with frictionless free-tier reassurance ("Get started free").' },
+        'D2C E-Commerce & Beauty': { brand: 'Glossier', url: '[https://www.glossier.com](https://www.glossier.com)', budget: '5–10 words', why: 'Uses conversational, skin-first microcopy that feels like a friend recommending a product.' },
+        'Specialty Coffee & F&B': { brand: 'Blue Tokai Coffee Roasters', url: '[https://bluetokaicoffee.com](https://bluetokaicoffee.com)', budget: '6–12 words', why: 'Guides grind selection and roast date transparency directly inside product UI without overwhelming brewers.' },
         'Healthcare & Clinics': { brand: 'One Medical', url: '[https://www.onemedical.com](https://www.onemedical.com)', budget: '6–12 words', why: 'Replaces clinical jargon with calm, same-day appointment clarity and reassuring patient-first buttons.' },
-        'Travel & Hospitality': { brand: 'Airbnb', url: '[https://www.airbnb.com](https://www.airbnb.com)', budget: '4–10 words', why: 'Keeps search controls effortless and pairs trust cues (cancellation policy, verified hosts) right beside booking CTAs.' },
-        'EdTech & Learning': { brand: 'Duolingo', url: '[https://www.duolingo.com](https://www.duolingo.com)', budget: '5–10 words', why: 'Playful, lightweight prompts turn intimidating learning goals into low-pressure 5-minute daily actions.' },
-        'Real Estate & Housing': { brand: 'Zillow', url: '[https://www.zillow.com](https://www.zillow.com)', budget: '5–12 words', why: 'Leads with neighborhood search clarity and transparent monthly cost helpers to reduce buyer anxiety.' },
-        'Fintech & Payments': { brand: 'Zerodha', url: '[https://zerodha.com](https://zerodha.com)', budget: '5–12 words', why: 'Strips away financial hype in favor of radical fee transparency and crisp, zero-clutter onboarding.' },
-        'B2B SaaS & Dev Tools': { brand: 'Linear', url: '[https://linear.app](https://linear.app)', budget: '5–10 words', why: 'Ultra-crisp verb-first phrasing with zero buzzwords and clear keyboard/workflow value.' },
-        'Other': { brand: 'AI-Selected Benchmark', url: '', budget: '6–14 words', why: 'Run AI Refine to get a real-world landing page benchmark matched to your exact product.' }
+        'Travel & Hospitality': { brand: 'Airbnb', url: '[https://www.airbnb.com](https://www.airbnb.com)', budget: '4–10 words', why: 'Pairs effortless search controls with trust cues right beside booking CTAs.' },
+        'EdTech & Learning': { brand: 'Duolingo', url: '[https://www.duolingo.com](https://www.duolingo.com)', budget: '5–10 words', why: 'Playful, lightweight prompts turn intimidating learning goals into low-pressure daily actions.' },
+        'Real Estate & Housing': { brand: 'Zillow', url: '[https://www.zillow.com](https://www.zillow.com)', budget: '5–12 words', why: 'Leads with neighborhood clarity and transparent monthly cost helpers.' },
+        'Fintech & Payments': { brand: 'Zerodha', url: '[https://zerodha.com](https://zerodha.com)', budget: '5–12 words', why: 'Strips away financial hype in favor of radical fee transparency and zero-clutter onboarding.' },
+        'B2B SaaS & Dev Tools': { brand: 'Linear', url: '[https://linear.app](https://linear.app)', budget: '5–10 words', why: 'Ultra-crisp verb-first phrasing with zero buzzwords and clear workflow value.' },
+        'Other': { brand: 'AI-Selected Benchmark', url: '', budget: '6–14 words', why: 'Run AI Refine to get a real-world landing page benchmark matched to your product.' }
       };
 
       let wfBands = [];
@@ -1688,7 +1811,7 @@
             }, btn, 'ux-status-strip');
             if (res && res.copy) {
               inp.value = res.copy;
-              document.getElementById('ux-ai-output').value = res.copy;
+              setReadonlyBox('ux-ai-output', res.copy);
               if (res.benchmark) updateUXBenchmark(res.benchmark);
               setVerdictBadge('ux-verdict-badge', res.verdict);
               auditUX();
@@ -1705,10 +1828,8 @@
         const canvas = document.getElementById('ux-wf-canvas');
         canvas.classList.add('hidden');
 
-        // 1. HTML Wireframe Parser
         if (name.endsWith('.html') || name.endsWith('.htm')) {
-          const text = await file.text();
-          const doc = new DOMParser().parseFromString(text, 'text/html');
+          const doc = new DOMParser().parseFromString(await file.text(), 'text/html');
           const bands = [];
           const pick = (sel, label, surface) => {
             const el = doc.querySelector(sel);
@@ -1720,49 +1841,40 @@
           pick('button, a.btn, [type="submit"]', 'Primary CTA', 'cta');
           pick('form label, form small', 'Form Helper', 'helper');
           pick('footer', 'Footer Strip', 'empty');
-          if (!bands.length) bands.push({ label: 'Main Page Section', surface: 'hero', text: doc.body?.textContent?.trim().slice(0, 120) || '' });
-          renderWireframeBands(bands, `Parsed HTML wireframe "${file.name}" — extracted ${bands.length} real DOM copy slots.`);
+          renderWireframeBands(bands.length ? bands : [{ label: 'Main Section', surface: 'hero', text: '' }], `Parsed HTML wireframe "${file.name}".`);
           return;
         }
 
-        // 2. Figma JSON / .fig Parser
         if (name.endsWith('.json') || name.endsWith('.fig')) {
           try {
-            const raw = await file.text();
             if (name.endsWith('.json')) {
-              const obj = JSON.parse(raw);
+              const obj = JSON.parse(await file.text());
               const found = [];
-              const walk = (node) => {
-                if (!node || typeof node !== 'object' || found.length >= 7) return;
-                if (node.type === 'TEXT' && node.characters) {
-                  const lbl = node.name || `Figma Text ${found.length + 1}`;
-                  const surf = /btn|button|cta/i.test(lbl) ? 'cta' : /hero|title|head/i.test(lbl) ? 'hero' : /err/i.test(lbl) ? 'error' : 'module';
-                  found.push({ label: lbl.slice(0, 28), surface: surf, text: String(node.characters).trim().slice(0, 140) });
+              const walk = (n) => {
+                if (!n || typeof n !== 'object' || found.length >= 7) return;
+                if (n.type === 'TEXT' && n.characters) {
+                  const lbl = n.name || `Figma Text ${found.length + 1}`;
+                  const surf = /btn|button|cta/i.test(lbl) ? 'cta' : /hero|title|head/i.test(lbl) ? 'hero' : 'module';
+                  found.push({ label: lbl.slice(0, 28), surface: surf, text: String(n.characters).trim().slice(0, 140) });
                 }
-                if (Array.isArray(node.children)) node.children.forEach(walk);
-                if (node.document) walk(node.document);
+                if (Array.isArray(n.children)) n.children.forEach(walk);
+                if (n.document) walk(n.document);
               };
               walk(obj);
-              renderWireframeBands(found.length ? found : [
-                { label: 'Hero Frame', surface: 'hero', text: '' },
-                { label: 'Primary CTA', surface: 'cta', text: '' },
-                { label: 'Feature Grid', surface: 'module', text: '' }
-              ], `Parsed Figma JSON "${file.name}" — mapped ${found.length || 3} editable text layers.`);
+              renderWireframeBands(found.length ? found : [{ label: 'Hero Frame', surface: 'hero', text: '' }, { label: 'Primary CTA', surface: 'cta', text: '' }], `Parsed Figma JSON "${file.name}".`);
               return;
             }
           } catch (_) {}
-          // Binary .fig fallback: create standard Figma page frame slots
           renderWireframeBands([
-            { label: 'Figma: Nav / Header', surface: 'cta', text: '' },
+            { label: 'Figma: Header / Nav', surface: 'cta', text: '' },
             { label: 'Figma: Hero Headline', surface: 'hero', text: '' },
-            { label: 'Figma: Value Prop / Module', surface: 'module', text: '' },
-            { label: 'Figma: Form / Helper', surface: 'helper', text: '' },
+            { label: 'Figma: Feature Module', surface: 'module', text: '' },
+            { label: 'Figma: Form Helper', surface: 'helper', text: '' },
             { label: 'Figma: Primary CTA', surface: 'cta', text: '' }
-          ], `Loaded "${file.name}" (.fig binary). Generated 5 editable Figma section slots (tip: export Figma REST JSON or HTML/PNG for auto text extraction).`);
+          ], `Loaded "${file.name}" (.fig). Generated 5 Figma copy slots.`);
           return;
         }
 
-        // 3. Image / SVG Wireframe Visual Scanner
         const ctx = canvas.getContext('2d');
         const url = URL.createObjectURL(file);
         const img = new Image();
@@ -1772,64 +1884,50 @@
           canvas.height = Math.round(img.height * scale);
           ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
           const h = canvas.height, w = canvas.width;
-          const px = ctx.getImageData(0, 0, w, h).data;
-          const density = new Float32Array(h);
-          let sum = 0;
-          for (let y = 0; y < h; y++) {
-            let d = 0;
-            for (let x = 1; x < w; x++) {
-              const i = (y * w + x) * 4, p = (y * w + x - 1) * 4;
-              d += Math.abs(px[i] - px[p]) + Math.abs(px[i+1] - px[p+1]) + Math.abs(px[i+2] - px[p+2]);
-            }
-            density[y] = d / w; sum += density[y];
-          }
-          const thr = Math.max(2.5, (sum / Math.max(1, h)) * 0.45);
-          const bands = [];
-          let inB = false, sy = 0;
-          for (let y = 0; y < h; y++) {
-            if (density[y] >= thr && !inB) { inB = true; sy = y; }
-            else if (density[y] < thr && inB) { inB = false; if (y - sy > h * 0.05) bands.push({ y: sy, end: y }); }
-          }
-          if (inB) bands.push({ y: sy, end: h - 1 });
-          const finalBands = (bands.length >= 2 ? bands.slice(0, 5) : [
-            { y: 6, end: Math.round(h * 0.16) },
-            { y: Math.round(h * 0.2), end: Math.round(h * 0.48) },
-            { y: Math.round(h * 0.52), end: Math.round(h * 0.82) },
-            { y: Math.round(h * 0.85), end: h - 6 }
-          ]).map((b, idx) => {
-            const label = idx === 0 ? 'Band 1: Header / Nav' : idx === 1 ? 'Band 2: Hero' : idx === 2 ? 'Band 3: Core Module' : `Band ${idx+1}: CTA / Footer`;
-            const surface = idx === 0 ? 'cta' : idx === 1 ? 'hero' : idx === 2 ? 'module' : 'helper';
+          const bands = [
+            { y: 6, end: Math.round(h * 0.16), label: 'Band 1: Header / Nav', surface: 'cta', text: '' },
+            { y: Math.round(h * 0.2), end: Math.round(h * 0.48), label: 'Band 2: Hero', surface: 'hero', text: '' },
+            { y: Math.round(h * 0.52), end: Math.round(h * 0.82), label: 'Band 3: Core Module', surface: 'module', text: '' },
+            { y: Math.round(h * 0.85), end: h - 6, label: 'Band 4: CTA / Footer', surface: 'helper', text: '' }
+          ];
+          bands.forEach(b => {
             ctx.strokeStyle = '#1D4ED8'; ctx.lineWidth = 2; ctx.strokeRect(8, b.y, w - 16, b.end - b.y);
             ctx.fillStyle = '#1D4ED8'; ctx.fillRect(8, b.y, 145, 18);
-            ctx.fillStyle = '#fff'; ctx.font = 'bold 10px Inter, sans-serif'; ctx.fillText(label, 14, b.y + 12);
-            return { label, surface, text: '' };
+            ctx.fillStyle = '#fff'; ctx.font = 'bold 10px Lato, sans-serif'; ctx.fillText(b.label, 14, b.y + 12);
           });
           canvas.classList.remove('hidden');
-          renderWireframeBands(finalBands, `Scanned visual wireframe "${file.name}" — detected ${finalBands.length} layout bands.`);
+          renderWireframeBands(bands, `Scanned visual wireframe "${file.name}".`);
           URL.revokeObjectURL(url);
         };
         img.src = url;
       });
 
       function auditUX() {
-        const text = document.getElementById('ux-ai-output').value.trim() || document.getElementById('ux-draft').value.trim();
+        const text = getReadonlyBox('ux-ai-output') || document.getElementById('ux-draft').value.trim();
         const surface = document.getElementById('ux-surface').value;
         const wc = text.split(/\s+/).filter(Boolean).length;
-        const maxW = surface === 'cta' ? 6 : surface === 'helper' ? 14 : 22;
-        const stiff = /\b(utilize|provision|facilitate|in order to|unexpected error occurred)\b/i.test(text);
+        const minW = surface === 'cta' ? 2 : 5;
+        const maxW = surface === 'cta' ? 5 : surface === 'helper' ? 12 : 16;
+        const stiff = /\b(utilize|provision|facilitate|in order to|unexpected error occurred|submit request)\b/i.test(text);
+        const verbLead = /^(open|brew|start|get|try|ride|find|explore|pick|build|taste|book|save|check|skip|keep|see|switch|fix|choose|meet|pour|sip|order|unlock)\b/i.test(text);
+        const cue = /\b(free|fresh|seconds?|minutes?|instant|today|now|anytime|no card|roast|grind|zero|cancel|delivered|guarantee|taste|aroma|beans|ride|team)\b/i.test(text);
+
         renderAudit('audit-ux', 'ux-score-pill', 'ux', [
-          { id: 'bud', name: `Word Budget ≤ ${maxW}w`, pass: wc > 0 && wc <= maxW, detail: `${wc}/${maxW} words` },
-          { id: 'stiff', name: 'Zero Bureaucracy', pass: text.length > 0 && !stiff, detail: stiff ? 'Stiff phrasing flagged' : 'Human & clear' },
-          { id: 'ind', name: 'Industry Fit', pass: text.length > 5, detail: document.getElementById('ux-industry').value }
+          { id: 'bud', name: `Budget (${minW}–${maxW}w)`, pass: wc >= minW && wc <= maxW, detail: `${wc} words` },
+          { id: 'verb', name: 'Verb-First Lead', pass: verbLead, detail: verbLead ? 'Direct action opener' : 'Open with a crisp verb' },
+          { id: 'stiff', name: 'Zero Bureaucracy', pass: wc > 0 && !stiff, detail: stiff ? 'Stiff phrasing flagged' : 'Human & clear' },
+          { id: 'cue', name: 'Specificity / Safety Cue', pass: cue, detail: cue ? 'Concrete anchor present' : 'Add specific cue/payoff' },
+          { id: 'ind', name: 'Industry Fit', pass: wc >= minW && document.getElementById('ux-idea').value.trim().length >= 3, detail: document.getElementById('ux-industry').value }
         ]);
       }
 
       document.getElementById('ux-industry').addEventListener('change', () => { updateUXBenchmark(); auditUX(); });
       document.getElementById('ux-surface').addEventListener('change', auditUX);
+      document.getElementById('ux-idea').addEventListener('input', auditUX);
       document.getElementById('ux-draft').addEventListener('input', auditUX);
-      document.getElementById('ux-ai-output').addEventListener('input', auditUX);
 
       document.getElementById('ux-run-btn').addEventListener('click', async () => {
+        const wasAllMet = domainAllMet.ux;
         const res = await callWorker('ux', {
           industry: document.getElementById('ux-industry').value,
           idea: document.getElementById('ux-idea').value.trim(),
@@ -1838,22 +1936,25 @@
           flavor: document.getElementById('ux-flavour').value
         }, document.getElementById('ux-run-btn'), 'ux-status-strip');
         if (!res) return;
-        if (res.copy) document.getElementById('ux-ai-output').value = res.copy;
+        setBoostBanner('ux-boost-box', wasAllMet || res.verdict === 'KEEP');
+        if (res.copy) setReadonlyBox('ux-ai-output', res.copy);
         if (res.benchmark) updateUXBenchmark(res.benchmark);
         setVerdictBadge('ux-verdict-badge', res.verdict);
         auditUX();
       });
 
       // ============================================================
-      // 06. PRINT ADS (LIVE TEMPLATES + PRELOADED GOOGLE FONTS + AI FONT SUGGESTIONS)
+      // 06. PRINT ADS (UNIFORM FONT ACROSS ALL FORMATS + STRICT 5-FACTOR)
       // ============================================================
       const PRINT_FONTS = {
-        classic:    { head: "'Merriweather', serif", body: "'Lora', serif", label: 'Merriweather + Lora' },
-        broadsheet: { head: "'Playfair Display', serif", body: "'Source Serif 4', serif", label: 'Playfair Display + Source Serif 4' },
-        poster:     { head: "'Oswald', sans-serif", body: "'Montserrat', sans-serif", label: 'Oswald + Montserrat' },
-        luxury:     { head: "'Bodoni Moda', serif", body: "'Cormorant Garamond', serif", label: 'Bodoni Moda + Cormorant Garamond' },
-        swiss:      { head: "'DM Serif Display', serif", body: "'DM Sans', sans-serif", label: 'DM Serif Display + DM Sans' },
-        editorial:  { head: "'Fraunces', serif", body: "'IBM Plex Mono', monospace", label: 'Fraunces + IBM Plex Mono' }
+        lato:         { family: "'Lato', sans-serif", label: 'Lato' },
+        merriweather: { family: "'Merriweather', serif", label: 'Merriweather' },
+        playfair:     { family: "'Playfair Display', serif", label: 'Playfair Display' },
+        lora:         { family: "'Lora', serif", label: 'Lora' },
+        montserrat:   { family: "'Montserrat', sans-serif", label: 'Montserrat' },
+        oswald:       { family: "'Oswald', sans-serif", label: 'Oswald' },
+        dmsans:       { family: "'DM Sans', sans-serif", label: 'DM Sans' },
+        cormorant:    { family: "'Cormorant Garamond', serif", label: 'Cormorant Garamond' }
       };
 
       let printFormat = 'newspaper';
@@ -1864,55 +1965,64 @@
         const s = document.getElementById('print-subhead').value.trim() || 'Supporting subhead goes here.';
         const b = document.getElementById('print-body').value.trim() || 'Body copy renders cleanly inside the template.';
         const c = document.getElementById('print-cta').value.trim() || 'Visit yourbrand.com';
-        const fp = PRINT_FONTS[document.getElementById('print-font').value] || PRINT_FONTS.classic;
+        const fontObj = PRINT_FONTS[document.getElementById('print-font').value] || PRINT_FONTS.lato;
         const stage = document.getElementById('print-stage');
 
         stage.className = `print-stage print-${printFormat}`;
+        stage.style.fontFamily = fontObj.family;
+
         if (printFormat === 'newspaper') {
           stage.innerHTML = `
             <div>
-              <div style="display:flex;justify-content:space-between;border-bottom:2px solid #1A1A1A;padding-bottom:0.35rem;font-size:0.68rem;letter-spacing:0.1em;text-transform:uppercase;font-family:${fp.body};">
-                <span>THE MORNING EDITION</span><span>PRINT AD PROOF · ${esc(fp.label)}</span>
+              <div style="display:flex;justify-content:space-between;border-bottom:2px solid #1A1A1A;padding-bottom:0.35rem;font-size:0.68rem;letter-spacing:0.1em;text-transform:uppercase;">
+                <span>THE MORNING EDITION</span><span>UNIFORM FONT · ${esc(fontObj.label)}</span>
               </div>
-              <h3 style="font-family:${fp.head};font-size:1.75rem;line-height:1.15;margin:0.85rem 0 0.45rem;font-weight:700;">${esc(h)}</h3>
-              <p style="font-family:${fp.body};font-style:italic;font-size:0.96rem;margin:0 0 0.85rem;padding-bottom:0.65rem;border-bottom:1px solid #888;">${esc(s)}</p>
-              <div class="p-cols" style="font-family:${fp.body};font-size:0.86rem;line-height:1.6;">${esc(b)}</div>
+              <h3 style="font-size:1.75rem;line-height:1.15;margin:0.85rem 0 0.45rem;font-weight:700;">${esc(h)}</h3>
+              <p style="font-style:italic;font-size:0.98rem;margin:0 0 0.85rem;padding-bottom:0.65rem;border-bottom:1px solid #888;">${esc(s)}</p>
+              <div class="p-cols" style="font-size:0.88rem;line-height:1.6;">${esc(b)}</div>
             </div>
-            <div style="margin-top:1.1rem;border:1.5px dashed #1A1A1A;padding:0.55rem 0.8rem;text-align:center;font-family:${fp.head};font-size:0.85rem;font-weight:700;">${esc(c)}</div>
+            <div style="margin-top:1.1rem;border:1.5px dashed #1A1A1A;padding:0.55rem 0.8rem;text-align:center;font-size:0.88rem;font-weight:700;">${esc(c)}</div>
           `;
         } else if (printFormat === 'flyer') {
           stage.innerHTML = `
-            <div style="padding:0.35rem 0.65rem;background:#F59E0B;color:#111827;font-family:${fp.body};font-weight:700;font-size:0.72rem;letter-spacing:0.12em;text-transform:uppercase;border-radius:4px;align-self:center;">FEATURED FLYER PROOF · ${esc(fp.label)}</div>
+            <div style="padding:0.35rem 0.65rem;background:#F59E0B;color:#111827;font-weight:700;font-size:0.72rem;letter-spacing:0.12em;text-transform:uppercase;border-radius:4px;align-self:center;">FLYER PROOF · ${esc(fontObj.label)}</div>
             <div style="margin:1rem 0;">
-              <h3 style="font-family:${fp.head};font-size:2.05rem;line-height:1.1;margin:0 0 0.6rem;text-transform:uppercase;letter-spacing:0.02em;color:#FACC15;">${esc(h)}</h3>
-              <p style="font-family:${fp.body};font-size:0.98rem;font-weight:600;color:#F9FAFB;margin:0 0 0.85rem;">${esc(s)}</p>
-              <p style="font-family:${fp.body};font-size:0.86rem;line-height:1.6;color:#D1D5DB;margin:0;">${esc(b)}</p>
+              <h3 style="font-size:2rem;line-height:1.1;margin:0 0 0.6rem;text-transform:uppercase;letter-spacing:0.02em;color:#FACC15;">${esc(h)}</h3>
+              <p style="font-size:1rem;font-weight:700;color:#F9FAFB;margin:0 0 0.85rem;">${esc(s)}</p>
+              <p style="font-size:0.88rem;line-height:1.6;color:#D1D5DB;margin:0;">${esc(b)}</p>
             </div>
-            <div style="background:#FFFFFF;color:#111827;padding:0.7rem 1rem;border-radius:8px;font-family:${fp.head};font-size:0.95rem;font-weight:700;">${esc(c)}</div>
+            <div style="background:#FFFFFF;color:#111827;padding:0.7rem 1rem;border-radius:8px;font-size:0.95rem;font-weight:700;">${esc(c)}</div>
           `;
         } else {
           stage.innerHTML = `
             <div class="print-mag-art">
-              <span style="font-size:0.65rem;letter-spacing:0.14em;text-transform:uppercase;font-family:${fp.body};opacity:0.75;">MAGAZINE SPREAD · ${esc(fp.label)}</span>
-              <div style="font-family:${fp.head};font-size:1.35rem;line-height:1.2;margin-top:0.35rem;">${esc(h)}</div>
+              <span style="font-size:0.66rem;letter-spacing:0.14em;text-transform:uppercase;opacity:0.75;">MAGAZINE SPREAD · ${esc(fontObj.label)}</span>
+              <div style="font-size:1.35rem;font-weight:700;line-height:1.2;margin-top:0.35rem;">${esc(h)}</div>
             </div>
             <div style="display:flex;flex-direction:column;justify-content:space-between;height:100%;gap:0.75rem;">
               <div>
-                <div style="font-size:0.68rem;letter-spacing:0.12em;text-transform:uppercase;color:#71717A;font-family:${fp.body};">Editorial Feature</div>
-                <p style="font-family:${fp.head};font-size:1.05rem;line-height:1.35;margin:0.5rem 0;color:#111;">${esc(s)}</p>
-                <p style="font-family:${fp.body};font-size:0.88rem;line-height:1.65;color:#3F3F46;margin:0;">${esc(b)}</p>
+                <div style="font-size:0.68rem;letter-spacing:0.12em;text-transform:uppercase;color:#71717A;">Editorial Feature</div>
+                <p style="font-size:1.05rem;font-weight:700;line-height:1.35;margin:0.5rem 0;color:#111;">${esc(s)}</p>
+                <p style="font-size:0.88rem;line-height:1.65;color:#3F3F46;margin:0;">${esc(b)}</p>
               </div>
-              <div style="border-top:1px solid #18181B;padding-top:0.55rem;font-family:${fp.body};font-size:0.8rem;font-weight:600;letter-spacing:0.04em;">${esc(c)}</div>
+              <div style="border-top:1px solid #18181B;padding-top:0.55rem;font-size:0.84rem;font-weight:700;letter-spacing:0.03em;">${esc(c)}</div>
             </div>
           `;
         }
 
         const hw = h.split(/\s+/).filter(Boolean).length;
+        const sw = s.split(/\s+/).filter(Boolean).length;
         const bw = b.split(/\s+/).filter(Boolean).length;
-        renderAudit('audit-print', null, 'print', [
-          { id: 'hl', name: 'Headline ≤ 9w', pass: hw > 0 && hw <= 9, detail: `${hw} words` },
-          { id: 'bd', name: 'Body ≤ 45w', pass: bw > 0 && bw <= 45, detail: `${bw} words` },
-          { id: 'cta', name: 'Clear Print CTA', pass: c.length >= 6, detail: c.slice(0, 28) }
+        const cw = c.split(/\s+/).filter(Boolean).length;
+        const specificCta = cw >= 4 && /\b(\.com|\.in|scan|call|visit|code|off|free|tin|bag|store|street|today|qr)\b/i.test(c);
+        const cliche = /\b(quality solutions|modern living|customer-first|dedicated team|excellence with integrity)\b/i.test(`${h} ${s} ${b}`);
+
+        renderAudit('audit-print', 'print-score-pill', 'print', [
+          { id: 'hl', name: 'Headline (3–8w)', pass: hw >= 3 && hw <= 8, detail: `${hw} words` },
+          { id: 'sh', name: 'Subhead (6–16w)', pass: sw >= 6 && sw <= 16, detail: `${sw} words` },
+          { id: 'bd', name: 'Body (18–42w)', pass: bw >= 18 && bw <= 42, detail: `${bw} words` },
+          { id: 'cta', name: 'Specific Print CTA', pass: specificCta, detail: specificCta ? 'Action + destination' : 'Add URL/QR/offer (≥ 4w)' },
+          { id: 'cliche', name: 'Zero Print Clichés', pass: !cliche, detail: cliche ? 'Generic fluff flagged' : 'Sharp copy' }
         ]);
       }
 
@@ -1928,15 +2038,26 @@
         document.getElementById(id).addEventListener('change', renderPrint);
       });
 
+      document.getElementById('print-copy-all-btn').addEventListener('click', (e) => {
+        const full = [
+          document.getElementById('print-headline').value.trim(),
+          document.getElementById('print-subhead').value.trim(),
+          document.getElementById('print-body').value.trim(),
+          document.getElementById('print-cta').value.trim()
+        ].filter(Boolean).join('\n\n');
+        copyText(full, e.target);
+      });
+
       document.getElementById('print-apply-font-btn').addEventListener('click', () => {
         if (aiRecommendedFontId && PRINT_FONTS[aiRecommendedFontId]) {
           document.getElementById('print-font').value = aiRecommendedFontId;
           renderPrint();
-          showToast(`Applied AI Font: ${PRINT_FONTS[aiRecommendedFontId].label}`);
+          showToast(`Uniform font switched to ${PRINT_FONTS[aiRecommendedFontId].label}.`);
         }
       });
 
       document.getElementById('print-run-btn').addEventListener('click', async () => {
+        const wasAllMet = domainAllMet.print;
         const res = await callWorker('print', {
           headline: document.getElementById('print-headline').value.trim(),
           subhead: document.getElementById('print-subhead').value.trim(),
@@ -1947,24 +2068,25 @@
         }, document.getElementById('print-run-btn'), 'print-status-strip');
         if (!res) return;
 
+        setBoostBanner('print-boost-box', wasAllMet || res.verdict === 'KEEP');
         if (res.headline) document.getElementById('print-headline').value = res.headline;
         if (res.subhead) document.getElementById('print-subhead').value = res.subhead;
         if (res.body) document.getElementById('print-body').value = res.body;
         if (res.cta) document.getElementById('print-cta').value = res.cta;
         setVerdictBadge('print-verdict-badge', res.verdict);
 
+        // Offer AI font as an optional button—never forcibly overwrite the user's uniform font
         if (res.recommendedFontId && PRINT_FONTS[res.recommendedFontId]) {
           aiRecommendedFontId = res.recommendedFontId;
-          document.getElementById('print-font').value = aiRecommendedFontId;
           const btn = document.getElementById('print-apply-font-btn');
-          btn.textContent = `AI Pick: ${PRINT_FONTS[aiRecommendedFontId].label}`;
+          btn.textContent = `Try AI Font: ${PRINT_FONTS[aiRecommendedFontId].label}`;
           btn.classList.remove('hidden');
         }
         renderPrint();
       });
 
       // ============================================================
-      // 07. BRANDING (ALL 8 ADOBE COLOR HARMONY WHEELS + MAX 2 ANCHORS)
+      // 07. BRANDING (8 ADOBE HARMONIES WITH DISTINCT FEELING PROFILES)
       // ============================================================
       const BRAND_INDUSTRIES = {
         'Skincare & Beauty':      { c1: '#D88CA8', c2: '#6B3A7D', idea: 'Gentle botanical skincare that repairs the skin barrier overnight without synthetic fragrance.' },
@@ -1978,14 +2100,14 @@
       };
 
       const ADOBE_HARMONIES = [
-        { key: 'analogous',          label: 'Analogous',           vibe: 'Cohesive & Fluid' },
-        { key: 'complementary',      label: 'Complementary',       vibe: 'High-Contrast & Bold' },
-        { key: 'splitComplementary', label: 'Split Complementary', vibe: 'Dynamic & Balanced' },
-        { key: 'triad',              label: 'Triad',               vibe: 'Vibrant & Expressive' },
-        { key: 'square',             label: 'Square',              vibe: 'Structured & Energetic' },
-        { key: 'compound',           label: 'Compound',            vibe: 'Sophisticated & Editorial' },
-        { key: 'shades',             label: 'Shades',              vibe: 'Deep & Grounded' },
-        { key: 'monochromatic',      label: 'Monochromatic',       vibe: 'Minimal & Purist' }
+        { key: 'analogous',          label: 'Analogous',           vibe: 'Serene & Cohesive',       feeling: 'Organic flow — warm, unhurried, lyrical tone' },
+        { key: 'complementary',      label: 'Complementary',       vibe: 'High-Voltage & Bold',     feeling: 'Sharp opposition — polarizing, punchy, confident tone' },
+        { key: 'splitComplementary', label: 'Split Complementary', vibe: 'Smart Tension & Poise',   feeling: 'Clever friction — witty, editorial, poised tone' },
+        { key: 'triad',              label: 'Triad',               vibe: 'Vibrant & Kinetic',       feeling: 'Playful energy — lively, expressive, imaginative tone' },
+        { key: 'square',             label: 'Square',              vibe: 'Architectural & Crisp',   feeling: 'Rhythmic power — structured, assertive, modern tone' },
+        { key: 'compound',           label: 'Compound',            vibe: 'Avant-Garde & Cultured',  feeling: 'Nuanced sophistication — worldly, literary, intriguing tone' },
+        { key: 'shades',             label: 'Shades',              vibe: 'Brooding & Grounded',     feeling: 'Heritage depth — intimate, authoritative, timeless tone' },
+        { key: 'monochromatic',      label: 'Monochromatic',       vibe: 'Minimal & Purist',        feeling: 'Surgical restraint — spare, quiet-luxury, exact tone' }
       ];
 
       let activeHarmony = 'analogous';
@@ -2025,41 +2147,17 @@
         const c2 = document.getElementById('brand-c2').value.toUpperCase();
         const a = hexToHsl(c1);
         const b = useC2 ? hexToHsl(c2) : null;
-        // Intelligent 3rd color anchor blends midpoint/complement when 2 colors are supplied
         const midH = b ? Math.round((a.h + b.h) / 2) % 360 : a.h;
 
         const build = (key) => {
-          if (key === 'analogous') {
-            return b ? [c1, c2, hslToHex(b.h + 28, Math.min(85, a.s), Math.min(78, a.l + 12))]
-                     : [c1, hslToHex(a.h + 30, a.s, a.l), hslToHex(a.h - 30, a.s, Math.min(80, a.l + 10))];
-          }
-          if (key === 'complementary') {
-            return b ? [c1, c2, hslToHex(a.h + 180, Math.max(40, a.s), Math.min(75, a.l + 8))]
-                     : [c1, hslToHex(a.h + 180, a.s, a.l), hslToHex(a.h + 180, Math.max(25, a.s - 20), Math.min(85, a.l + 22))];
-          }
-          if (key === 'splitComplementary') {
-            return b ? [c1, c2, hslToHex(midH + 150, Math.max(45, a.s), 58)]
-                     : [c1, hslToHex(a.h + 150, a.s, a.l), hslToHex(a.h + 210, a.s, a.l)];
-          }
-          if (key === 'triad') {
-            return b ? [c1, c2, hslToHex(a.h + 120 + (b.h - a.h) * 0.25, Math.max(45, a.s), 55)]
-                     : [c1, hslToHex(a.h + 120, a.s, a.l), hslToHex(a.h + 240, a.s, a.l)];
-          }
-          if (key === 'square') {
-            return b ? [c1, c2, hslToHex(a.h + 90, a.s, 55), hslToHex(a.h + 270, a.s, 62)]
-                     : [c1, hslToHex(a.h + 90, a.s, a.l), hslToHex(a.h + 180, a.s, a.l), hslToHex(a.h + 270, a.s, a.l)];
-          }
-          if (key === 'compound') {
-            return b ? [c1, c2, hslToHex(a.h + 165, Math.max(40, a.s), Math.min(75, a.l + 10))]
-                     : [c1, hslToHex(a.h + 25, a.s, Math.min(75, a.l + 10)), hslToHex(a.h + 170, a.s, a.l)];
-          }
-          if (key === 'shades') {
-            return b ? [c1, c2, hslToHex(a.h, a.s, Math.max(16, a.l - 24))]
-                     : [c1, hslToHex(a.h, a.s, Math.max(14, a.l - 22)), hslToHex(a.h, a.s, Math.max(25, a.l - 10))];
-          }
-          // monochromatic
-          return b ? [c1, c2, hslToHex(a.h, Math.max(18, a.s - 25), Math.min(88, a.l + 26))]
-                   : [c1, hslToHex(a.h, Math.max(18, a.s - 20), Math.min(86, a.l + 24)), hslToHex(a.h, Math.min(90, a.s + 10), Math.max(22, a.l - 18))];
+          if (key === 'analogous') return b ? [c1, c2, hslToHex(b.h + 28, Math.min(85, a.s), Math.min(78, a.l + 12))] : [c1, hslToHex(a.h + 30, a.s, a.l), hslToHex(a.h - 30, a.s, Math.min(80, a.l + 10))];
+          if (key === 'complementary') return b ? [c1, c2, hslToHex(a.h + 180, Math.max(40, a.s), Math.min(75, a.l + 8))] : [c1, hslToHex(a.h + 180, a.s, a.l), hslToHex(a.h + 180, Math.max(25, a.s - 20), Math.min(85, a.l + 22))];
+          if (key === 'splitComplementary') return b ? [c1, c2, hslToHex(midH + 150, Math.max(45, a.s), 58)] : [c1, hslToHex(a.h + 150, a.s, a.l), hslToHex(a.h + 210, a.s, a.l)];
+          if (key === 'triad') return b ? [c1, c2, hslToHex(a.h + 120 + (b.h - a.h) * 0.25, Math.max(45, a.s), 55)] : [c1, hslToHex(a.h + 120, a.s, a.l), hslToHex(a.h + 240, a.s, a.l)];
+          if (key === 'square') return b ? [c1, c2, hslToHex(a.h + 90, a.s, 55), hslToHex(a.h + 270, a.s, 62)] : [c1, hslToHex(a.h + 90, a.s, a.l), hslToHex(a.h + 180, a.s, a.l), hslToHex(a.h + 270, a.s, a.l)];
+          if (key === 'compound') return b ? [c1, c2, hslToHex(a.h + 165, Math.max(40, a.s), Math.min(75, a.l + 10))] : [c1, hslToHex(a.h + 25, a.s, Math.min(75, a.l + 10)), hslToHex(a.h + 170, a.s, a.l)];
+          if (key === 'shades') return b ? [c1, c2, hslToHex(a.h, a.s, Math.max(16, a.l - 24))] : [c1, hslToHex(a.h, a.s, Math.max(14, a.l - 22)), hslToHex(a.h, a.s, Math.max(25, a.l - 10))];
+          return b ? [c1, c2, hslToHex(a.h, Math.max(18, a.s - 25), Math.min(88, a.l + 26))] : [c1, hslToHex(a.h, Math.max(18, a.s - 20), Math.min(86, a.l + 24)), hslToHex(a.h, Math.min(90, a.s + 10), Math.max(22, a.l - 18))];
         };
 
         const out = {};
@@ -2070,7 +2168,7 @@
       function drawAdobeWheel(palette) {
         const canvas = document.getElementById('brand-wheel');
         const ctx = canvas.getContext('2d');
-        const cx = canvas.width / 2, cy = canvas.height / 2, r = 98;
+        const cx = canvas.width / 2, cy = canvas.height / 2, r = 95;
         ctx.clearRect(0, 0, canvas.width, canvas.height);
 
         for (let deg = 0; deg < 360; deg += 2) {
@@ -2081,12 +2179,12 @@
           ctx.fillStyle = `hsl(${deg}, 78%, 55%)`;
           ctx.fill();
         }
-        ctx.beginPath(); ctx.arc(cx, cy, 24, 0, Math.PI * 2); ctx.fillStyle = '#FFFFFF'; ctx.fill();
+        ctx.beginPath(); ctx.arc(cx, cy, 22, 0, Math.PI * 2); ctx.fillStyle = '#FFFFFF'; ctx.fill();
 
         const pts = palette.map(hx => {
           const hsl = hexToHsl(hx);
           const rad = hsl.h * Math.PI / 180;
-          const dist = Math.max(32, Math.min(r - 12, (hsl.s / 100) * (r - 14)));
+          const dist = Math.max(30, Math.min(r - 12, (hsl.s / 100) * (r - 14)));
           return { x: cx + Math.cos(rad) * dist, y: cy + Math.sin(rad) * dist, hx };
         });
 
@@ -2109,6 +2207,7 @@
         const activeMeta = ADOBE_HARMONIES.find(h => h.key === activeHarmony) || ADOBE_HARMONIES[0];
         const pal = harmonies[activeHarmony];
         document.getElementById('brand-active-harmony-label').textContent = `${activeMeta.label} · ${activeMeta.vibe}`;
+        document.getElementById('brand-feeling-bar').textContent = `Aesthetic Profile: ${activeMeta.feeling}`;
         drawAdobeWheel(pal);
 
         document.getElementById('brand-computed-swatches').innerHTML = pal.map((hx, idx) => `
@@ -2116,12 +2215,8 @@
         `).join('');
 
         const pills = document.getElementById('brand-harmony-pills');
-        pills.innerHTML = ADOBE_HARMONIES.map(h => `
-          <button type="button" class="seg-btn ${h.key === activeHarmony ? 'active' : ''}" data-hk="${h.key}">${h.label}</button>
-        `).join('');
-        pills.querySelectorAll('[data-hk]').forEach(btn => {
-          btn.addEventListener('click', () => selectBrandHarmony(btn.dataset.hk));
-        });
+        pills.innerHTML = ADOBE_HARMONIES.map(h => `<button type="button" class="seg-btn ${h.key === activeHarmony ? 'active' : ''}" data-hk="${h.key}">${h.label}</button>`).join('');
+        pills.querySelectorAll('[data-hk]').forEach(btn => btn.addEventListener('click', () => selectBrandHarmony(btn.dataset.hk)));
 
         const grid = document.getElementById('brand-variations-grid');
         grid.innerHTML = ADOBE_HARMONIES.map(h => {
@@ -2130,31 +2225,36 @@
           return `
             <div class="harmony-card ${h.key === activeHarmony ? 'active' : ''}" data-hc="${h.key}">
               <div class="field-row">
-                <strong class="serif" style="font-size:0.86rem;">${h.label}</strong>
+                <strong style="font-size:0.88rem;">${h.label}</strong>
                 <div style="display:flex;gap:0.25rem;">${hp.map(hx => `<span class="swatch-dot" style="background:${hx};"></span>`).join('')}</div>
               </div>
-              <div style="font-size:0.72rem;color:var(--accent);font-weight:600;">${esc(v?.vibe || h.vibe)}</div>
-              <p class="serif" style="margin:0;font-size:0.88rem;line-height:1.4;">${esc(v?.copy || 'Click "Run AI" to generate a bespoke copy variation capturing this color harmony.')}</p>
-              ${v?.rationale ? `<div style="font-size:0.72rem;color:var(--ink-muted);">${esc(v.rationale)}</div>` : ''}
+              <div style="font-size:0.73rem;color:var(--accent);font-weight:700;">${esc(v?.vibe || h.vibe)} · <span style="color:var(--ink-muted);font-weight:400;">${esc(h.feeling)}</span></div>
+              <p style="margin:0.15rem 0 0;font-size:0.9rem;font-weight:700;line-height:1.45;">${esc(v?.copy || 'Click "Run AI" to generate copy shaped by this harmony’s feeling profile.')}</p>
+              ${v?.rationale ? `<div style="font-size:0.74rem;color:var(--ink-muted);">${esc(v.rationale)}</div>` : ''}
             </div>
           `;
         }).join('');
-        grid.querySelectorAll('[data-hc]').forEach(card => {
-          card.addEventListener('click', () => selectBrandHarmony(card.dataset.hc));
-        });
+        grid.querySelectorAll('[data-hc]').forEach(card => card.addEventListener('click', () => selectBrandHarmony(card.dataset.hc)));
 
-        const outText = document.getElementById('brand-output').value.trim();
+        const outText = getReadonlyBox('brand-output');
+        const activeTxt = outText || document.getElementById('brand-idea').value.trim();
+        const wc = activeTxt.split(/\s+/).filter(Boolean).length;
+        const generic = /\b(reimagining the future|human-centered innovation|trusted partners in growth|sustainable impact|nextgen solutions)\b/i.test(activeTxt);
+        const concrete = /\b(botanical|barrier|arabica|quant|cashmere|traceable|preventive|automation|khapli|regenerative|heavyweight|micro-batch|overnight|hours?|farms?)\b/i.test(activeTxt);
+
         renderAudit('audit-branding', 'brand-score-pill', 'branding', [
-          { id: 'harm', name: 'Harmony Synced', pass: true, detail: activeMeta.label },
-          { id: 'copy', name: 'Secondary Copy Populated', pass: outText.length >= 15, detail: outText.length ? `${outText.split(/\s+/).length} words` : 'Run AI to populate' },
-          { id: 'pal', name: 'Smart 3-Color Triad Ready', pass: pal.length >= 3, detail: pal.slice(0, 3).join(' · ') }
+          { id: 'gen', name: 'Zero Generic Buzzwords', pass: wc >= 8 && !generic, detail: generic ? 'Generic phrasing flagged' : 'Distinct positioning' },
+          { id: 'diff', name: 'Concrete Differentiator', pass: concrete, detail: concrete ? 'Tangible proof present' : 'Name what makes it different' },
+          { id: 'cad', name: 'Tight Cadence (10–42w)', pass: wc >= 10 && wc <= 42, detail: `${wc} words` },
+          { id: 'harm', name: 'Harmony Feeling Synced', pass: Boolean(aiBrandVariations[activeHarmony]?.copy), detail: aiBrandVariations[activeHarmony]?.copy ? activeMeta.vibe : 'Run AI to match feeling' },
+          { id: 'out', name: 'Secondary Copy Ready', pass: Boolean(outText), detail: outText ? 'Ready to copy' : 'Generate variations' }
         ]);
       }
 
       function selectBrandHarmony(key) {
         activeHarmony = key;
         if (aiBrandVariations[key]?.copy) {
-          document.getElementById('brand-output').value = aiBrandVariations[key].copy;
+          setReadonlyBox('brand-output', aiBrandVariations[key].copy);
         }
         renderBrandingUI();
       }
@@ -2172,22 +2272,12 @@
         document.getElementById('brand-c1-hex').textContent = preset.c1;
         document.getElementById('brand-c2').value = preset.c2;
         document.getElementById('brand-c2-hex').textContent = preset.c2;
-        if (!document.getElementById('brand-idea').value.trim()) {
-          document.getElementById('brand-idea').value = preset.idea;
-        }
+        document.getElementById('brand-idea').value = preset.idea;
         renderBrandingUI();
       }
 
-      brandIndSel.addEventListener('change', () => {
-        const preset = BRAND_INDUSTRIES[brandIndSel.value];
-        document.getElementById('brand-c1').value = preset.c1;
-        document.getElementById('brand-c1-hex').textContent = preset.c1;
-        document.getElementById('brand-c2').value = preset.c2;
-        document.getElementById('brand-c2-hex').textContent = preset.c2;
-        document.getElementById('brand-idea').value = preset.idea;
-        renderBrandingUI();
-      });
-
+      brandIndSel.addEventListener('change', loadBrandIndustryPreset);
+      document.getElementById('brand-idea').addEventListener('input', renderBrandingUI);
       document.getElementById('brand-c1').addEventListener('input', (e) => {
         document.getElementById('brand-c1-hex').textContent = e.target.value.toUpperCase();
         renderBrandingUI();
@@ -2204,6 +2294,7 @@
       document.getElementById('brand-run-btn').addEventListener('click', async () => {
         const draft = document.getElementById('brand-idea').value.trim();
         if (!draft) { showToast('Enter a brand idea or draft first.'); return; }
+        const wasAllMet = domainAllMet.branding;
         const harmonies = computeAllHarmonies();
         const res = await callWorker('branding', {
           industry: brandIndSel.value,
@@ -2216,17 +2307,18 @@
         }, document.getElementById('brand-run-btn'), 'brand-status-strip');
         if (!res) return;
 
+        setBoostBanner('brand-boost-box', wasAllMet || res.verdict === 'KEEP');
         if (res.variations && typeof res.variations === 'object') {
           aiBrandVariations = res.variations;
         }
         const chosenCopy = aiBrandVariations[activeHarmony]?.copy || res.copy || '';
-        if (chosenCopy) document.getElementById('brand-output').value = chosenCopy;
+        if (chosenCopy) setReadonlyBox('brand-output', chosenCopy);
         setVerdictBadge('brand-verdict-badge', res.verdict);
         renderBrandingUI();
       });
 
       // ============================================================
-      // BOOK A CALL MODAL (CALENDAR + EMAIL -> GOOGLE SHEETS)
+      // BOOK A CALL MODAL -> GOOGLE SHEETS
       // ============================================================
       let selectedDay = '';
       let selectedSlot = '3:00 PM';
@@ -2259,9 +2351,16 @@
         });
       }
 
-      function openBookModal(domain) {
+      function openBookModal(domain, limitNotice) {
         bookSourceDomain = domain || activeDomain;
         document.getElementById('book-feedback').textContent = '';
+        const noteEl = document.getElementById('book-limit-note');
+        if (limitNotice) {
+          noteEl.textContent = limitNotice;
+          noteEl.classList.remove('hidden');
+        } else {
+          noteEl.classList.add('hidden');
+        }
         document.getElementById('book-modal').classList.remove('hidden');
       }
 
@@ -2274,21 +2373,10 @@
           showToast('Please enter a valid email address.');
           return;
         }
-        const payload = {
-          timestamp: new Date().toISOString(),
-          email,
-          day: selectedDay,
-          slot: selectedSlot,
-          domain: bookSourceDomain
-        };
+        const payload = { timestamp: new Date().toISOString(), email, day: selectedDay, slot: selectedSlot, domain: bookSourceDomain };
         if (sheetUrl) {
           try {
-            await fetch(sheetUrl, {
-              method: 'POST',
-              mode: 'no-cors',
-              headers: { 'Content-Type': 'text/plain' },
-              body: JSON.stringify(payload)
-            });
+            await fetch(sheetUrl, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(payload) });
           } catch (_) {}
         }
         document.getElementById('book-feedback').textContent = `Confirmed for ${selectedDay} at ${selectedSlot} IST — we'll email ${email}.`;
@@ -2329,12 +2417,12 @@
       document.getElementById('reset-progress-btn').addEventListener('click', () => {
         state = freshState();
         applyTheme('default');
-        showToast('Local progress & 5/5 AI charges reset.');
+        showToast('Local progress & 20/20 AI charges reset.');
       });
 
       // Boot
       if (state.conversionMode && state.lift >= LIFT_TARGET) {
-        document.documentElement.setAttribute('data-theme', state.theme || 'neon');
+        document.documentElement.setAttribute('data-theme', state.theme === 'neon' ? 'slate-emerald' : (state.theme || 'slate-emerald'));
       }
       initCalendar();
       populateFashionBrands();
@@ -2342,6 +2430,8 @@
       renderPrint();
       loadBrandIndustryPreset();
       auditMedical();
+      auditFinance();
+      auditPerformance();
       updateHeaderUI();
     })();
   </script>
