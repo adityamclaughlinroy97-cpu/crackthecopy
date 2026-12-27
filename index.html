@@ -757,12 +757,129 @@
       padding: 0;
     }
     .link-btn:hover { color: var(--ink); }
+
+    /* Hovering AI Suggestions Box */
+    .ai-float-wrap {
+      position: fixed;
+      bottom: 1.25rem;
+      right: 1.25rem;
+      z-index: 55;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 0.5rem;
+      max-width: min(400px, calc(100vw - 2rem));
+    }
+    .ai-float-trigger {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      background: var(--ink);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 999px;
+      padding: 0.55rem 0.95rem;
+      font-size: 0.78rem;
+      font-weight: 600;
+      box-shadow: var(--shadow-lg);
+      cursor: pointer;
+    }
+    .ai-float-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--emerald);
+    }
+    .ai-float-panel {
+      display: none;
+      width: 100%;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius);
+      padding: 0.95rem 1.05rem;
+      box-shadow: var(--shadow-lg);
+      font-size: 0.8rem;
+      color: var(--ink);
+      max-height: 62vh;
+      overflow-y: auto;
+    }
+    .ai-float-wrap:hover .ai-float-panel,
+    .ai-float-wrap.pinned .ai-float-panel {
+      display: block;
+      animation: slideDown 0.18s ease-out;
+    }
+    .ai-float-panel ul {
+      margin: 0.4rem 0 0;
+      padding-left: 1.1rem;
+    }
+    .ai-float-panel li + li { margin-top: 0.32rem; }
+    .fash-swatch-edit {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.22rem 0.5rem;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: #fff;
+      font-size: 0.72rem;
+      font-weight: 600;
+    }
+    .fash-swatch-edit input[type="color"] {
+      width: 22px;
+      height: 22px;
+      padding: 0;
+      border: none;
+      background: transparent;
+      cursor: pointer;
+    }
+    .med-ba-box {
+      width: 100%;
+      margin-top: 0.7rem;
+      padding: 0.7rem 0.8rem;
+      border-radius: 10px;
+      background: var(--emerald-bg);
+      border: 1px solid var(--emerald-border);
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+      text-align: left;
+    }
+    .brand-approach-card {
+      background: var(--bg);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      padding: 0.8rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .brand-approach-card:hover {
+      border-color: var(--ink);
+      background: var(--surface);
+    }
+    .ux-wf-band-row {
+      display: grid;
+      grid-template-columns: 140px 1fr auto;
+      gap: 0.45rem;
+      align-items: center;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.45rem 0.6rem;
+    }
+    @media (max-width: 640px) {
+      .ux-wf-band-row { grid-template-columns: 1fr; }
+    }
+
   </style>
 </head>
 <body>
 
   <!-- Toast Stack (Green Level-Up Popups & Confirmations) -->
   <div id="toast-stack" class="toast-stack"></div>
+  <div id="ai-float-box" class="ai-float-wrap hidden"></div>
 
   <!-- Minimal Studio Header -->
   <header class="topbar">
@@ -947,13 +1064,22 @@
             </div>
           </div>
 
-          <div class="med-gauge">
-            <span class="fl">Complexity Score (0–10)</span>
-            <div id="med-score-num" class="med-score">0.0</div>
-            <div class="meter-track"><div id="med-meter" class="meter-fill"></div></div>
-            <span id="med-score-label" style="font-size:0.76rem;font-weight:600;color:var(--ink-muted);">Enter copy to calculate</span>
-
-            <div id="med-breakdown" style="width:100%;margin-top:0.65rem;text-align:left;display:flex;flex-direction:column;gap:0.35rem;"></div>
+          <div style="display:flex;flex-direction:column;gap:0.75rem;">
+            <div id="med-ai-wrap" class="subcard hidden" style="border-color:var(--emerald-border);background:var(--emerald-bg);display:flex;flex-direction:column;gap:0.45rem;">
+              <div class="field-row">
+                <label class="fl" for="med-ai-output" style="color:var(--emerald);">AI Refined Copy (Editable)</label>
+                <button id="med-apply-draft-btn" type="button" class="btn btn-outline btn-sm">Copy to Draft</button>
+              </div>
+              <textarea id="med-ai-output" class="editorial-box" rows="4" placeholder="AI refined copy will appear here..."></textarea>
+            </div>
+            <div class="med-gauge">
+              <span class="fl">Complexity Score (0–10)</span>
+              <div id="med-score-num" class="med-score">0.0</div>
+              <div class="meter-track"><div id="med-meter" class="meter-fill"></div></div>
+              <span id="med-score-label" style="font-size:0.76rem;font-weight:600;color:var(--ink-muted);">Enter copy to calculate</span>
+              <div id="med-before-after" class="med-ba-box hidden"></div>
+              <div id="med-breakdown" style="width:100%;margin-top:0.65rem;text-align:left;display:flex;flex-direction:column;gap:0.35rem;"></div>
+            </div>
           </div>
         </div>
       </div>
@@ -1209,6 +1335,7 @@
         <div id="ux-wf-preview" class="hidden" style="display:flex;flex-direction:column;gap:0.5rem;">
           <div class="wf-wrap"><canvas id="ux-wf-canvas"></canvas></div>
           <div id="ux-wf-chips" style="display:flex;flex-wrap:wrap;gap:0.4rem;"></div>
+          <div id="ux-wf-fields" style="display:flex;flex-direction:column;gap:0.45rem;margin-top:0.35rem;"></div>
         </div>
       </div>
 
@@ -1230,11 +1357,23 @@
             <div><button id="ux-run-btn" type="button" class="btn btn-primary">AI Generate Variant</button></div>
           </div>
 
-          <div class="subcard" style="display:flex;flex-direction:column;gap:0.35rem;justify-content:center;">
-            <div class="fl" style="color:var(--accent);">Landing-Page Inspiration Citation</div>
-            <div id="ux-cite-brand" style="font-weight:700;font-size:0.98rem;"></div>
-            <div id="ux-cite-budget" class="mono" style="font-size:0.72rem;color:var(--emerald);font-weight:600;"></div>
-            <p id="ux-cite-why" style="font-size:0.79rem;color:var(--ink-muted);margin:0;"></p>
+          <div style="display:flex;flex-direction:column;gap:0.75rem;">
+            <div id="ux-ai-wrap" class="subcard hidden" style="border-color:var(--emerald-border);background:var(--emerald-bg);display:flex;flex-direction:column;gap:0.45rem;">
+              <div class="field-row">
+                <label class="fl" for="ux-ai-output" style="color:var(--emerald);">AI Refined UX Variant</label>
+                <button id="ux-apply-draft-btn" type="button" class="btn btn-outline btn-sm">Use in Draft</button>
+              </div>
+              <textarea id="ux-ai-output" class="editorial-box" rows="3" placeholder="AI refined UI copy appears here..."></textarea>
+            </div>
+            <div class="subcard" style="display:flex;flex-direction:column;gap:0.35rem;justify-content:center;">
+              <div class="field-row">
+                <div class="fl" style="color:var(--accent);">AI Landing-Page Benchmark</div>
+                <a id="ux-cite-link" href="#" target="_blank" rel="noopener noreferrer" class="hidden" style="font-size:0.74rem;color:var(--accent);text-decoration:underline;">Visit ↗</a>
+              </div>
+              <div id="ux-cite-brand" style="font-weight:700;font-size:0.98rem;"></div>
+              <div id="ux-cite-budget" class="mono" style="font-size:0.72rem;color:var(--emerald);font-weight:600;"></div>
+              <p id="ux-cite-why" style="font-size:0.79rem;color:var(--ink-muted);margin:0;"></p>
+            </div>
           </div>
         </div>
       </div>
@@ -1372,6 +1511,10 @@
               <span id="brand-score-pill" class="badge badge-neutral">0% Passed</span>
             </div>
             <textarea id="brand-output" class="editorial-box" rows="4" placeholder="Edit or refine your brand voice here..."></textarea>
+          </div>
+          <div id="brand-approaches-wrap" class="hidden" style="display:flex;flex-direction:column;gap:0.5rem;">
+            <div class="fl" style="color:var(--accent);">AI Voice Approaches &amp; Brand Palettes (Click any card to apply)</div>
+            <div id="brand-approaches-grid" style="display:flex;flex-direction:column;gap:0.55rem;"></div>
           </div>
         </div>
       </div>
@@ -1745,9 +1888,47 @@
       }
 
       // ============================================================
-      // WORKER API CLIENT (Zero-Hallucination Fallback)
+      // WORKER API CLIENT (Zero-Hallucination Fallback + Hovering Float)
       // ============================================================
-            async function callWorker(domain, payload, btnEl, stripId) {
+      function showAISuggestionsFloat(domain, verdict, suggestions, statWarning, extraTitle, extraItems) {
+        const box = document.getElementById('ai-float-box');
+        if (!box) return;
+        const items = Array.isArray(suggestions) ? suggestions.filter(Boolean) : [];
+        const extras = Array.isArray(extraItems) ? extraItems.filter(Boolean) : [];
+        if (!items.length && !extras.length && !statWarning) {
+          box.classList.add('hidden');
+          return;
+        }
+        const v = (verdict || 'AI').toUpperCase();
+        const badgeCls = v === 'KEEP' ? 'badge-keep' : v === 'REWRITE' ? 'badge-rewrite' : 'badge-polish';
+        const totalCount = items.length + extras.length;
+        box.innerHTML = `
+          <div class="ai-float-panel">
+            <div class="field-row" style="margin-bottom:0.45rem;">
+              <span class="badge ${badgeCls}">${esc(v)} · ${esc(domain)}</span>
+              <button type="button" class="link-btn ai-float-close" style="text-decoration:none;font-weight:700;font-size:1rem;">&times;</button>
+            </div>
+            ${statWarning ? `<div style="background:var(--amber-bg);border:1px solid var(--amber-border);color:#78350f;border-radius:8px;padding:0.45rem 0.6rem;margin-bottom:0.5rem;font-size:0.74rem;"><strong>Stat Note:</strong> ${esc(statWarning)}</div>` : ''}
+            ${items.length ? `<div class="fl" style="color:var(--emerald);">AI Editorial Suggestions</div><ul>${items.map(s => `<li>${esc(s)}</li>`).join('')}</ul>` : ''}
+            ${extras.length ? `<div class="fl" style="color:var(--accent);margin-top:0.65rem;">${esc(extraTitle \vert{}\vert{} 'Design Suggestions')}</div><ul>${extras.map(s => `<li>${esc(s)}</li>`).join('')}</ul>` : ''}
+            <div style="margin-top:0.55rem;font-size:0.68rem;color:var(--ink-faint);">Hover to read · Click pill to pin/unpin</div>
+          </div>
+          <button type="button" class="ai-float-trigger">
+            <span class="ai-float-dot"></span>
+            <span>AI Suggestions (${totalCount})</span>
+          </button>
+        `;
+        box.classList.remove('hidden');
+        box.classList.add('pinned');
+        box.querySelector('.ai-float-trigger').addEventListener('click', () => box.classList.toggle('pinned'));
+        box.querySelector('.ai-float-close').addEventListener('click', (e) => {
+          e.stopPropagation();
+          box.classList.remove('pinned');
+          box.classList.add('hidden');
+        });
+      }
+
+      async function callWorker(domain, payload, btnEl, stripId) {
         if (!workerUrl) {
           setStatusStrip(stripId, `<strong>Diagnostic Mode:</strong> No Cloudflare Worker URL saved. Connect one in Settings (⚙) for live AI rewrites—no canned copy was inserted.`, '');
           return null;
@@ -1780,33 +1961,33 @@
           }
 
           let normalized = data;
-          if (data && typeof data.text === 'string') {
-            const cleaned = data.text.replace(/^```(?:json)?\s*|\s*```$/gim, '').trim();
+          if (data && typeof data.text === 'string' && !data.copy && !data.rungs && !data.hooks && !data.headline && !data.approaches) {
+            const stripped = data.text.replace(/```(?:json)?/gi, '').trim();
             let parsed = null;
-            try { parsed = JSON.parse(cleaned); } catch (_) { parsed = null; }
-
-            if (parsed && typeof parsed === 'object') {
-              const firstIter = Array.isArray(parsed.improvedIterations) ? parsed.improvedIterations[0] : null;
-              const diagStatus = parsed.diagnosis && parsed.diagnosis.status;
-              normalized = {
-                ...data,
-                ...parsed,
-                copy: parsed.copy || (firstIter && firstIter.copy) || cleaned,
-                verdict: parsed.verdict || (diagStatus === 'FAIL' ? 'REWRITE' : diagStatus || 'POLISH'),
-                statWarning: parsed.statWarning || (parsed.statAnalysis && parsed.statAnalysis.statWarning) || '',
-                suggestions: parsed.suggestions || [
-                  parsed.diagnosis && parsed.diagnosis.critique,
-                  parsed.copywritingStrategy && parsed.copywritingStrategy.recommendedPivot
-                ].filter(Boolean)
-              };
-            } else {
-              normalized = { ...data, copy: cleaned };
+            try { parsed = JSON.parse(stripped); } catch (_) {
+              const s = stripped.indexOf('{'), e = stripped.lastIndexOf('}');
+              if (s !== -1 && e > s) { try { parsed = JSON.parse(stripped.slice(s, e + 1)); } catch (__) {} }
             }
+            if (parsed && typeof parsed === 'object') {
+              normalized = { ...data, ...parsed };
+            }
+          }
+
+          if (typeof normalized.copy === 'string' && /^\s*\{[\s\S]*\}\s*$/.test(normalized.copy)) {
+            normalized.copy = '';
           }
 
           state.charges = Math.max(0, state.charges - 1);
           saveState();
-          setStatusStrip(stripId, `<strong>AI Refinements applied.</strong> Edit directly below to keep sharpening.`, 'live');
+          setStatusStrip(stripId, `<strong>AI Refinements applied.</strong> Hover the bottom-right pill for editorial &amp; design notes.`, 'live');
+          showAISuggestionsFloat(
+            domain,
+            normalized.verdict,
+            normalized.suggestions,
+            normalized.statWarning,
+            domain === 'print' ? 'Print Design Suggestions' : '',
+            normalized.designSuggestions
+          );
           return normalized;
         } catch (err) {
           setStatusStrip(stripId, `<strong>Network error reaching Worker:</strong> Check URL/CORS in Settings (⚙). Running honest Diagnostic Mode.`, 'error');
@@ -1985,17 +2166,26 @@
         const statInput = document.getElementById('fin-stat-input').value.trim();
         const payload = {
           region, mode: region === 'Generic' ? 'generic' : finMode, idea, statInput,
-          candidateStats: region === 'Generic' ? [] : finStatPool,
-          instruction: 'If no stat genuinely supports the topic, return statUsed: null and statWarning instead of forcing an unrelated stat.'
+          candidateStats: region === 'Generic' ? [] : finStatPool
         };
         const res = await callWorker('finance', payload, document.getElementById('fin-run-btn'), 'fin-status-strip');
-        if (res && res.copy) {
-          document.getElementById('fin-output').value = res.copy;
+        if (res) {
+          if (res.copy) document.getElementById('fin-output').value = res.copy;
+          if (res.suggestedStat && res.suggestedStat.stat) {
+            updateFinanceStatCard({
+              region: res.suggestedStat.region || region,
+              as_of: res.suggestedStat.as_of || 'Live News',
+              stat: res.suggestedStat.stat,
+              source: res.suggestedStat.source || 'Live Financial News',
+              url: res.suggestedStat.url || ''
+            });
+            document.getElementById('fin-evidence-card').classList.remove('hidden');
+          }
           setVerdictBadge('fin-verdict-badge', res.verdict);
           if (res.statWarning) {
             document.getElementById('fin-mismatch-banner').classList.remove('hidden');
           }
-          auditFinance(res.suggestions);
+          auditFinance();
         } else {
           auditFinance();
         }
@@ -2004,24 +2194,9 @@
       // ============================================================
       // 02. MEDICAL
       // ============================================================
-      function auditMedical(aiSug) {
-        const type = document.getElementById('med-type').value;
-        const isOther = type === 'other';
-        const text = document.getElementById('med-output').value.trim();
-        document.getElementById('med-rubric-note').textContent = isOther
-          ? 'Short-copy / CTA rubric: evaluates Action Verb Clarity, Brevity (≤ 22 words), Plain Terms, Clear Next Step, and Low Friction.'
-          : 'Standard rubric: weighted mix of Medical Affix/Jargon Density, Avg Sentence Length (≤ 16 words), Clause Complexity, Passive Voice Ratio, and Flesch-Kincaid Grade. Score > 7.0 opens the consultation gate.';
+      let medBeforeScore = null;
 
-        if (!text) {
-          document.getElementById('med-score-num').textContent = '0.0';
-          document.getElementById('med-meter').style.width = '0%';
-          document.getElementById('med-score-label').textContent = 'Enter copy to calculate';
-          document.getElementById('med-breakdown').innerHTML = '';
-          document.getElementById('med-flags-card').classList.add('hidden');
-          document.getElementById('med-consult-gate').classList.add('hidden');
-          return;
-        }
-
+      function calcMedicalMetrics(text, isOther) {
         const words = text.match(/\b[a-zA-Z]+\b/g) || [];
         const wc = Math.max(1, words.length);
         const sents = text.split(/(?<=[.!?])\s+/).filter(Boolean);
@@ -2041,18 +2216,9 @@
             { id: 'fric', name: 'Low Friction', val: 60, pass: lowFriction, detail: lowFriction ? 'Inviting & light' : 'Heavy phrasing', hint: 'Drop stiff phrasing like "in order to" or "mandatory".' }
           ];
           const score = Math.max(1, Number((10 - (factors.filter(f => f.pass).length * 1.6)).toFixed(1)));
-          document.getElementById('med-score-num').textContent = score.toFixed(1);
-          document.getElementById('med-meter').style.width = `${score * 10}%`;
-          document.getElementById('med-meter').style.background = score <= 4.5 ? 'var(--emerald)' : 'var(--amber)';
-          document.getElementById('med-score-label').textContent = 'Short-Copy / CTA Friction Score';
-          document.getElementById('med-breakdown').innerHTML = '';
-          document.getElementById('med-consult-gate').classList.add('hidden');
-          document.getElementById('med-flags-card').classList.add('hidden');
-          renderAudit('audit-medical', 'med-score-pill', 'medical', 'Medical CTA Audit (5 Factors)', factors, text, aiSug);
-          return;
+          return { score, factors, isOther: true };
         }
 
-        // Standard 5-metric weighted medical complexity score
         const affixRe = /(itis|ectomy|pathy|osis|emia|plasty|scopy|^hyper|^hypo|^brady|^tachy)/i;
         const foundJargon = new Set();
         let jHits = 0;
@@ -2075,40 +2241,6 @@
         const sFK = Math.min(10, (fk / 12) * 8.5);
         const finalScore = Math.min(10, Math.max(0.5, Number((sJargon * 0.32 + sLen * 0.22 + sClause * 0.14 + sPass * 0.12 + sFK * 0.20).toFixed(1))));
 
-        document.getElementById('med-score-num').textContent = finalScore.toFixed(1);
-        const meter = document.getElementById('med-meter');
-        meter.style.width = `${finalScore * 10}%`;
-        meter.style.background = finalScore > 7 ? 'var(--crimson)' : finalScore >= 4.5 ? 'var(--amber)' : 'var(--emerald)';
-        document.getElementById('med-score-label').textContent = finalScore > 7 ? 'Score > 7.0 — Consultation Gate Triggered' : finalScore >= 4.5 ? 'Moderate Complexity' : 'Clear & Patient-Ready';
-
-        document.getElementById('med-breakdown').innerHTML = [
-          ['Jargon Density', `${Math.round(jargonRatio * 100)}%`],
-          ['Avg Sentence Length', `${avgSL.toFixed(1)} w`],
-          ['Clause Complexity', `${clauses.toFixed(1)}/sent`],
-          ['Passive Voice', `${passiveHits} hit(s)`],
-          ['FK Grade Level', `Gr. ${fk.toFixed(1)}`]
-        ].map(([k, v]) => `<div class="metric-row"><span style="color:var(--ink-muted);">${k}</span><span class="mono" style="font-weight:600;">${v}</span></div>`).join('');
-
-        // Highlighted terms
-        let hl = esc(text);
-        foundJargon.forEach(t => {
-          hl = hl.replace(new RegExp(`\\b(${t})\\b`, 'gi'), '<span class="hl-jargon">$1</span>');
-        });
-        document.getElementById('med-highlighted').innerHTML = hl;
-        document.getElementById('med-swaps').innerHTML = foundJargon.size
-          ? Array.from(foundJargon).map(t => `<li><strong>${esc(t)}</strong> → ${esc(MEDICAL_SWAPS[t] || 'Use plain everyday wording')}</li>`).join('')
-          : '<li style="color:var(--emerald);">No dense clinical terms detected.</li>';
-        document.getElementById('med-flags-card').classList.remove('hidden');
-
-        // Inline consult gate if > 7
-        const gate = document.getElementById('med-consult-gate');
-        if (finalScore > 7) {
-          gate.classList.remove('hidden');
-          renderConsultUI(gate, 'medical', `Medical Complexity Score ${finalScore.toFixed(1)} / 10 (> 7.0)`, false);
-        } else {
-          gate.classList.add('hidden');
-        }
-
         const factors = [
           { id: 'plain', name: 'Plain-Language Accessibility', val: 90, pass: jargonRatio <= 0.06, detail: `${foundJargon.size} dense term(s)`, hint: 'Replace highlighted clinical terms with plain equivalents.' },
           { id: 'len', name: 'Sentence Brevity', val: 60, pass: avgSL <= 16, detail: `${avgSL.toFixed(1)} avg words (≤ 16)`, hint: 'Split long sentences into shorter patient-friendly lines.' },
@@ -2116,19 +2248,129 @@
           { id: 'clause', name: 'Clause Simplicity', val: 60, pass: clauses <= 1.8, detail: `${clauses.toFixed(1)} pauses/sentence`, hint: 'Trim nested commas and semicolons.' },
           { id: 'act', name: 'Patient Actionability', val: 60, pass: /\b(you|your|ask|talk|check|call|book|help|notice)\b/i.test(text), detail: 'Direct reader cue', hint: 'Address the reader directly with "you/your" and a clear next step.' }
         ];
-        renderAudit('audit-medical', 'med-score-pill', 'medical', 'Medical Copy Audit (5 Factors)', factors, text, aiSug);
+        return { score: finalScore, factors, isOther: false, jargonRatio, avgSL, clauses, passiveHits, fk, foundJargon };
+      }
+
+      function renderMedBeforeAfter(beforeVal, afterVal) {
+        const box = document.getElementById('med-before-after');
+        if (!box) return;
+        if (beforeVal == null || afterVal == null) {
+          box.classList.add('hidden');
+          return;
+        }
+        const delta = Number((beforeVal - afterVal).toFixed(1));
+        const deltaText = delta > 0 ? `↓ ${delta.toFixed(1)} pts simpler` : delta < 0 ? `↑ ${Math.abs(delta).toFixed(1)} pts` : 'Unchanged';
+        box.innerHTML = `
+          <div class="field-row">
+            <span class="mono" style="font-size:0.78rem;font-weight:700;color:#065f46;">Before: ${beforeVal.toFixed(1)} → After: ${afterVal.toFixed(1)}</span>
+            <span class="badge badge-keep">${esc(deltaText)}</span>
+          </div>
+          <button type="button" id="med-lower-cta-btn" class="btn btn-ink btn-sm" style="width:100%;">Want to book a call to push it even lower?</button>
+        `;
+        box.classList.remove('hidden');
+        document.getElementById('med-lower-cta-btn').addEventListener('click', () => {
+          openConsultModal('medical', `Medical Complexity: Before ${beforeVal.toFixed(1)} → After ${afterVal.toFixed(1)}`);
+        });
+      }
+
+      function auditMedical() {
+        const type = document.getElementById('med-type').value;
+        const isOther = type === 'other';
+        const aiEl = document.getElementById('med-ai-output');
+        const aiText = aiEl && !document.getElementById('med-ai-wrap').classList.contains('hidden') ? aiEl.value.trim() : '';
+        const draftText = document.getElementById('med-output').value.trim();
+        const text = aiText || draftText;
+
+        document.getElementById('med-rubric-note').textContent = isOther
+          ? 'Short-copy / CTA rubric: evaluates Action Verb Clarity, Brevity (≤ 22 words), Plain Terms, Clear Next Step, and Low Friction.'
+          : 'Standard rubric: weighted mix of Medical Affix/Jargon Density, Avg Sentence Length (≤ 16 words), Clause Complexity, Passive Voice Ratio, and Flesch-Kincaid Grade. Score > 7.0 opens the consultation gate.';
+
+        if (!text) {
+          document.getElementById('med-score-num').textContent = '0.0';
+          document.getElementById('med-meter').style.width = '0%';
+          document.getElementById('med-score-label').textContent = 'Enter copy to calculate';
+          document.getElementById('med-breakdown').innerHTML = '';
+          document.getElementById('med-flags-card').classList.add('hidden');
+          document.getElementById('med-consult-gate').classList.add('hidden');
+          renderMedBeforeAfter(null, null);
+          return;
+        }
+
+        const m = calcMedicalMetrics(text, isOther);
+        if (aiText && draftText) {
+          const bMetrics = calcMedicalMetrics(draftText, isOther);
+          medBeforeScore = bMetrics.score;
+          renderMedBeforeAfter(medBeforeScore, m.score);
+        } else {
+          renderMedBeforeAfter(null, null);
+        }
+
+        if (m.isOther) {
+          document.getElementById('med-score-num').textContent = m.score.toFixed(1);
+          document.getElementById('med-meter').style.width = `${m.score * 10}%`;
+          document.getElementById('med-meter').style.background = m.score <= 4.5 ? 'var(--emerald)' : 'var(--amber)';
+          document.getElementById('med-score-label').textContent = 'Short-Copy / CTA Friction Score';
+          document.getElementById('med-breakdown').innerHTML = '';
+          document.getElementById('med-consult-gate').classList.add('hidden');
+          document.getElementById('med-flags-card').classList.add('hidden');
+          renderAudit('audit-medical', 'med-score-pill', 'medical', 'Medical CTA Audit (5 Factors)', m.factors, text);
+          return;
+        }
+
+        document.getElementById('med-score-num').textContent = m.score.toFixed(1);
+        const meter = document.getElementById('med-meter');
+        meter.style.width = `${m.score * 10}%`;
+        meter.style.background = m.score > 7 ? 'var(--crimson)' : m.score >= 4.5 ? 'var(--amber)' : 'var(--emerald)';
+        document.getElementById('med-score-label').textContent = m.score > 7 ? 'Score > 7.0 — Consultation Gate Triggered' : m.score >= 4.5 ? 'Moderate Complexity' : 'Clear & Patient-Ready';
+
+        document.getElementById('med-breakdown').innerHTML = [
+          ['Jargon Density', `${Math.round(m.jargonRatio * 100)}%`],
+          ['Avg Sentence Length', `${m.avgSL.toFixed(1)} w`],
+          ['Clause Complexity', `${m.clauses.toFixed(1)}/sent`],
+          ['Passive Voice', `${m.passiveHits} hit(s)`],
+          ['FK Grade Level', `Gr. ${m.fk.toFixed(1)}`]
+        ].map(([k, v]) => `<div class="metric-row"><span style="color:var(--ink-muted);">${k}</span><span class="mono" style="font-weight:600;">${v}</span></div>`).join('');
+
+        let hl = esc(text);
+        m.foundJargon.forEach(t => {
+          hl = hl.replace(new RegExp(`\\b(${t})\\b`, 'gi'), '<span class="hl-jargon">$1</span>');
+        });
+        document.getElementById('med-highlighted').innerHTML = hl;
+        document.getElementById('med-swaps').innerHTML = m.foundJargon.size
+          ? Array.from(m.foundJargon).map(t => `<li><strong>${esc(t)}</strong> → ${esc(MEDICAL_SWAPS[t] || 'Use plain everyday wording')}</li>`).join('')
+          : '<li style="color:var(--emerald);">No dense clinical terms detected.</li>';
+        document.getElementById('med-flags-card').classList.remove('hidden');
+
+        const gate = document.getElementById('med-consult-gate');
+        if (m.score > 7) {
+          gate.classList.remove('hidden');
+          renderConsultUI(gate, 'medical', `Medical Complexity Score ${m.score.toFixed(1)} / 10 (> 7.0)`, false);
+        } else {
+          gate.classList.add('hidden');
+        }
+        renderAudit('audit-medical', 'med-score-pill', 'medical', 'Medical Copy Audit (5 Factors)', m.factors, text);
       }
 
       document.getElementById('med-type').addEventListener('change', () => auditMedical());
       document.getElementById('med-output').addEventListener('input', () => auditMedical());
+      const medAiInp = document.getElementById('med-ai-output');
+      if (medAiInp) medAiInp.addEventListener('input', () => auditMedical());
+      const medApplyBtn = document.getElementById('med-apply-draft-btn');
+      if (medApplyBtn) medApplyBtn.addEventListener('click', () => {
+        document.getElementById('med-output').value = document.getElementById('med-ai-output').value;
+        auditMedical();
+        showToast('AI copy moved to draft.');
+      });
+
       document.getElementById('med-run-btn').addEventListener('click', async () => {
         const draft = document.getElementById('med-output').value.trim();
         const contentType = document.getElementById('med-type').value;
         const res = await callWorker('medical', { draft, contentType }, document.getElementById('med-run-btn'), 'med-status-strip');
         if (res && res.copy) {
-          document.getElementById('med-output').value = res.copy;
+          document.getElementById('med-ai-output').value = res.copy;
+          document.getElementById('med-ai-wrap').classList.remove('hidden');
           setVerdictBadge('med-verdict-badge', res.verdict);
-          auditMedical(res.suggestions);
+          auditMedical();
         } else {
           auditMedical();
         }
@@ -2144,29 +2386,40 @@
         fashBrandSel.appendChild(o);
       });
 
+      let fashCustomPalette = [...(FASHION_BRANDS[fashBrandSel.value] || ['#18181b', '#eae4d3', '#9e1b32'])];
+
       function getFashColors() {
-        if (fashBrandSel.value === 'Other (Custom Brand)') {
-          return [document.getElementById('fash-hex1').value, document.getElementById('fash-hex2').value, document.getElementById('fash-hex3').value];
-        }
-        return FASHION_BRANDS[fashBrandSel.value] || ['#18181b', '#eae4d3', '#9e1b32'];
+        return fashCustomPalette;
       }
 
       function renderFashSwatches() {
         const isOther = fashBrandSel.value === 'Other (Custom Brand)';
         document.getElementById('fash-custom-brand').classList.toggle('hidden', !isOther);
-        const cols = getFashColors();
-        document.getElementById('fash-swatches').innerHTML = cols.map(h =>
-          `<span class="pal-chip"><span class="swatch-dot" style="background:${esc(h)};"></span><span class="mono">${esc(h.toUpperCase())}</span></span>`
-        ).join('');
+        const container = document.getElementById('fash-swatches');
+        container.innerHTML = fashCustomPalette.map((h, i) => `
+          <label class="fash-swatch-edit" title="Click to customize brand color ${i + 1}">
+            <input type="color" data-fash-ci="${i}" value="${esc(h)}" />
+            <span class="mono" data-fash-cl="${i}">${esc(h.toUpperCase())}</span>
+          </label>
+        `).join('');
+        container.querySelectorAll('input[data-fash-ci]').forEach(inp => {
+          inp.addEventListener('input', () => {
+            const idx = Number(inp.dataset.fashCi);
+            fashCustomPalette[idx] = inp.value.toUpperCase();
+            const lbl = container.querySelector(`[data-fash-cl="${idx}"]`);
+            if (lbl) lbl.textContent = fashCustomPalette[idx];
+            auditFashion();
+          });
+        });
       }
 
       function updateFashRungGuide() {
-        const r = document.getElementById('fash-slider').value;
-        const titles = { 1: '1 · Boring', 2: '2 · Understated', 3: '3 · Balanced', 4: '4 · Flamboyant', 5: '5 · Fabulous' };
+        const r = String(document.getElementById('fash-slider').value);
+        const titles = { '1': '1 · Boring', '2': '2 · Understated', '3': '3 · Balanced', '4': '4 · Flamboyant', '5': '5 · Fabulous' };
         document.getElementById('fash-rung-title').textContent = titles[r];
         document.getElementById('fash-rung-guide').textContent = RUNG_GUIDES[r];
-        if (fashRungs && fashRungs[r]) {
-          document.getElementById('fash-output').value = fashRungs[r];
+        if (fashRungs && (fashRungs[r] || fashRungs[Number(r)])) {
+          document.getElementById('fash-output').value = fashRungs[r] || fashRungs[Number(r)];
         }
         auditFashion();
       }
@@ -2190,8 +2443,17 @@
         renderAudit('audit-fashion', 'fash-score-pill', 'fashion', 'Fashion Audit (5 Factors)', factors, text, aiSug);
       }
 
-      fashBrandSel.addEventListener('change', () => { renderFashSwatches(); auditFashion(); });
-      ['fash-hex1', 'fash-hex2', 'fash-hex3'].forEach(id => document.getElementById(id).addEventListener('input', renderFashSwatches));
+      fashBrandSel.addEventListener('change', () => {
+        fashCustomPalette = [...(FASHION_BRANDS[fashBrandSel.value] || ['#18181b', '#eae4d3', '#9e1b32'])];
+        renderFashSwatches();
+        auditFashion();
+      });
+      ['fash-hex1', 'fash-hex2', 'fash-hex3'].forEach((id, idx) => {
+        document.getElementById(id).addEventListener('input', (e) => {
+          fashCustomPalette[idx] = e.target.value.toUpperCase();
+          renderFashSwatches();
+        });
+      });
       document.getElementById('fash-product').addEventListener('change', (e) => {
         document.getElementById('fash-custom-prod-wrap').classList.toggle('hidden', e.target.value !== 'Other');
       });
@@ -2211,9 +2473,8 @@
           fashRungs = res.rungs;
           setVerdictBadge('fash-verdict-badge', res.verdict);
           updateFashRungGuide();
-          auditFashion(res.suggestions);
+          showToast('5 fashion rungs generated — drag the slider to compare.');
         } else {
-          // Never insert hardcoded text — keep user's draft intact
           if (!document.getElementById('fash-output').value.trim() && draft) {
             document.getElementById('fash-output').value = draft;
           }
@@ -2284,31 +2545,41 @@
         const product = perfProdSel.value.startsWith('Other') ? document.getElementById('perf-other-input').value.trim() : perfProdSel.value;
 
         const res = await callWorker('performance', { draft, idea, platform, charLimit, product }, document.getElementById('perf-run-btn'), 'perf-status-strip');
-        if (res && res.hooks && res.hooks.length) {
-          setVerdictBadge('perf-verdict-badge', res.verdict);
-          const grid = document.getElementById('perf-hooks-grid');
-          grid.innerHTML = res.hooks.map((h, i) => `
-            <div class="subcard" style="display:flex;flex-direction:column;justify-content:space-between;gap:0.6rem;">
-              <div>
-                <span class="badge badge-neutral">${esc(h.angle || 'Angle ' + (i+1))}</span>
-                <p class="serif" style="font-size:1.18rem;margin:0.45rem 0 0;line-height:1.35;">${esc(h.text)}</p>
+        if (res) {
+          if (res.detectedProduct) {
+            document.getElementById('perf-detect-badge').textContent = `AI Detected: ${res.detectedProduct}`;
+          }
+          if (Array.isArray(res.hooks) && res.hooks.length) {
+            setVerdictBadge('perf-verdict-badge', res.verdict);
+            const grid = document.getElementById('perf-hooks-grid');
+            grid.innerHTML = res.hooks.map((h, i) => `
+              <div class="subcard" style="display:flex;flex-direction:column;justify-content:space-between;gap:0.6rem;">
+                <div>
+                  <span class="badge badge-neutral">${esc(h.angle || 'Angle ' + (i+1))}</span>
+                  <p class="serif" style="font-size:1.18rem;margin:0.45rem 0 0;line-height:1.35;">${esc(h.text)}</p>
+                </div>
+                <div class="field-row">
+                  <span class="mono" style="font-size:0.7rem;color:${h.text.length <= charLimit ? 'var(--emerald)' : 'var(--crimson)'};">${h.text.length}/${charLimit}</span>
+                  <button type="button" data-hi="${i}" class="btn btn-ink btn-sm perf-pick-btn">Use Hook</button>
+                </div>
               </div>
-              <div class="field-row">
-                <span class="mono" style="font-size:0.7rem;color:var(--ink-faint);">${h.text.length}/${charLimit}</span>
-                <button type="button" data-hi="${i}" class="btn btn-ink btn-sm perf-pick-btn">Use Hook</button>
-              </div>
-            </div>
-          `).join('');
-          grid.querySelectorAll('.perf-pick-btn').forEach(b => b.addEventListener('click', () => {
-            const chosen = res.hooks[Number(b.dataset.hi)];
-            document.getElementById('perf-output').value = chosen.text;
-            auditPerformance(res.suggestions, true);
-            const inline = document.getElementById('perf-consult-inline');
-            inline.classList.remove('hidden');
-            renderConsultUI(inline, 'performance', `Selected Hook: ${chosen.angle || 'Enhanced'}`, false);
-          }));
-          document.getElementById('perf-hooks-wrap').classList.remove('hidden');
-          auditPerformance(res.suggestions, true);
+            `).join('');
+            grid.querySelectorAll('.perf-pick-btn').forEach(b => b.addEventListener('click', () => {
+              const chosen = res.hooks[Number(b.dataset.hi)];
+              document.getElementById('perf-output').value = chosen.text;
+              auditPerformance(null, true);
+              const inline = document.getElementById('perf-consult-inline');
+              inline.classList.remove('hidden');
+              renderConsultUI(inline, 'performance', `Selected Hook: ${chosen.angle || 'Enhanced'}`, false);
+            }));
+            document.getElementById('perf-hooks-wrap').classList.remove('hidden');
+            auditPerformance(null, true);
+            if (res.detectedProduct) {
+              document.getElementById('perf-detect-badge').textContent = `AI Detected: ${res.detectedProduct}`;
+            }
+          } else {
+            auditPerformance();
+          }
         } else {
           auditPerformance();
         }
@@ -2317,16 +2588,28 @@
       // ============================================================
       // 05. UX COPY + WIREFRAME SCANNER
       // ============================================================
-      function updateUXCite() {
+      function updateUXCite(aiBench) {
+        const link = document.getElementById('ux-cite-link');
+        if (aiBench && aiBench.brand) {
+          document.getElementById('ux-cite-brand').textContent = `AI Benchmark: ${aiBench.brand}`;
+          document.getElementById('ux-cite-budget').textContent = `Budget: ${aiBench.budget || 'Concise UI fit'}`;
+          document.getElementById('ux-cite-why').textContent = aiBench.why || '';
+          if (link && aiBench.url) { link.href = aiBench.url; link.classList.remove('hidden'); }
+          else if (link) link.classList.add('hidden');
+          return;
+        }
         const c = UX_CITATIONS[document.getElementById('ux-surface').value];
-        document.getElementById('ux-cite-brand').textContent = `Pattern: ${c.brand}`;
+        document.getElementById('ux-cite-brand').textContent = `Baseline Pattern: ${c.brand} (Run AI for niche-matched LP)`;
         document.getElementById('ux-cite-budget').textContent = `Budget: ${c.budget}`;
         document.getElementById('ux-cite-why').textContent = c.why;
+        if (link) link.classList.add('hidden');
       }
 
-      function auditUX(aiSug) {
+      function auditUX() {
         const surface = document.getElementById('ux-surface').value;
-        const text = document.getElementById('ux-output').value.trim();
+        const aiEl = document.getElementById('ux-ai-output');
+        const aiText = aiEl && !document.getElementById('ux-ai-wrap').classList.contains('hidden') ? aiEl.value.trim() : '';
+        const text = aiText || document.getElementById('ux-output').value.trim();
         const words = text.split(/\s+/).filter(Boolean);
         const maxW = surface === 'cta' ? 6 : surface === 'helper' ? 14 : 24;
         const bur = /\b(utilize|leverage|facilitate|in order to|maximum attempts|please be advised)\b/i.test(text);
@@ -2340,12 +2623,20 @@
           { id: 'rev', name: 'Reversibility / Clarity', val: 60, pass: rev, detail: rev ? 'Safety cue present' : 'Add reassurance cue', hint: 'Consider a brief safety cue ("cancel anytime", "no card").' },
           { id: 'flav', name: 'Flavour Alignment', val: 50, pass: text.length >= 6, detail: document.getElementById('ux-flavour').value, hint: 'Match the selected voice flavour.' }
         ];
-        renderAudit('audit-ux', 'ux-score-pill', 'ux', 'UX Copy Audit (5 Factors)', factors, text, aiSug);
+        renderAudit('audit-ux', 'ux-score-pill', 'ux', 'UX Copy Audit (5 Factors)', factors, text);
       }
 
       document.getElementById('ux-surface').addEventListener('change', () => { updateUXCite(); auditUX(); });
       document.getElementById('ux-flavour').addEventListener('change', () => auditUX());
       document.getElementById('ux-output').addEventListener('input', () => auditUX());
+      const uxAiInp = document.getElementById('ux-ai-output');
+      if (uxAiInp) uxAiInp.addEventListener('input', () => auditUX());
+      const uxApplyBtn = document.getElementById('ux-apply-draft-btn');
+      if (uxApplyBtn) uxApplyBtn.addEventListener('click', () => {
+        document.getElementById('ux-output').value = document.getElementById('ux-ai-output').value;
+        auditUX();
+        showToast('AI variant moved to draft.');
+      });
 
       document.getElementById('ux-run-btn').addEventListener('click', async () => {
         const res = await callWorker('ux', {
@@ -2355,16 +2646,19 @@
           flavor: document.getElementById('ux-flavour').value,
           detectedBands: wfBoxes.map(b => b.label)
         }, document.getElementById('ux-run-btn'), 'ux-status-strip');
-        if (res && res.copy) {
-          document.getElementById('ux-output').value = res.copy;
+        if (res) {
+          if (res.copy) {
+            document.getElementById('ux-ai-output').value = res.copy;
+            document.getElementById('ux-ai-wrap').classList.remove('hidden');
+          }
+          if (res.benchmark) updateUXCite(res.benchmark);
           setVerdictBadge('ux-verdict-badge', res.verdict);
-          auditUX(res.suggestions);
+          auditUX();
         } else {
           auditUX();
         }
       });
 
-      // Local Wireframe Horizontal Edge/Luminance Scanner
       document.getElementById('ux-wf-input').addEventListener('change', (e) => {
         const file = e.target.files[0];
         if (!file) return;
@@ -2379,9 +2673,9 @@
           ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
 
           const h = canvas.height, w = canvas.width;
-          // Sample horizontal edge density to snap bands cleanly
           const data = ctx.getImageData(0, 0, w, h).data;
           const rowDensity = new Float32Array(h);
+          let sum = 0;
           for (let y = 0; y < h; y++) {
             let diff = 0;
             for (let x = 1; x < w; x++) {
@@ -2390,15 +2684,58 @@
               diff += Math.abs(data[i] - data[p]) + Math.abs(data[i+1] - data[p+1]) + Math.abs(data[i+2] - data[p+2]);
             }
             rowDensity[y] = diff / w;
+            sum += rowDensity[y];
           }
-          // Partition into 5 UI bands weighted around detected layout structure
-          wfBoxes = [
-            { label: 'Top Header / Nav', surface: 'cta', y: 4, h: Math.round(h * 0.11), color: '#64748b' },
-            { label: 'Hero Area', surface: 'hero', y: Math.round(h * 0.13), h: Math.round(h * 0.23), color: '#1e293b' },
-            { label: 'Module / Feature Row', surface: 'module', y: Math.round(h * 0.39), h: Math.round(h * 0.27), color: '#059669' },
-            { label: 'CTA / Form Bar', surface: 'helper', y: Math.round(h * 0.69), h: Math.round(h * 0.16), color: '#d97706' },
-            { label: 'Footer', surface: 'empty', y: Math.round(h * 0.87), h: Math.round(h * 0.11), color: '#71717a' }
+          const avg = sum / Math.max(1, h);
+          const threshold = Math.max(2.5, avg * 0.45);
+
+          const rawBands = [];
+          let inBand = false, startY = 0;
+          for (let y = 0; y < h; y++) {
+            const active = rowDensity[y] >= threshold;
+            if (active && !inBand) { inBand = true; startY = y; }
+            else if (!active && inBand) {
+              inBand = false;
+              rawBands.push({ y: startY, end: y });
+            }
+          }
+          if (inBand) rawBands.push({ y: startY, end: h - 1 });
+
+          const merged = [];
+          const minGap = Math.max(8, Math.round(h * 0.03));
+          const minHeight = Math.max(16, Math.round(h * 0.05));
+          rawBands.forEach(b => {
+            if (merged.length && (b.y - merged[merged.length - 1].end) < minGap) {
+              merged[merged.length - 1].end = b.end;
+            } else {
+              merged.push({ ...b });
+            }
+          });
+          const valid = merged.filter(b => (b.end - b.y) >= minHeight).slice(0, 6);
+
+          const palette = ['#64748b', '#1e293b', '#059669', '#d97706', '#7c3aed', '#71717a'];
+          const inferBand = (b, idx, total) => {
+            const relTop = b.y / h;
+            const relH = (b.end - b.y) / h;
+            if (idx === 0 && relH < 0.14) return { label: `Band ${idx+1}: Header / Nav`, surface: 'cta' };
+            if (relTop < 0.35) return { label: `Band ${idx+1}: Hero / Headline`, surface: 'hero' };
+            if (idx === total - 1 && relTop > 0.78) return { label: `Band ${idx+1}: Footer / Empty`, surface: 'empty' };
+            if (relH < 0.14) return { label: `Band ${idx+1}: CTA / Form Strip`, surface: 'helper' };
+            return { label: `Band ${idx+1}: Content Module`, surface: 'module' };
+          };
+
+          const bandsToUse = valid.length >= 2 ? valid : [
+            { y: 4, end: Math.round(h * 0.14) },
+            { y: Math.round(h * 0.16), end: Math.round(h * 0.44) },
+            { y: Math.round(h * 0.47), end: Math.round(h * 0.78) },
+            { y: Math.round(h * 0.81), end: h - 4 }
           ];
+
+          wfBoxes = bandsToUse.map((b, idx) => {
+            const info = inferBand(b, idx, bandsToUse.length);
+            return { label: info.label, surface: info.surface, y: b.y, h: b.end - b.y, color: palette[idx % palette.length] };
+          });
+
           wfBoxes.forEach(b => {
             ctx.strokeStyle = b.color;
             ctx.lineWidth = 2;
@@ -2406,7 +2743,7 @@
             ctx.strokeRect(8, b.y, w - 16, b.h);
             ctx.setLineDash([]);
             ctx.fillStyle = b.color;
-            ctx.fillRect(8, b.y, 134, 18);
+            ctx.fillRect(8, b.y, 165, 18);
             ctx.fillStyle = '#fff';
             ctx.font = 'bold 10px Inter, sans-serif';
             ctx.fillText(b.label, 14, b.y + 12);
@@ -2418,6 +2755,40 @@
             document.getElementById('ux-surface').value = btn.dataset.surf;
             updateUXCite(); auditUX();
           }));
+
+          const fieldsWrap = document.getElementById('ux-wf-fields');
+          fieldsWrap.innerHTML = `<div class="fl" style="color:var(--accent);">Dynamic Fields (${wfBoxes.length} Detected Wireframe Bands)</div>` +
+            wfBoxes.map((b, idx) => `
+              <div class="ux-wf-band-row">
+                <span style="font-size:0.72rem;font-weight:700;color:${b.color};">${esc(b.label)}</span>
+                <input type="text" id="ux-band-inp-${idx}" placeholder="Draft copy for ${esc(b.label)}..." />
+                <button type="button" class="btn btn-outline btn-sm ux-band-run" data-bi="${idx}">Refine Band</button>
+              </div>
+            `).join('');
+
+          fieldsWrap.querySelectorAll('.ux-band-run').forEach(btn => btn.addEventListener('click', async () => {
+            const idx = Number(btn.dataset.bi);
+            const band = wfBoxes[idx];
+            const inp = document.getElementById(`ux-band-inp-${idx}`);
+            document.getElementById('ux-surface').value = band.surface;
+            const res = await callWorker('ux', {
+              idea: document.getElementById('ux-idea').value.trim(),
+              draft: inp.value.trim() || document.getElementById('ux-output').value.trim(),
+              surface: band.surface,
+              flavor: document.getElementById('ux-flavour').value,
+              detectedBands: wfBoxes.map(x => x.label),
+              activeBand: band.label
+            }, btn, 'ux-status-strip');
+            if (res && res.copy) {
+              inp.value = res.copy;
+              document.getElementById('ux-ai-output').value = res.copy;
+              document.getElementById('ux-ai-wrap').classList.remove('hidden');
+              if (res.benchmark) updateUXCite(res.benchmark);
+              setVerdictBadge('ux-verdict-badge', res.verdict);
+              auditUX();
+            }
+          }));
+
           document.getElementById('ux-wf-preview').classList.remove('hidden');
           URL.revokeObjectURL(url);
         };
@@ -2556,7 +2927,7 @@
           if (res.body) document.getElementById('print-body').value = res.body;
           if (res.cta) document.getElementById('print-cta').value = res.cta;
           setVerdictBadge('print-verdict-badge', res.verdict);
-          renderPrint(res.suggestions);
+          renderPrint();
         }
       });
 
@@ -2739,6 +3110,21 @@
         drawTriadicWheel();
       });
 
+      function hexToHsl(hex) {
+        const m = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(String(hex || '').trim());
+        if (!m) return null;
+        const r = parseInt(m[1], 16) / 255, g = parseInt(m[2], 16) / 255, b = parseInt(m[3], 16) / 255;
+        const max = Math.max(r, g, b), min = Math.min(r, g, b);
+        let h = 0, s = 0, l = (max + min) / 2;
+        if (max !== min) {
+          const d = max - min;
+          s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+          h = max === r ? ((g - b) / d + (g < b ? 6 : 0)) : max === g ? ((b - r) / d + 2) : ((r - g) / d + 4);
+          h *= 60;
+        }
+        return { h: Math.round(h) % 360, s: Math.round(s * 100), l: Math.min(85, Math.max(15, Math.round(l * 100))) };
+      }
+
       document.getElementById('brand-run-btn').addEventListener('click', async () => {
         const res = await callWorker('branding', {
           draft: document.getElementById('brand-idea').value.trim() || document.getElementById('brand-output').value.trim(),
@@ -2748,10 +3134,52 @@
           toneDescriptor: voiceDescriptor(triHues[0], triSat, triLight),
           harmony: 'triadic'
         }, document.getElementById('brand-run-btn'), 'brand-status-strip');
-        if (res && res.copy) {
-          document.getElementById('brand-output').value = res.copy;
+
+        if (res) {
+          if (res.copy) document.getElementById('brand-output').value = res.copy;
           setVerdictBadge('brand-verdict-badge', res.verdict);
-          drawTriadicWheel(res.suggestions);
+
+          const wrap = document.getElementById('brand-approaches-wrap');
+          const grid = document.getElementById('brand-approaches-grid');
+          if (Array.isArray(res.approaches) && res.approaches.length && wrap && grid) {
+            grid.innerHTML = res.approaches.map((ap, i) => {
+              const pal = Array.isArray(ap.palette) ? ap.palette.slice(0, 3) : [];
+              return `
+                <div class="brand-approach-card" data-ai="${i}">
+                  <div class="field-row">
+                    <strong style="font-size:0.84rem;">${esc(ap.name || 'Direction ' + (i+1))}</strong>
+                    <div style="display:flex;gap:0.3rem;align-items:center;">
+                      ${pal.map(hx => `<span class="pal-chip" style="padding:0.15rem 0.4rem;"><span class="swatch-dot" style="width:12px;height:12px;background:${esc(hx)};"></span><span class="mono" style="font-size:0.65rem;">${esc(String(hx).toUpperCase())}</span></span>`).join('')}
+                    </div>
+                  </div>
+                  <p class="serif" style="margin:0;font-size:1.15rem;line-height:1.35;">${esc(ap.copy || '')}</p>
+                  ${ap.rationale ? `<div style="font-size:0.73rem;color:var(--ink-muted);">${esc(ap.rationale)}</div>` : ''}
+                </div>
+              `;
+            }).join('');
+            grid.querySelectorAll('.brand-approach-card').forEach(card => {
+              card.addEventListener('click', () => {
+                const ap = res.approaches[Number(card.dataset.ai)];
+                if (ap.copy) document.getElementById('brand-output').value = ap.copy;
+                if (Array.isArray(ap.palette) && ap.palette.length) {
+                  const hsls = ap.palette.map(hexToHsl).filter(Boolean);
+                  if (hsls.length) {
+                    triHues[0] = hsls[0].h;
+                    triHues[1] = hsls[1] ? hsls[1].h : (hsls[0].h + 120) % 360;
+                    triHues[2] = hsls[2] ? hsls[2].h : (hsls[0].h + 240) % 360;
+                    triSat = hsls[0].s;
+                    triLight = hsls[0].l;
+                    document.getElementById('brand-s').value = triSat;
+                    document.getElementById('brand-l').value = triLight;
+                  }
+                }
+                drawTriadicWheel();
+                showToast(`Applied "${ap.name || 'Brand Approach'}" + palette.`);
+              });
+            });
+            wrap.classList.remove('hidden');
+          }
+          drawTriadicWheel();
         } else {
           drawTriadicWheel();
         }
