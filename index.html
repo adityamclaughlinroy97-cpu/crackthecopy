@@ -271,7 +271,7 @@
     .ai-float-trigger { display: inline-flex; align-items: center; gap: 0.5rem; background: var(--ink); color: var(--bg); border: 1px solid var(--border-strong); border-radius: 999px; padding: 0.6rem 1rem; font-family: var(--font-site); font-size: 0.82rem; font-weight: 700; box-shadow: var(--shadow-lg); cursor: pointer; }
     .ai-float-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--emerald); }
     .ai-float-panel { display: none; width: 100%; background: var(--surface); color: var(--ink); border: 1px solid var(--border-strong); border-radius: var(--radius); padding: 1rem; box-shadow: var(--shadow-lg); font-size: 0.82rem; max-height: 65vh; overflow-y: auto; }
-    .ai-float-wrap:hover .ai-float-panel, .ai-float-wrap.pinned .ai-float-panel { display: block; }
+    .ai-float-wrap.pinned .ai-float-panel { display: block; }
     .ai-float-panel ul { margin: 0.35rem 0 0; padding-left: 1.15rem; }
     .ai-float-panel li + li { margin-top: 0.3rem; }
     .fact-rectify-box { background: var(--amber-bg); border: 1.5px solid var(--amber); color: var(--ink); border-radius: 8px; padding: 0.6rem 0.75rem; margin-bottom: 0.55rem; font-size: 0.79rem; line-height: 1.45; }
@@ -1608,7 +1608,6 @@
         box.querySelector('.ai-float-close').addEventListener('click', (e) => {
           e.stopPropagation();
           box.classList.remove('pinned');
-          box.classList.add('hidden');
         });
         box.querySelector('.ai-more-insights-btn').addEventListener('click', () => openBookModal(domain));
       }
