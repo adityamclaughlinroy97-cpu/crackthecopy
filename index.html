@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="black-white">
+<html lang="en" data-theme="royal-sky">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -95,6 +95,16 @@
       --accent: #7F1D1D; --accent-ink: #FFFFFF;
       --badge-bg: #4A0F0F; --badge-ink: #FDECEC; --badge-border: #380A0A;
       --emerald-bg: #FFF5F5; --emerald-border: #FCA5A5;
+    }
+    html[data-theme="royal-sky"] {
+      --bg: #F6F3EB; --surface: #FCFBF7; --surface-alt: #EFECE2;
+      --ink: #1B3B8C; --ink-muted: #2B59C3; --ink-faint: #4A78D4;
+      --border: #D6DFEE; --border-strong: #5B89E5;
+      --accent: #2563EB; --accent-ink: #FCFBF7;
+      --badge-bg: #152E6E; --badge-ink: #E8F0FF; --badge-border: #0F2254;
+      --emerald: #0EA5E9; --emerald-bg: #EAF5FC; --emerald-border: #7DD3FC;
+      --amber-bg: #FEF6E4; --amber-border: #FCD34D;
+      --crimson-bg: #FDECEC; --crimson-border: #FCA5A5;
     }
 
     * { box-sizing: border-box; }
@@ -390,6 +400,14 @@
     .brand-generate-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.9rem 1rem; border-radius: var(--radius-sm); border: 1.5px solid var(--border-strong); background: var(--surface-alt); }
     .brand-final-brief { display: flex; flex-direction: column; gap: 0.95rem; padding-top: 0.95rem; border-top: 2px solid var(--border-strong); scroll-margin-top: 6rem; }
     .brand-brief-placeholder { padding: 1.1rem; border-radius: var(--radius-sm); border: 1.5px dashed var(--border-strong); background: var(--surface-alt); color: var(--ink-muted); font-size: 0.9rem; text-align: center; }
+    .brand-chat-card { background: var(--surface-alt); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 1rem; display: flex; flex-direction: column; gap: 0.7rem; }
+    .brand-chat-log { display: flex; flex-direction: column; gap: 0.55rem; max-height: 290px; overflow-y: auto; padding-right: 0.2rem; }
+    .brand-msg { padding: 0.7rem 0.85rem; border-radius: var(--radius-sm); font-size: 0.92rem; line-height: 1.55; white-space: pre-wrap; }
+    .brand-msg.user { background: var(--surface); border: 1px solid var(--border-strong); align-self: flex-end; max-width: 88%; }
+    .brand-msg.ai { background: var(--emerald-bg); border: 1px solid var(--emerald-border); align-self: flex-start; max-width: 94%; }
+    .brand-msg-meta { font-size: 0.72rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: var(--ink-muted); margin-bottom: 0.25rem; }
+    .brand-chat-bar { display: flex; gap: 0.5rem; align-items: stretch; flex-wrap: wrap; }
+    .brand-chat-bar input { flex: 1; min-width: 220px; }
 
     @media (max-width: 900px) {
       .brand-layout { grid-template-columns: 1fr; }
@@ -423,6 +441,7 @@
     <div class="theme-bar-inner">
       <div class="theme-group">
         <span class="theme-group-label">Light</span>
+        <button type="button" class="theme-chip active" data-set-theme="royal-sky"><span class="theme-dot" style="background:#F6F3EB;border-color:#2563EB;"></span>Royal &amp; Sky</button>
         <button type="button" class="theme-chip" data-set-theme="default"><span class="theme-dot" style="background:#FAF9F6;border-color:#18181B;"></span>Light Paper</button>
         <button type="button" class="theme-chip" data-set-theme="cream-mint"><span class="theme-dot" style="background:#FAF6EC;border-color:#15803D;"></span>Cream &amp; Mint</button>
         <button type="button" class="theme-chip" data-set-theme="white-darkred"><span class="theme-dot" style="background:#FFFFFF;border-color:#7F1D1D;"></span>White &amp; Dark Red</button>
@@ -430,7 +449,7 @@
       <span class="theme-divider" aria-hidden="true"></span>
       <div class="theme-group">
         <span class="theme-group-label">Dark</span>
-        <button type="button" class="theme-chip active" data-set-theme="black-white"><span class="theme-dot" style="background:#171A1F;border-color:#EAE8E1;"></span>Cool Grey &amp; Off-White</button>
+        <button type="button" class="theme-chip" data-set-theme="black-white"><span class="theme-dot" style="background:#171A1F;border-color:#EAE8E1;"></span>Cool Grey &amp; Off-White</button>
         <button type="button" class="theme-chip" data-set-theme="slate-emerald"><span class="theme-dot" style="background:#1E293B;border-color:#10B981;"></span>Slate &amp; Emerald</button>
         <button type="button" class="theme-chip" data-set-theme="indigo-lemon"><span class="theme-dot" style="background:#26426B;border-color:#FACC15;"></span>Blue &amp; Vibrant Yellow</button>
         <button type="button" class="theme-chip" data-set-theme="grey-iceblue"><span class="theme-dot" style="background:#343330;border-color:#A7D2E6;"></span>Grey &amp; Ice Blue</button>
@@ -782,6 +801,16 @@
             <option value="Real Estate & Housing">Real Estate &amp; Housing (e.g., Zillow)</option>
             <option value="Fintech & Payments">Fintech &amp; Payments (e.g., Zerodha)</option>
             <option value="B2B SaaS & Dev Tools">B2B SaaS &amp; Dev Tools (e.g., Linear)</option>
+            <option value="Consumer Hardware & Electronics">Consumer Hardware &amp; Electronics (e.g., Apple)</option>
+            <option value="Banking, Cards & Credit">Banking, Cards &amp; Credit (e.g., American Express)</option>
+            <option value="Insurance & Risk">Insurance &amp; Risk (e.g., Lemonade)</option>
+            <option value="Subscriptions & Media">Subscriptions &amp; Media (e.g., Spotify)</option>
+            <option value="Marketplaces & Logistics">Marketplaces &amp; Logistics (e.g., Stripe / Shopify)</option>
+            <option value="Automotive & EVs">Automotive &amp; EVs (e.g., Rivian)</option>
+            <option value="Cybersecurity & Identity">Cybersecurity &amp; Identity (e.g., 1Password)</option>
+            <option value="Legal, Tax & Compliance">Legal, Tax &amp; Compliance (e.g., ClearTax)</option>
+            <option value="HR, Payroll & Recruiting">HR, Payroll &amp; Recruiting (e.g., Rippling)</option>
+            <option value="Gaming & Creator Tools">Gaming &amp; Creator Tools (e.g., Figma)</option>
             <option value="Other">Other (Custom Industry)</option>
           </select>
         </div>
@@ -1086,6 +1115,11 @@
               <textarea id="brand-idea" class="editorial-box" rows="3" placeholder="e.g. Stone-ground Khapli wheat atta for urban families who read nutrition labels — without bleached flour or industrial additives."></textarea>
             </div>
 
+            <div>
+              <label class="fl" for="brand-conv-prompt">Open Direction / Conversational Notes (Optional)</label>
+              <textarea id="brand-conv-prompt" class="editorial-box" rows="2" placeholder="Talk to the brief like a strategist: e.g. 'Push it quieter than Aesop, test a founder-letter angle, skip wellness clichés...'"></textarea>
+            </div>
+
             <!-- Swap-Test Feedback Directly Under Step 2 -->
             <div id="brand-swap-box" class="mismatch-banner hidden"></div>
           </div>
@@ -1243,6 +1277,27 @@
                   </summary>
                   <div id="brand-variations-grid" class="grid-2" style="margin-top:0.8rem;"></div>
                 </details>
+              </div>
+
+              <!-- 6. CONVERSATIONAL BRIEF DIALOGUE -->
+              <div id="brand-chat-wrap" class="brand-chat-card">
+                <div class="field-row">
+                  <div>
+                    <span class="fl" style="margin:0;color:var(--accent);">6. Iterate With Conversational AI</span>
+                    <div style="font-size:0.84rem;color:var(--ink-muted);">Challenge the positioning, test alternate taglines, or push the palette/tone without rebuilding from scratch.</div>
+                  </div>
+                  <button id="brand-chat-clear-btn" type="button" class="btn btn-outline btn-sm">Clear Thread</button>
+                </div>
+                <div id="brand-chat-log" class="brand-chat-log">
+                  <div class="brand-msg ai">
+                    <div class="brand-msg-meta">Strategist</div>
+                    Generate your brief above, then ask follow-ups here—like "give me 3 sharper taglines," "why would Aesop buyers switch," or "make the 10% accent warmer."
+                  </div>
+                </div>
+                <div class="brand-chat-bar">
+                  <input id="brand-chat-input" type="text" placeholder="Ask a follow-up, challenge a claim, or request an alternate angle..." />
+                  <button id="brand-chat-send-btn" type="button" class="btn btn-primary btn-sm">Ask AI</button>
+                </div>
               </div>
             </div>
           </div>
@@ -1453,8 +1508,9 @@
     (function () {
       const STATE_KEY = 'ctc_v10_state';
       const BRAND_DRAFT_KEY = 'ctc_branding_draft_v1';
+      const SESSION_KEY = 'ctc_session_v1';
 
-      const freshState = () => ({ theme: 'black-white' });
+      const freshState = () => ({ theme: 'royal-sky' });
 
       let state = (() => {
         try { return { ...freshState(), ...JSON.parse(localStorage.getItem(STATE_KEY) || '{}') }; }
@@ -1526,6 +1582,7 @@
 
       function switchTab(tabName) {
         activeDomain = tabName;
+        scheduleSessionSave();
         document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === activeDomain));
         document.querySelectorAll('.domain-panel').forEach(p => p.classList.toggle('hidden', p.id !== `tab-${activeDomain}`));
       }
@@ -2031,6 +2088,54 @@
           'New Balance':        { colors: ['#6B7280', '#E5E7EB', '#1E3A5F'], tonality: 'Engineered comfort and understated craft. Independent, matter-of-fact, build-first.' },
           'Dr. Martens':        { colors: ['#111111', '#FACC15', '#5C1A1B'], tonality: 'Gritty British subculture grit. Plainspoken, rebellious, stitch-and-sole durable.' },
           'Other (Custom Brand)': { colors: ['#18181B', '#E4E4E7', '#DC2626'], tonality: 'Custom footwear precision focused on sole geometry, upper material, and stride.' }
+        },
+        'Silk & Eveningwear': {
+          'Saint Laurent':      { colors: ['#0B0B0D', '#D4AF37', '#F5EFE6'], tonality: 'Razor-sharp evening proportion. Bias-cut poise with zero sentimentality.' },
+          'Valentino':          { colors: ['#9B111E', '#F8F5F0', '#1C1917'], tonality: 'Sculpted couture drama. Exact pleating, luminous drape, controlled restraint.' },
+          'The Row':            { colors: ['#18181B', '#ECE8E1', '#78716C'], tonality: 'Ultra-quiet fluid silhouettes. Weightless silk crepe and invisible finishing.' },
+          'Other (Custom Brand)': { colors: ['#27272A', '#F4F4F5', '#9F1239'], tonality: 'Custom eveningwear precision focused on bias drape, seam finish, and sheen.' }
+        },
+        'Lingerie & Intimates': {
+          'La Perla':           { colors: ['#2A1820', '#E8D5C4', '#9D6B7B'], tonality: 'Architectural Italian intimacy. Fine lace tension and calm, unforced confidence.' },
+          'Skims':              { colors: ['#C8B6A6', '#FAF7F5', '#3F3A36'], tonality: 'Second-skin functional clarity. Direct fit cues, zero euphemisms.' },
+          'Fleur du Mal':       { colors: ['#1A1318', '#D8A7B1', '#F5ECEF'], tonality: 'Sharp modern boudoir wit. Crisp contrast and delicate edge.' },
+          'Other (Custom Brand)': { colors: ['#3B2F35', '#F7EFEA', '#B56576'], tonality: 'Custom intimates copy anchored in breathable gauge, support, and soft edge.' }
+        },
+        'Resort & Swimwear': {
+          'Eres':               { colors: ['#0F2942', '#E6DEC8', '#2C6E7F'], tonality: 'Sculpted coastal restraint. Clean lines, matte stretch, zero resort clichés.' },
+          'Zimmermann':         { colors: ['#F7F3EB', '#8C6D46', '#2B3A42'], tonality: 'Sunlit linen-and-voile craft. Crisp botanical structure without saccharine prose.' },
+          'Solid & Striped':    { colors: ['#1D3557', '#F1FAEE', '#E63946'], tonality: 'Crisp nautical geometry. Playful, sun-bleached, direct.' },
+          'Other (Custom Brand)': { colors: ['#134E4A', '#F0FDFA', '#D97706'], tonality: 'Custom resortwear copy focused on quick-dry weave, cut, and daylight ease.' }
+        },
+        'Bridal & Occasion': {
+          'Vera Wang':          { colors: ['#FAF8F5', '#1C1917', '#A8A29E'], tonality: 'Modern architectural romance. Exact tulle layering and composed clarity.' },
+          'Oscar de la Renta':  { colors: ['#FBF9F6', '#4A3B32', '#C5A059'], tonality: 'Botanical couture discipline. Hand-placed embroidery and luminous structure.' },
+          'Sabyasachi':         { colors: ['#5A141E', '#D4AF37', '#F7EFE2'], tonality: 'Heritage textile authority. Weave provenance, zari craft, and quiet grandeur.' },
+          'Other (Custom Brand)': { colors: ['#F8F5F0', '#292524', '#A16207'], tonality: 'Custom occasion copy centered on fabric weight, handwork, and movement.' }
+        },
+        'Activewear & Athleisure': {
+          'Arc'teryx':          { colors: ['#182026', '#E5E7EB', '#38BDF8'], tonality: 'Technical alpine discipline. Denier, seam-tape, and weather-sealed precision.' },
+          'Lululemon':          { colors: ['#111827', '#E5E7EB', '#0F766E'], tonality: 'Movement-first utility. Tactile stretch notes and calm performance cues.' },
+          'Satisfy':            { colors: ['#1F1F23', '#D6D3D1', '#B45309'], tonality: 'Counter-culture running craft. Featherweight meshes and gritty endurance.' },
+          'Other (Custom Brand)': { colors: ['#0F172A', '#E2E8F0', '#0284C7'], tonality: 'Custom activewear copy focused on breathability, recovery, and articulation.' }
+        },
+        'Shirting & Poplin': {
+          'Charvet':            { colors: ['#FFFFFF', '#1E3A8A', '#64748B'], tonality: 'Place Vendôme collar craft. Crisp Egyptian cotton and measured restraint.' },
+          'Gitman Vintage':     { colors: ['#F8FAFC', '#334155', '#B91C1C'], tonality: 'Heritage American shirting. Roll-collar detail, weave texture, dry poise.' },
+          'Frank & Eileen':     { colors: ['#E0F2FE', '#1E293B', '#0369A1'], tonality: 'Relaxed Italian poplin ease. Washed handfeel and crisp everyday structure.' },
+          'Other (Custom Brand)': { colors: ['#F8FAFC', '#18181B', '#475569'], tonality: 'Custom shirting copy focused on thread count, collar roll, and drape.' }
+        },
+        'Eyewear & Watches': {
+          'Jacques Marie Mage': { colors: ['#141414', '#C5A059', '#57534E'], tonality: 'Small-run acetate architecture. Hardware precision and unapologetic scarcity.' },
+          'Cartier':            { colors: ['#7F1D1D', '#D4AF37', '#FAF7F2'], tonality: 'Proportion as signature. Clean geometry, enduring polish, zero noise.' },
+          'Grand Seiko':        { colors: ['#0F172A', '#E2E8F0', '#64748B'], tonality: 'Zaratsu surface discipline. Dial light-play, movement specs, quiet mastery.' },
+          'Other (Custom Brand)': { colors: ['#18181B', '#E4E4E7', '#B45309'], tonality: 'Custom eyewear/horology copy focused on optics, calibre, and balance.' }
+        },
+        'Jewelry & Fine Objects': {
+          'Tiffany & Co.':      { colors: ['#81D8D0', '#18181B', '#F8FAFC'], tonality: 'Luminous clarity and setting craft. Direct stone/metal precision.' },
+          'Spinelli Kilcollin': { colors: ['#27272A', '#D4D4D8', '#A16207'], tonality: 'Articulated modular luxury. Linked-form mechanics and sculptural ease.' },
+          'Catbird':            { colors: ['#F5EFEA', '#292524', '#C2857A'], tonality: 'Delicate everyday layering. Fine-chain lightness and small-studio warmth.' },
+          'Other (Custom Brand)': { colors: ['#1C1917', '#F5F5F4', '#CA8A04'], tonality: 'Custom fine-jewelry copy anchored in karat, setting, and daily wearability.' }
         }
       };
 
@@ -2261,6 +2366,16 @@
         'Real Estate & Housing':    { recFlavor: 'Clear and Direct', why: 'High-stakes buyers want transparent costs and clear neighborhood steps.', brand: 'Zillow', url: 'https://www.zillow.com', budget: '5–12 words', bWhy: 'Leads with neighborhood clarity and transparent monthly cost helpers.' },
         'Fintech & Payments':       { recFlavor: 'Minimal and Crisp', why: 'Precision and radical fee transparency build institutional trust.', brand: 'Zerodha', url: 'https://zerodha.com', budget: '5–12 words', bWhy: 'Strips away financial hype in favor of fee transparency and clean onboarding.' },
         'B2B SaaS & Dev Tools':     { recFlavor: 'Minimal and Crisp', why: 'Technical teams reject fluff and reward verb-first workflow clarity.', brand: 'Linear', url: 'https://linear.app', budget: '5–10 words', bWhy: 'Ultra-crisp verb-first phrasing with zero buzzwords.' },
+        'Consumer Hardware & Electronics': { recFlavor: 'Minimal and Crisp', why: 'Hardware pages convert best with quiet engineering nouns and zero hype.', brand: 'Apple', url: 'https://www.apple.com', budget: '4–9 words', bWhy: 'Pairs product-led headlines with restrained spec cues and single-action CTAs.' },
+        'Banking, Cards & Credit':  { recFlavor: 'Clear and Direct', why: 'Cardholders look for unmistakable limits, rewards mechanics, and zero fine-print traps.', brand: 'American Express', url: 'https://www.americanexpress.com', budget: '6–12 words', bWhy: 'Frames eligibility, APR/fee clarity, and benefit triggers side by side.' },
+        'Insurance & Risk':         { recFlavor: 'Warm and Reassuring', why: 'Plain coverage boundaries and instant claim-step clarity reduce hesitation.', brand: 'Lemonade', url: 'https://www.lemonade.com', budget: '6–12 words', bWhy: 'Replaces policy legalese with conversational coverage checks.' },
+        'Subscriptions & Media':    { recFlavor: 'Playful and Light', why: 'Low-friction trial framing and clear pause/cancel cues protect retention.', brand: 'Spotify', url: 'https://www.spotify.com', budget: '4–9 words', bWhy: 'Leads with immediate listening/value payoff before billing details.' },
+        'Marketplaces & Logistics': { recFlavor: 'Clear and Direct', why: 'Merchants and buyers scan for SLA windows, payout timing, and tracking states.', brand: 'Stripe', url: 'https://stripe.com', budget: '6–12 words', bWhy: 'Anchors infrastructure claims in measurable settlement and uptime cues.' },
+        'Automotive & EVs':         { recFlavor: 'Bold and Confident', why: 'Range, charging cadence, and cabin calm drive test-drive intent.', brand: 'Rivian', url: 'https://rivian.com', budget: '5–11 words', bWhy: 'Balances adventure posture with practical charging and trim comparisons.' },
+        'Cybersecurity & Identity': { recFlavor: 'Minimal and Crisp', why: 'Security buyers want verifiable controls and calm recovery copy.', brand: '1Password', url: 'https://1password.com', budget: '5–10 words', bWhy: 'Uses concrete vault/passkey actions instead of fear-mongering.' },
+        'Legal, Tax & Compliance':  { recFlavor: 'Clear and Direct', why: 'Deadlines, document checklists, and plain status labels lower filing anxiety.', brand: 'ClearTax', url: 'https://cleartax.in', budget: '6–12 words', bWhy: 'Turns compliance steps into scannable action verbs.' },
+        'HR, Payroll & Recruiting': { recFlavor: 'Clear and Direct', why: 'Ops leaders prioritize payout cutoffs, compliance coverage, and seat clarity.', brand: 'Rippling', url: 'https://www.rippling.com', budget: '6–12 words', bWhy: 'Connects employee lifecycle actions to unified system state.' },
+        'Gaming & Creator Tools':   { recFlavor: 'Playful and Light', why: 'Multiplayer cues and keyboard-first momentum keep creative flow intact.', brand: 'Figma', url: 'https://www.figma.com', budget: '4–9 words', bWhy: 'Short collaborative verbs with immediate canvas feedback.' },
         'Other':                    { recFlavor: 'Clear and Direct', why: 'Clear action language works as the strongest baseline across custom verticals.', brand: 'AI-Selected Benchmark', url: '', budget: '6–14 words', bWhy: 'Run AI Refine for an industry-matched benchmark.' }
       };
 
@@ -3173,6 +3288,8 @@
           localStorage.setItem(BRAND_DRAFT_KEY, JSON.stringify({
             industry: brandIndSel.value,
             idea: document.getElementById('brand-idea').value,
+            convPrompt: document.getElementById('brand-conv-prompt')?.value || '',
+            chatHistory: brandChatHistory.slice(-12),
             manualBenchmarks: document.getElementById('brand-manual-benchmarks').value,
             selectedInspoBenchmarks: selectedInspoBenchmarks.slice(0, 12),
             c1: document.getElementById('brand-c1').value.toUpperCase(),
@@ -3191,6 +3308,8 @@
           const d = JSON.parse(raw);
           if (d.industry && BRAND_INDUSTRIES[d.industry]) brandIndSel.value = d.industry;
           if (typeof d.idea === 'string') document.getElementById('brand-idea').value = d.idea;
+          if (typeof d.convPrompt === 'string') document.getElementById('brand-conv-prompt').value = d.convPrompt;
+          if (Array.isArray(d.chatHistory)) { brandChatHistory = d.chatHistory.filter(m => m && m.text); renderBrandChatLog(); }
           if (typeof d.manualBenchmarks === 'string') document.getElementById('brand-manual-benchmarks').value = d.manualBenchmarks;
           if (Array.isArray(d.selectedInspoBenchmarks)) selectedInspoBenchmarks = d.selectedInspoBenchmarks.filter(b => b && b.brand);
           if (typeof d.c1 === 'string' && /^#[0-9A-F]{6}$/i.test(d.c1)) {
@@ -3290,11 +3409,12 @@
         document.getElementById('brand-idea-wc').textContent = `${draftWc} ${draftWc === 1 ? 'word' : 'words'}`;
 
         const genericHits = activeTxt.match(/\b(reimagining the future|human-centered|trusted partners|sustainable impact|nextgen|cutting-edge|innovative solutions|world-class|empowering|synergy|quality you can trust|elevate your)\b/gi) || [];
-        const concrete = /\b(botanical|barrier|arabica|quant|cashmere|traceable|preventive|automation|khapli|regenerative|heavyweight|micro-batch|overnight|hours?|farms?|rules-based|without|zero|no |roast|stone-ground|bleached|additives?|organic|cotton|linen|wool|silk|leather|steel|cold-pressed|small-batch|whole)\b/i.test(activeTxt);
+        const concrete = /\b(botanical|barrier|arabica|quant|cashmere|traceable|preventive|automation|khapli|regenerative|micro-batch|overnight|hours?|farms?|rules-based|without|zero|no |roast|stone-ground|bleached|additives?|organic|cotton|linen|wool|silk|leather|steel|cold-pressed|small-batch|whole|chiffon|organza|georgette|voile|tulle|lace|charmeuse|fine-gauge|drape)\b/i.test(activeTxt);
         const ideaOk = draftWc >= 5;
         const swapPass = wc >= 8 && genericHits.length === 0 && concrete;
+        const convPrompt = (document.getElementById('brand-conv-prompt')?.value || '').trim();
         const benchCount = getActiveBenchmarkNames().length;
-        const benchOk = benchCount >= 1;
+        const benchOk = benchCount >= 1 || convPrompt.length >= 8;
         const colorsOk = true;
 
         domainAllMet.branding = ideaOk && benchOk && swapPass && concrete;
@@ -3363,15 +3483,14 @@
           ? `Brief Built (${postDone}/5) · Inputs ${prePassed}/5`
           : `Brief Readiness: ${prePassed}/5`;
 
-        const canGenerate = draftWc >= 1 && benchOk;
+        const canGenerate = (draftWc >= 1 || convPrompt.length >= 6) && (benchCount >= 1 || convPrompt.length >= 12);
         const runBtn = document.getElementById('brand-run-btn');
         runBtn.disabled = !canGenerate;
         const hint = document.getElementById('brand-generate-hint');
         if (!canGenerate) {
-          const missing = [];
-          if (!benchOk) missing.push('1 benchmark');
-          if (draftWc < 1) missing.push('your brand idea');
-          hint.textContent = `Add ${missing.join(' + ')} above to unlock.`;
+          hint.textContent = 'Add a brand idea + benchmark, or write an open direction note to unlock.';
+        } else if (benchCount === 0) {
+          hint.textContent = 'Conversational mode — AI will propose starting benchmarks and angles below.';
         } else if (swapPass) {
           hint.textContent = 'Ready — generates copy, benchmark table, strategy & colour guidance below.';
         } else {
@@ -3516,7 +3635,76 @@
         switchTab('print');
         showToast('Applied complete Brand Brief to Newspaper, Flyer & Magazine.');
       });
+      let brandChatHistory = [];
+
+      function renderBrandChatLog() {
+        const log = document.getElementById('brand-chat-log');
+        if (!log) return;
+        if (!brandChatHistory.length) {
+          log.innerHTML = `<div class="brand-msg ai"><div class="brand-msg-meta">Strategist</div>Generate your brief above, then ask follow-ups here—like "give me 3 sharper taglines," "why would Aesop buyers switch," or "make the 10% accent warmer."</div>`;
+          return;
+        }
+        log.innerHTML = brandChatHistory.map(m => `
+          <div class="brand-msg ${m.role === 'user' ? 'user' : 'ai'}">
+            <div class="brand-msg-meta">${m.role === 'user' ? 'You' : 'Strategist'}</div>
+            ${esc(m.text)}
+          </div>
+        `).join('');
+        log.scrollTop = log.scrollHeight;
+      }
+
+      async function sendBrandChatMessage() {
+        const inp = document.getElementById('brand-chat-input');
+        const msg = (inp?.value || '').trim();
+        if (!msg) return;
+        brandChatHistory.push({ role: 'user', text: msg });
+        inp.value = '';
+        renderBrandChatLog();
+        saveBrandingDraft();
+
+        const res = await callWorker('branding', {
+          industry: brandIndSel.value,
+          draft: document.getElementById('brand-idea').value.trim(),
+          conversationalPrompt: msg,
+          followUpQuestion: msg,
+          currentBrief: {
+            positioningLine: getReadonlyBox('brand-pos-out'),
+            tagline: getReadonlyBox('brand-tag-out'),
+            bio: getReadonlyBox('brand-bio-out'),
+            weSay: lastBrandKit.weSay || [],
+            weNeverSay: lastBrandKit.weNeverSay || []
+          },
+          benchmarks: getActiveBenchmarkNames(),
+          anchorColors: document.getElementById('brand-use-c2').checked
+            ? [document.getElementById('brand-c1').value.toUpperCase(), document.getElementById('brand-c2').value.toUpperCase()]
+            : [document.getElementById('brand-c1').value.toUpperCase()],
+          activeHarmony,
+          chatHistory: brandChatHistory.slice(-8)
+        }, document.getElementById('brand-chat-send-btn'), 'brand-status-strip');
+
+        if (!res) return;
+        const reply = res.reply || res.conversationalReply || (Array.isArray(res.suggestions) && res.suggestions.length ? res.suggestions.join('
+• ') : '') || res.positioningLine || res.copy || 'Refined the brief context above.';
+        brandChatHistory.push({ role: 'assistant', text: reply });
+        if (res.positioningLine || res.copy) setReadonlyBox('brand-pos-out', res.positioningLine || res.copy);
+        if (res.tagline) setReadonlyBox('brand-tag-out', res.tagline);
+        if (res.bio) setReadonlyBox('brand-bio-out', res.bio);
+        renderBrandChatLog();
+        saveBrandingDraft();
+      }
+
+      document.getElementById('brand-chat-send-btn').addEventListener('click', sendBrandChatMessage);
+      document.getElementById('brand-chat-input').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendBrandChatMessage(); }
+      });
+      document.getElementById('brand-chat-clear-btn').addEventListener('click', () => {
+        brandChatHistory = [];
+        renderBrandChatLog();
+        saveBrandingDraft();
+      });
+
       document.getElementById('brand-idea').addEventListener('input', () => { saveBrandingDraft(); renderBrandingAudit(); renderBrandKitUI(); });
+      document.getElementById('brand-conv-prompt').addEventListener('input', () => { saveBrandingDraft(); renderBrandingAudit(); });
       document.getElementById('brand-manual-benchmarks').addEventListener('input', () => { saveBrandingDraft(); renderSelectedBenchmarkChips(); renderBrandingAudit(); });
       document.getElementById('brand-c1').addEventListener('input', (e) => { brandColorsCustomized = true; document.getElementById('brand-c1-hex').textContent = e.target.value.toUpperCase(); saveBrandingDraft(); renderBrandKitUI(); renderBrandingAudit(); });
       document.getElementById('brand-c2').addEventListener('input', (e) => { brandColorsCustomized = true; document.getElementById('brand-c2-hex').textContent = e.target.value.toUpperCase(); saveBrandingDraft(); renderBrandKitUI(); renderBrandingAudit(); });
@@ -3524,20 +3712,22 @@
 
       document.getElementById('brand-run-btn').addEventListener('click', async () => {
         const draft = document.getElementById('brand-idea').value.trim();
+        const convPrompt = (document.getElementById('brand-conv-prompt')?.value || '').trim();
         const benchNames = getActiveBenchmarkNames();
-        if (!draft) { showToast('Write your brand idea in Step 2 first.'); jumpToBrandingTarget('brand-step-2'); return; }
-        if (!benchNames.length) { showToast('Add at least 1 benchmark in Step 1 first.'); jumpToBrandingTarget('brand-step-1'); return; }
+        if (!draft && !convPrompt) { showToast('Write a brand idea or open direction first.'); jumpToBrandingTarget('brand-step-2'); return; }
 
         const wasAllMet = domainAllMet.branding;
         const res = await callWorker('branding', {
           industry: brandIndSel.value,
-          draft,
+          draft: draft || convPrompt,
+          conversationalPrompt: convPrompt,
           benchmarks: benchNames,
           benchmarkDetails: selectedInspoBenchmarks,
           anchorColors: document.getElementById('brand-use-c2').checked
             ? [document.getElementById('brand-c1').value.toUpperCase(), document.getElementById('brand-c2').value.toUpperCase()]
             : [document.getElementById('brand-c1').value.toUpperCase()],
-          activeHarmony
+          activeHarmony,
+          chatHistory: brandChatHistory.slice(-8)
         }, document.getElementById('brand-run-btn'), 'brand-status-strip');
         if (!res) return;
 
@@ -3596,8 +3786,9 @@
           document.getElementById('brand-tone-mech-wrap').classList.remove('hidden');
         }
 
-        const weSay = Array.isArray(res.weSay) ? res.weSay : [];
-        const weNeverSay = Array.isArray(res.weNeverSay) ? res.weNeverSay : [];
+        const capList = (arr, maxLen) => (Array.isArray(arr) ? arr.filter(Boolean).slice(0, maxLen) : []);
+        const weSay = capList(res.weSay, 4);
+        const weNeverSay = capList(res.weNeverSay, 3);
         lastBrandKit = { weSay, weNeverSay, comparativeStudy: compRows, strategicFoundation: sf || null, toneMechanics: res.toneMechanics || null };
         if (weSay.length) document.getElementById('brand-we-say').innerHTML = weSay.map(w => `<li>${esc(w)}</li>`).join('');
         if (weNeverSay.length) document.getElementById('brand-never-say').innerHTML = weNeverSay.map(w => `<li>${esc(w)}</li>`).join('');
@@ -3872,14 +4063,14 @@
           }
         }
 
-        // Brand & Product token extraction from filename if user hasn't manually typed them
+        // Brand & Product token extraction from filename — always overwrite on new upload so stale traits don't linger
         const tokens = cleanName.split(/\s+/).filter(w => w.length > 2 && !/^(img|vid|reel|post|final|v\d+|copy|draft|edit|screenshot|\d+)$/i.test(w));
-        if (!document.getElementById('cap-brand').value.trim() && tokens[0]) {
-          document.getElementById('cap-brand').value = tokens[0].charAt(0).toUpperCase() + tokens[0].slice(1);
-        }
-        if (!document.getElementById('cap-product').value.trim() && tokens.length >= 2) {
-          document.getElementById('cap-product').value = tokens.slice(1, 4).join(' ');
-        }
+        document.getElementById('cap-brand').value = tokens[0]
+          ? (tokens[0].charAt(0).toUpperCase() + tokens[0].slice(1))
+          : '';
+        document.getElementById('cap-product').value = tokens.length >= 2
+          ? tokens.slice(1, 4).join(' ')
+          : '';
 
         // Auto-select vertical video platforms for Reels
         if (aspectLabel.includes('9:16') || file.type.startsWith('video/')) {
@@ -4153,6 +4344,7 @@
       document.getElementById('reset-progress-btn').addEventListener('click', () => {
         state = freshState();
         localStorage.removeItem(BRAND_DRAFT_KEY);
+        localStorage.removeItem(SESSION_KEY);
         selectedInspoBenchmarks = [];
         brandBriefGenerated = false;
         brandColorsCustomized = false;
@@ -4161,21 +4353,256 @@
         document.getElementById('brand-brief-content').classList.add('hidden');
         document.getElementById('brand-brief-empty').classList.remove('hidden');
         syncIndustrySelection(Object.keys(BRAND_INDUSTRIES)[0], true);
-        applyTheme('black-white');
+        applyTheme('royal-sky');
         showToast('Local theme, draft, and settings reset.');
       });
 
+      // ============================================================
+      // SESSION PERSISTENCE (ACTIVE TAB, INPUTS & OUTPUTS)
+      // ============================================================
+      let isRestoringSession = false;
+      let sessionSaveTimer = null;
+
+      function collectSessionSnapshot() {
+        return {
+          activeDomain,
+          finance: {
+            country: document.getElementById('fin-country')?.value || 'India',
+            mode: finMode,
+            idea: document.getElementById('fin-idea')?.value || '',
+            statInput: document.getElementById('fin-stat-input')?.value || '',
+            output: getReadonlyBox('fin-output')
+          },
+          medical: {
+            type: document.getElementById('med-type')?.value || 'patient',
+            draft: document.getElementById('med-draft')?.value || '',
+            output: getReadonlyBox('med-ai-output')
+          },
+          fashion: {
+            category: document.getElementById('fash-category')?.value || '',
+            brand: document.getElementById('fash-brand')?.value || '',
+            customName: document.getElementById('fash-custom-name')?.value || '',
+            customColors: fashCustomColors,
+            draft: document.getElementById('fash-draft')?.value || '',
+            output: getReadonlyBox('fash-output'),
+            tonalityNote: document.getElementById('fash-tonality-note')?.textContent || ''
+          },
+          performance: {
+            platform: document.getElementById('perf-platform')?.value || 'Meta Primary Text',
+            limit: document.getElementById('perf-limit')?.value || '125',
+            draft: document.getElementById('perf-draft')?.value || '',
+            newHook: getReadonlyBox('perf-new-hook'),
+            detectedProd: document.getElementById('perf-detect-prod')?.textContent || '',
+            detectedAud: document.getElementById('perf-detect-aud')?.textContent || '',
+            audCallout: document.getElementById('perf-aud-callout')?.textContent || ''
+          },
+          ux: {
+            industry: document.getElementById('ux-industry')?.value || '',
+            surface: document.getElementById('ux-surface')?.value || 'hero',
+            flavor: document.getElementById('ux-flavour')?.value || 'Playful and Light',
+            idea: document.getElementById('ux-idea')?.value || '',
+            draft: document.getElementById('ux-draft')?.value || '',
+            output: getReadonlyBox('ux-ai-output'),
+            sections: uxAccumulatedSections,
+            docMarkdown: uxCurrentDocMarkdown
+          },
+          print: {
+            format: printFormat,
+            font: document.getElementById('print-font')?.value || 'lato',
+            tone: document.getElementById('print-tone')?.value || '',
+            headline: document.getElementById('print-headline')?.value || '',
+            subhead: document.getElementById('print-subhead')?.value || '',
+            body: document.getElementById('print-body')?.value || '',
+            cta: document.getElementById('print-cta')?.value || '',
+            cwIdx: activePrintCwIdx
+          },
+          captions: {
+            industry: document.getElementById('cap-industry')?.value || '',
+            segment: document.getElementById('cap-segment')?.value || '',
+            platforms: getSelectedPlatforms(),
+            stylePrompt: document.getElementById('cap-style-prompt')?.value || '',
+            brand: document.getElementById('cap-brand')?.value || '',
+            product: document.getElementById('cap-product')?.value || '',
+            visualNotes: document.getElementById('cap-visual-notes')?.value || '',
+            results: lastCaptionResults
+          }
+        };
+      }
+
+      function saveSessionState() {
+        if (isRestoringSession) return;
+        try {
+          localStorage.setItem(SESSION_KEY, JSON.stringify(collectSessionSnapshot()));
+        } catch (_) {}
+      }
+
+      function scheduleSessionSave() {
+        if (isRestoringSession) return;
+        clearTimeout(sessionSaveTimer);
+        sessionSaveTimer = setTimeout(saveSessionState, 180);
+      }
+
+      function restoreSessionState() {
+        let snap = null;
+        try {
+          snap = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null');
+        } catch (_) { return; }
+        if (!snap || typeof snap !== 'object') return;
+
+        isRestoringSession = true;
+        try {
+          if (snap.finance) {
+            if (snap.finance.country) document.getElementById('fin-country').value = snap.finance.country;
+            if (snap.finance.mode) {
+              finMode = snap.finance.mode;
+              document.querySelectorAll('[data-fin-mode]').forEach(b => b.classList.toggle('active', b.dataset.finMode === finMode));
+              document.getElementById('fin-stat-wrap').classList.toggle('hidden', finMode !== 'add-stat');
+            }
+            if (typeof snap.finance.idea === 'string') document.getElementById('fin-idea').value = snap.finance.idea;
+            if (typeof snap.finance.statInput === 'string') document.getElementById('fin-stat-input').value = snap.finance.statInput;
+            if (snap.finance.output) setReadonlyBox('fin-output', snap.finance.output);
+          }
+
+          if (snap.medical) {
+            if (snap.medical.type) document.getElementById('med-type').value = snap.medical.type;
+            if (typeof snap.medical.draft === 'string') document.getElementById('med-draft').value = snap.medical.draft;
+            if (snap.medical.output) {
+              setReadonlyBox('med-ai-output', snap.medical.output);
+              document.getElementById('med-ai-wrap').classList.remove('hidden');
+            }
+          }
+
+          if (snap.fashion) {
+            if (Array.isArray(snap.fashion.customColors) && snap.fashion.customColors.length === 3) {
+              fashCustomColors = snap.fashion.customColors;
+            }
+            if (snap.fashion.category && FASHION_CATALOG[snap.fashion.category]) {
+              fashCatSel.value = snap.fashion.category;
+              populateFashionBrands();
+            }
+            if (snap.fashion.brand && FASHION_CATALOG[fashCatSel.value]?.[snap.fashion.brand]) {
+              fashBrandSel.value = snap.fashion.brand;
+              syncFashionBrandUI();
+            }
+            if (typeof snap.fashion.customName === 'string') document.getElementById('fash-custom-name').value = snap.fashion.customName;
+            if (typeof snap.fashion.draft === 'string') document.getElementById('fash-draft').value = snap.fashion.draft;
+            if (snap.fashion.output) setReadonlyBox('fash-output', snap.fashion.output);
+            if (snap.fashion.tonalityNote) document.getElementById('fash-tonality-note').textContent = snap.fashion.tonalityNote;
+          }
+
+          if (snap.performance) {
+            if (snap.performance.platform) document.getElementById('perf-platform').value = snap.performance.platform;
+            if (snap.performance.limit) document.getElementById('perf-limit').value = snap.performance.limit;
+            if (typeof snap.performance.draft === 'string') document.getElementById('perf-draft').value = snap.performance.draft;
+            if (snap.performance.newHook) setReadonlyBox('perf-new-hook', snap.performance.newHook);
+            if (snap.performance.detectedProd) document.getElementById('perf-detect-prod').textContent = snap.performance.detectedProd;
+            if (snap.performance.detectedAud) document.getElementById('perf-detect-aud').textContent = snap.performance.detectedAud;
+            if (snap.performance.audCallout) document.getElementById('perf-aud-callout').textContent = snap.performance.audCallout;
+          }
+
+          if (snap.ux) {
+            if (snap.ux.industry) document.getElementById('ux-industry').value = snap.ux.industry;
+            if (snap.ux.surface) document.getElementById('ux-surface').value = snap.ux.surface;
+            if (snap.ux.flavor) document.getElementById('ux-flavour').value = snap.ux.flavor;
+            if (typeof snap.ux.idea === 'string') document.getElementById('ux-idea').value = snap.ux.idea;
+            if (typeof snap.ux.draft === 'string') document.getElementById('ux-draft').value = snap.ux.draft;
+            if (snap.ux.sections && typeof snap.ux.sections === 'object') uxAccumulatedSections = snap.ux.sections;
+            if (typeof snap.ux.docMarkdown === 'string') uxCurrentDocMarkdown = snap.ux.docMarkdown;
+            if (snap.ux.output) setReadonlyBox('ux-ai-output', snap.ux.output);
+            if (uxCurrentDocMarkdown) document.getElementById('ux-download-doc-btn').classList.remove('hidden');
+          }
+
+          if (snap.print) {
+            if (snap.print.format && PRINT_COLOURWAYS[snap.print.format]) {
+              printFormat = snap.print.format;
+              document.querySelectorAll('[data-print-fmt]').forEach(b => b.classList.toggle('active', b.dataset.printFmt === printFormat));
+            }
+            if (snap.print.font && PRINT_FONTS[snap.print.font]) document.getElementById('print-font').value = snap.print.font;
+            if (typeof snap.print.tone === 'string') document.getElementById('print-tone').value = snap.print.tone;
+            if (typeof snap.print.headline === 'string') document.getElementById('print-headline').value = snap.print.headline;
+            if (typeof snap.print.subhead === 'string') document.getElementById('print-subhead').value = snap.print.subhead;
+            if (typeof snap.print.body === 'string') document.getElementById('print-body').value = snap.print.body;
+            if (typeof snap.print.cta === 'string') document.getElementById('print-cta').value = snap.print.cta;
+            if (snap.print.cwIdx && typeof snap.print.cwIdx === 'object') {
+              ['newspaper', 'flyer', 'magazine'].forEach(k => {
+                if (typeof snap.print.cwIdx[k] === 'number') activePrintCwIdx[k] = snap.print.cwIdx[k];
+              });
+            }
+          }
+
+          if (snap.captions) {
+            if (snap.captions.industry) document.getElementById('cap-industry').value = snap.captions.industry;
+            if (snap.captions.segment) document.getElementById('cap-segment').value = snap.captions.segment;
+            if (Array.isArray(snap.captions.platforms)) {
+              const set = new Set(snap.captions.platforms);
+              document.querySelectorAll('#cap-platforms .plat-tile').forEach(t => t.classList.toggle('selected', set.has(t.dataset.plat)));
+            }
+            if (typeof snap.captions.stylePrompt === 'string') document.getElementById('cap-style-prompt').value = snap.captions.stylePrompt;
+            if (typeof snap.captions.brand === 'string') document.getElementById('cap-brand').value = snap.captions.brand;
+            if (typeof snap.captions.product === 'string') document.getElementById('cap-product').value = snap.captions.product;
+            if (typeof snap.captions.visualNotes === 'string') document.getElementById('cap-visual-notes').value = snap.captions.visualNotes;
+            if (Array.isArray(snap.captions.results) && snap.captions.results.length) {
+              lastCaptionResults = snap.captions.results;
+              const grid = document.getElementById('cap-outputs-grid');
+              grid.innerHTML = lastCaptionResults.map((item, idx) => `
+                <div class="cap-out-card">
+                  <div class="field-row">
+                    <strong style="font-size:0.96rem;color:var(--emerald);">${esc(item.platform)}</strong>
+                    <div style="display:flex;gap:0.35rem;">
+                      <button type="button" class="btn btn-outline btn-sm cap-copy-only" data-ci="${idx}">Copy Caption</button>
+                      <button type="button" class="btn btn-primary btn-sm cap-copy-full" data-ci="${idx}">Copy + Hashtags</button>
+                    </div>
+                  </div>
+                  <div class="ai-readonly-box cap-box-click" data-ci="${idx}" style="min-height:84px;">${esc(item.caption)}</div>
+                  <div style="display:flex;flex-direction:column;gap:0.35rem;">
+                    <span class="fl" style="margin:0;color:var(--accent);">Hashtag Mix (Brand · Keywords/Topic · High + Low Volume)</span>
+                    <div class="hash-pill-group">${(item.allHashtags || []).map(t => `<span class="hash-pill">${esc(t)}</span>`).join('')}</div>
+                  </div>
+                </div>
+              `).join('');
+              grid.querySelectorAll('.cap-copy-only, .cap-box-click').forEach(el => {
+                el.addEventListener('click', () => copyText(lastCaptionResults[Number(el.dataset.ci)].caption, el.tagName === 'BUTTON' ? el : null));
+              });
+              grid.querySelectorAll('.cap-copy-full').forEach(btn => {
+                btn.addEventListener('click', () => {
+                  const it = lastCaptionResults[Number(btn.dataset.ci)];
+                  copyText(`${it.caption}\n\n${(it.allHashtags || []).join(' ')}`, btn);
+                });
+              });
+              document.getElementById('cap-outputs-wrap').classList.remove('hidden');
+            }
+          }
+
+          if (snap.activeDomain && document.getElementById(`tab-${snap.activeDomain}`)) {
+            switchTab(snap.activeDomain);
+          }
+        } finally {
+          isRestoringSession = false;
+        }
+      }
+
       // Boot
-      applyTheme(state.theme || 'black-white');
+      applyTheme(state.theme || 'royal-sky');
       initCalendar();
       populateFashionBrands();
       updateUXIndustryUI();
       renderPrint();
       const hadBrandDraft = restoreBrandingDraft();
       syncIndustrySelection(brandIndSel.value || Object.keys(BRAND_INDUSTRIES)[0], !hadBrandDraft);
+      restoreSessionState();
+      updateUXIndustryUI();
+      renderPrint();
       auditMedical();
       auditFinance();
       auditPerformance();
+      auditFashion();
+      document.addEventListener('input', scheduleSessionSave, true);
+      document.addEventListener('change', scheduleSessionSave, true);
+      document.addEventListener('click', (e) => {
+        if (e.target.closest('button, .seg-btn, .plat-tile, .theme-chip')) scheduleSessionSave();
+      }, true);
+      window.addEventListener('pagehide', saveSessionState);
+      window.addEventListener('beforeunload', saveSessionState);
     })();
   </script>
 </body>
