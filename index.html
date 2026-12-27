@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="slate-emerald">
+<html lang="en" data-theme="black-white">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -36,7 +36,6 @@
       --font-mono: 'IBM Plex Mono', monospace;
     }
 
-    /* Default Theme: Slate Grey & Emerald */
     html[data-theme="slate-emerald"] {
       --bg: #1E293B; --surface: #273449; --surface-alt: #334155;
       --ink: #34D399; --ink-muted: #A7F3D0; --ink-faint: #6EE7B7;
@@ -47,13 +46,13 @@
       --crimson-bg: #3B1A1E; --crimson-border: #F87171;
     }
     html[data-theme="indigo-lemon"] {
-      --bg: #1F2233; --surface: #282C40; --surface-alt: #323750;
-      --ink: #EDEAE0; --ink-muted: #C8C4B4; --ink-faint: #9B99A8;
-      --border: #3E4460; --border-strong: #CFC586;
-      --accent: #CFC586; --accent-ink: #1F2233;
-      --emerald: #C8BE7E; --emerald-bg: #2B2D38; --emerald-border: #8A845D;
-      --amber-bg: #332E24; --amber-border: #B5A76B;
-      --crimson-bg: #362229; --crimson-border: #D98A8A;
+      --bg: #26426B; --surface: #305080; --surface-alt: #3B5F96;
+      --ink: #FFFDF4; --ink-muted: #DFEBFA; --ink-faint: #B8D0F0;
+      --border: #5277AD; --border-strong: #FACC15;
+      --accent: #FACC15; --accent-ink: #172A45;
+      --emerald: #FDE047; --emerald-bg: #203A5E; --emerald-border: #FACC15;
+      --amber-bg: #464B23; --amber-border: #FDE047;
+      --crimson-bg: #542B3E; --crimson-border: #FDA4AF;
     }
     html[data-theme="grey-iceblue"] {
       --bg: #343330; --surface: #3F3D39; --surface-alt: #4A4843;
@@ -372,10 +371,10 @@
       <span class="theme-divider" aria-hidden="true"></span>
       <div class="theme-group">
         <span class="theme-group-label">Dark</span>
-        <button type="button" class="theme-chip active" data-set-theme="slate-emerald"><span class="theme-dot" style="background:#1E293B;border-color:#10B981;"></span>Slate &amp; Emerald</button>
-        <button type="button" class="theme-chip" data-set-theme="indigo-lemon"><span class="theme-dot" style="background:#1F2233;border-color:#CFC586;"></span>Indigo &amp; Muted Lemon</button>
+        <button type="button" class="theme-chip active" data-set-theme="black-white"><span class="theme-dot" style="background:#171A1F;border-color:#EAE8E1;"></span>Cool Grey &amp; Off-White</button>
+        <button type="button" class="theme-chip" data-set-theme="slate-emerald"><span class="theme-dot" style="background:#1E293B;border-color:#10B981;"></span>Slate &amp; Emerald</button>
+        <button type="button" class="theme-chip" data-set-theme="indigo-lemon"><span class="theme-dot" style="background:#26426B;border-color:#FACC15;"></span>Blue &amp; Vibrant Yellow</button>
         <button type="button" class="theme-chip" data-set-theme="grey-iceblue"><span class="theme-dot" style="background:#343330;border-color:#A7D2E6;"></span>Grey &amp; Ice Blue</button>
-        <button type="button" class="theme-chip" data-set-theme="black-white"><span class="theme-dot" style="background:#171A1F;border-color:#EAE8E1;"></span>Cool Grey &amp; Off-White</button>
       </div>
     </div>
   </div>
@@ -390,7 +389,6 @@
       <button class="tab-btn" data-tab="branding">Branding</button>
       <button class="tab-btn" data-tab="ux">UX</button>
       <button class="tab-btn" data-tab="print">Print</button>
-      <button class="tab-btn" data-tab="brandkit">Brand Kit</button>
       <button id="captions-tab-btn" class="tab-btn" data-tab="captions">Captions</button>
     </div>
   </nav>
@@ -843,6 +841,23 @@
         <button id="print-apply-rec-fmt" type="button" class="btn btn-outline btn-sm">Switch to Recommended</button>
       </div>
 
+      <!-- UPLOAD BRANDING BRIEF TO STYLE NEWSPAPER, FLYER & MAGAZINE -->
+      <div class="subcard" style="display:flex;flex-direction:column;gap:0.65rem;">
+        <div class="field-row">
+          <div>
+            <span class="fl" style="margin:0;color:var(--accent);">Upload Branding Brief (.md / .txt) — Updates Newspaper, Flyer &amp; Magazine</span>
+            <div style="font-size:0.84rem;color:var(--ink-muted);">Applies your brief's 60/30/10 colour palette, masthead label, typography pairing, and tone across all 3 print formats.</div>
+          </div>
+          <div style="display:flex;gap:0.45rem;align-items:center;flex-wrap:wrap;">
+            <input id="print-brief-input" type="file" accept=".md,.txt,.markdown" style="max-width:255px;" />
+            <button id="print-sync-active-brief-btn" type="button" class="btn btn-outline btn-sm">Use Active Branding Brief</button>
+            <button id="print-fill-brief-copy-btn" type="button" class="btn btn-outline btn-sm hidden">Apply Brief Copy</button>
+            <button id="print-clear-brief-btn" type="button" class="btn btn-outline btn-sm hidden">Clear Brief</button>
+          </div>
+        </div>
+        <div id="print-brief-summary" class="hidden" style="display:flex;flex-wrap:wrap;align-items:center;gap:0.5rem;font-size:0.84rem;"></div>
+      </div>
+
       <div class="grid-3">
         <div>
           <span class="fl">Print Template</span>
@@ -869,7 +884,7 @@
 
       <div class="field-row">
         <div>
-          <span class="fl">3 Colourways for <span id="print-cw-fmt-label">Newspaper</span></span>
+          <span class="fl">Colourways for <span id="print-cw-fmt-label">Newspaper</span></span>
           <div id="print-colourways" class="seg-group"></div>
         </div>
       </div>
@@ -910,23 +925,24 @@
       <div id="audit-print" class="audit-grid"></div>
     </section>
 
-    <!-- ==================== BRANDING (BENCHMARK-FIRST COPY BRIEF) ==================== -->
+    <!-- ==================== BRANDING (COMPLETE BRIEF + VISUAL BRAND KIT) ==================== -->
     <section id="tab-branding" class="card domain-panel hidden">
       <div class="field-row">
         <div>
-          <div style="font-size:0.9rem;color:var(--ink-muted);">Step 1: Search or enter benchmarks and write your brand idea. Step 2: Generate a comparative Copy Brief.</div>
+          <div style="font-size:0.9rem;color:var(--ink-muted);">Complete Brand Brief: Benchmark AI, comparative study, strategic foundation, copy ladder, voice guardrails, and synced colour system.</div>
         </div>
-        <div style="display:flex;gap:0.45rem;align-items:center;">
-          <button id="brand-export-btn" type="button" class="btn btn-outline btn-sm">Export Brand Brief (.md)</button>
+        <div style="display:flex;gap:0.45rem;align-items:center;flex-wrap:wrap;">
+          <button id="brand-send-to-print-btn" type="button" class="btn btn-outline btn-sm">Apply Brief to Print ↗</button>
+          <button id="brand-export-btn" type="button" class="btn btn-outline btn-sm">Export Complete Brief (.md)</button>
           <span id="brand-verdict-badge" class="badge">Ready</span>
         </div>
       </div>
 
-      <div id="brand-status-strip" class="status-strip">Start with Benchmark AI and your brand idea below. Changing the industry preset never alters your copy.</div>
+      <div id="brand-status-strip" class="status-strip">Start with Benchmark AI and your brand idea below. Changing the industry never alters your copy.</div>
       <div id="brand-boost-box" class="boost-banner hidden">Great copy. Here's another idea you can try.</div>
       <div id="brand-swap-box" class="mismatch-banner hidden"></div>
 
-      <!-- STEP 1A: BENCHMARK AI UP TOP (FIRST INTERACTION) -->
+      <!-- STEP 1: BENCHMARK AI UP TOP (FIRST INTERACTION) -->
       <div class="subcard" style="display:flex;flex-direction:column;gap:0.75rem;">
         <div class="field-row">
           <div>
@@ -957,14 +973,14 @@
         <div id="brand-inspo-grid" class="grid-2 hidden"></div>
       </div>
 
-      <!-- STEP 1B: BRAND IDEA -->
+      <!-- STEP 2: BRAND IDEA -->
       <div>
         <label class="fl" for="brand-idea">2. Your Brand Idea / Positioning Draft (Preserved on Industry Change)</label>
         <textarea id="brand-idea" class="editorial-box" rows="3" placeholder="What do you sell, who is it for, and what cliché or competitor flaw do you refuse to accept?"></textarea>
       </div>
 
       <div class="field-row">
-        <button id="brand-run-btn" type="button" class="btn btn-primary">Create Brand Copy Brief (AI)</button>
+        <button id="brand-run-btn" type="button" class="btn btn-primary">Create Complete Brand Brief (AI)</button>
         <span style="font-size:0.84rem;color:var(--ink-muted);">Requires your brand idea + at least 1 benchmark above.</span>
       </div>
 
@@ -1027,59 +1043,52 @@
         </div>
       </div>
 
-      <div id="audit-branding" class="audit-grid"></div>
-    </section>
-
-    <!-- ==================== BRAND KIT (COLOUR WHEEL & 60/30/10 SYSTEM) ==================== -->
-    <section id="tab-brandkit" class="card domain-panel hidden">
-      <div class="field-row">
-        <div>
-          <div style="font-size:0.9rem;color:var(--ink-muted);">Anchor palette, Adobe harmony wheel, 60/30/10 layout split, and AI colour-system guidance synced to your Brand Brief.</div>
-        </div>
-        <span id="bk-verdict-badge" class="badge">Ready</span>
-      </div>
-
-      <div id="bk-status-strip" class="status-strip">Pick 1 or 2 anchor colours (or load a benchmark palette from Branding) and generate colour-system guidance.</div>
-
-      <div class="grid-3">
-        <div>
-          <label class="fl" for="bk-industry">Industry (Synced with Branding)</label>
-          <select id="bk-industry"></select>
-        </div>
-        <div>
-          <span class="fl">Anchor Color 1 (Primary)</span>
-          <div class="swatch-chip" style="width:100%;justify-content:space-between;">
-            <input id="brand-c1" type="color" value="#D88CA8" />
-            <span id="brand-c1-hex" class="mono">#D88CA8</span>
-          </div>
-        </div>
-        <div>
-          <div class="field-row">
-            <span class="fl" style="margin:0;">Anchor Color 2 (Optional)</span>
-            <label style="font-size:0.8rem;display:inline-flex;align-items:center;gap:0.25rem;cursor:pointer;">
-              <input id="brand-use-c2" type="checkbox" checked /> Enable
-            </label>
-          </div>
-          <div id="brand-c2-box" class="swatch-chip" style="width:100%;justify-content:space-between;margin-top:0.25rem;">
-            <input id="brand-c2" type="color" value="#6B3A7D" />
-            <span id="brand-c2-hex" class="mono">#6B3A7D</span>
-          </div>
-        </div>
-      </div>
-
-      <div class="field-row">
-        <button id="bk-run-btn" type="button" class="btn btn-primary">Generate Colour System Guidance (AI)</button>
-        <span style="font-size:0.84rem;color:var(--ink-muted);">Uses your active Brand Idea (if written) + Anchor Colours.</span>
-      </div>
-
-      <div class="subcard">
-        <div class="field-row" style="margin-bottom:0.65rem;">
+      <!-- MERGED BRAND KIT: VISUAL IDENTITY & COLOUR SYSTEM -->
+      <div class="subcard" style="display:flex;flex-direction:column;gap:0.85rem;">
+        <div class="field-row">
           <div>
-            <span class="badge badge-rec">Recommended Colour System</span>
-            <strong id="brand-rec-name" style="margin-left:0.45rem;">Analogous</strong>
-            <span id="brand-rec-why" style="font-size:0.88rem;color:var(--ink-muted);margin-left:0.35rem;"></span>
+            <span class="fl" style="margin:0;color:var(--accent);">Brand Kit &amp; Colour System (60 / 30 / 10 + Adobe Harmonies)</span>
+            <div style="font-size:0.86rem;color:var(--ink-muted);">Set 1–2 anchor colours or load a benchmark palette above. Syncs directly into your exported brief and Print Studio.</div>
+          </div>
+          <span id="bk-verdict-badge" class="badge">Synced</span>
+        </div>
+
+        <div id="bk-status-strip" class="status-strip">Pick anchor colours or click <strong>Generate Colour System Guidance (AI)</strong> to tailor all 8 harmonies to your brief.</div>
+
+        <div class="grid-2">
+          <div>
+            <span class="fl">Anchor Color 1 (Primary)</span>
+            <div class="swatch-chip" style="width:100%;justify-content:space-between;">
+              <input id="brand-c1" type="color" value="#D88CA8" />
+              <span id="brand-c1-hex" class="mono">#D88CA8</span>
+            </div>
+          </div>
+          <div>
+            <div class="field-row">
+              <span class="fl" style="margin:0;">Anchor Color 2 (Optional)</span>
+              <label style="font-size:0.8rem;display:inline-flex;align-items:center;gap:0.25rem;cursor:pointer;">
+                <input id="brand-use-c2" type="checkbox" checked /> Enable
+              </label>
+            </div>
+            <div id="brand-c2-box" class="swatch-chip" style="width:100%;justify-content:space-between;margin-top:0.25rem;">
+              <input id="brand-c2" type="color" value="#6B3A7D" />
+              <span id="brand-c2-hex" class="mono">#6B3A7D</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="field-row">
+          <div style="display:flex;gap:0.45rem;flex-wrap:wrap;">
+            <button id="bk-run-btn" type="button" class="btn btn-primary btn-sm">Generate Colour System Guidance (AI)</button>
+            <button id="brand-reset-colors-btn" type="button" class="btn btn-outline btn-sm">Use Industry Starter Colours</button>
           </div>
           <span id="brand-active-harmony-label" class="badge">Analogous</span>
+        </div>
+
+        <div>
+          <span class="badge badge-rec">Recommended Colour System</span>
+          <strong id="brand-rec-name" style="margin-left:0.45rem;">Analogous</strong>
+          <span id="brand-rec-why" style="font-size:0.88rem;color:var(--ink-muted);margin-left:0.35rem;"></span>
         </div>
 
         <div class="grid-2" style="align-items:center;">
@@ -1095,17 +1104,18 @@
             <div id="brand-active-guide" style="font-size:0.9rem;line-height:1.55;display:flex;flex-direction:column;gap:0.35rem;"></div>
           </div>
         </div>
+
+        <details class="harm-drawer">
+          <summary>
+            <span>Compare all 8 Adobe Color Harmonies (Positioning &amp; Design Logic)</span>
+            <span class="badge">Expand ▾</span>
+          </summary>
+          <div id="brand-variations-grid" class="grid-2" style="margin-top:0.8rem;"></div>
+        </details>
       </div>
 
-      <details class="harm-drawer">
-        <summary>
-          <span>Compare all 8 Adobe Color Harmonies (Positioning &amp; Design Logic)</span>
-          <span class="badge">Expand ▾</span>
-        </summary>
-        <div id="brand-variations-grid" class="grid-2" style="margin-top:0.8rem;"></div>
-      </details>
+      <div id="audit-branding" class="audit-grid"></div>
     </section>
-
 
     <!-- ==================== CAPTIONS ==================== -->
     <section id="tab-captions" class="card domain-panel hidden">
@@ -1308,9 +1318,9 @@
 
   <script>
     (function () {
-      const STATE_KEY = 'ctc_v8_state';
+      const STATE_KEY = 'ctc_v9_state';
 
-      const freshState = () => ({ theme: 'slate-emerald' });
+      const freshState = () => ({ theme: 'black-white' });
 
       let state = (() => {
         try { return { ...freshState(), ...JSON.parse(localStorage.getItem(STATE_KEY) || '{}') }; }
@@ -1320,7 +1330,7 @@
       let workerUrl = localStorage.getItem('ctc_worker_url') || 'https://crackthecopy-proxy.aditya-mclaughlin-roy-97.workers.dev';
       let sheetUrl = localStorage.getItem('ctc_sheet_url') || 'https://script.google.com/macros/s/AKfycbzfJp-RmxUxlRMjzD6t_OUnp6LXg51u5N8A_2UzVLzc3iGjAYGsUK2vK9_bp6wet_Tk0g/exec';
       let activeDomain = 'finance';
-      const domainAllMet = { finance: false, medical: false, fashion: false, performance: false, ux: false, print: false, branding: false, brandkit: false };
+      const domainAllMet = { finance: false, medical: false, fashion: false, performance: false, ux: false, print: false, branding: false };
 
       const esc = (s) => String(s || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
 
@@ -2376,7 +2386,7 @@
       });
 
       // ============================================================
-      // PRINT
+      // PRINT (WITH BRANDING BRIEF UPLOAD & DYNAMIC VISUAL STYLING)
       // ============================================================
       const PRINT_FONTS = {
         lato:         { family: "'Lato', sans-serif", label: 'Lato' },
@@ -2403,10 +2413,241 @@
         ]
       };
 
+      const DEFAULT_PRINT_HEADLINE = 'Built for mornings that refuse instant coffee.';
+
       let printFormat = 'newspaper';
       const activePrintCwIdx = { newspaper: 0, flyer: 0, magazine: 0 };
       let aiRecommendedFontId = '';
       let recommendedPrintFmt = 'newspaper';
+      let loadedPrintBrief = null;
+
+      function hexToRgb(hex) {
+        const m = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(String(hex || '').trim());
+        if (!m) return { r: 30, g: 41, b: 59 };
+        return { r: parseInt(m[1], 16), g: parseInt(m[2], 16), b: parseInt(m[3], 16) };
+      }
+
+      function rgbToHex(r, g, b) {
+        const c = (n) => Math.max(0, Math.min(255, Math.round(n))).toString(16).padStart(2, '0');
+        return `#${c(r)}${c(g)}${c(b)}`.toUpperCase();
+      }
+
+      function mixHex(hexA, hexB, weightA) {
+        const a = hexToRgb(hexA), b = hexToRgb(hexB);
+        const w = Math.max(0, Math.min(1, weightA));
+        return rgbToHex(a.r * w + b.r * (1 - w), a.g * w + b.g * (1 - w), a.b * w + b.b * (1 - w));
+      }
+
+      function relLuminance(hex) {
+        const { r, g, b } = hexToRgb(hex);
+        const f = (v) => { const s = v / 255; return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4); };
+        return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+      }
+
+      function contrastRatio(hexA, hexB) {
+        const l1 = relLuminance(hexA), l2 = relLuminance(hexB);
+        return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+      }
+
+      function ensureReadableHex(fgHex, bgHex, minRatio) {
+        if (contrastRatio(fgHex, bgHex) >= minRatio) return fgHex;
+        const target = contrastText(bgHex);
+        for (let step = 0.2; step <= 1.01; step += 0.15) {
+          const candidate = mixHex(target, fgHex, step);
+          if (contrastRatio(candidate, bgHex) >= minRatio) return candidate;
+        }
+        return target;
+      }
+
+      function inferFontFromBrief(brief) {
+        const blob = `${brief.title || ''} ${brief.harmony || ''} ${brief.tone || ''} ${brief.designCue || ''}`.toLowerCase();
+        if (/\b(luxury|editorial|heritage|literary|fashion|serif|playfair|shades|compound|quiet)\b/i.test(blob)) return 'playfair';
+        if (/\b(warm|botanical|coffee|organic|wellness|calm|craft|analogous|merriweather|natural)\b/i.test(blob)) return 'merriweather';
+        if (/\b(bold|streetwear|disrupt|kinetic|poster|complementary|triad|montserrat|rebel|energy)\b/i.test(blob)) return 'montserrat';
+        return 'lato';
+      }
+
+      function buildBriefPrintColourways(brief) {
+        const p60 = brief.palette[0] || '#1E293B';
+        const p30 = brief.palette[1] || p60;
+        const p10 = brief.palette[2] || p30;
+        const label = brief.shortName ? `Brand: ${brief.shortName}` : 'Brand Brief';
+
+        // 1. Newspaper: Subtle brand-tinted newsprint, deep brand-tinted ink, crisp brand border & CTA bar
+        const newsBg = mixHex('#FAF8F3', p60, 0.87);
+        const newsInk = ensureReadableHex(mixHex('#141416', p60, 0.76), newsBg, 9.0);
+        const newsMuted = mixHex(newsInk, newsBg, 0.70);
+        const newsBorder = ensureReadableHex(p60, newsBg, 3.2);
+        const newsAccentBg = relLuminance(p60) > 0.78 ? ensureReadableHex(p30, newsBg, 4.5) : p60;
+        const newsAccentInk = contrastText(newsAccentBg);
+
+        // 2. Flyer: Bold full-bleed 60% base poster, high-contrast 10% accent headline & 30%/10% CTA
+        const flyerBg = p60;
+        const flyerInk = contrastText(flyerBg);
+        const flyerMuted = mixHex(flyerInk, flyerBg, 0.80);
+        const flyerHl = ensureReadableHex(p10, flyerBg, 4.5);
+        const flyerBorder = ensureReadableHex(p10, flyerBg, 2.8);
+        const flyerAccentBg = contrastRatio(p10, flyerBg) >= 2.6 ? p10 : (contrastRatio(p30, flyerBg) >= 2.6 ? p30 : flyerInk);
+        const flyerAccentInk = contrastText(flyerAccentBg);
+
+        // 3. Magazine: Soft 30%-tinted editorial page, bold 60% art block with 10% accent stripe & rule
+        const magBg = mixHex('#FFFFFF', p30, 0.90);
+        const magInk = ensureReadableHex(mixHex('#141418', p60, 0.78), magBg, 9.0);
+        const magMuted = mixHex(magInk, magBg, 0.68);
+        const magArtBg = p60;
+        const magArtInk = contrastText(magArtBg);
+        const magBorder = ensureReadableHex(p30, magBg, 2.8);
+        const magAccent = ensureReadableHex(p10, magArtBg, 3.2);
+
+        return {
+          newspaper: {
+            id: 'brand-brief', name: label, isBrandBrief: true,
+            bg: newsBg, ink: newsInk, muted: newsMuted, border: newsBorder,
+            accentBg: newsAccentBg, accentInk: newsAccentInk, swatchBar: [p60, p30, p10],
+            editionLabel: (brief.shortName || 'BRAND BRIEF').toUpperCase()
+          },
+          flyer: {
+            id: 'brand-brief', name: label, isBrandBrief: true,
+            bg: flyerBg, ink: flyerInk, muted: flyerMuted, border: flyerBorder,
+            accentBg: flyerAccentBg, accentInk: flyerAccentInk, hl: flyerHl, swatchBar: [p60, p30, p10],
+            editionLabel: (brief.shortName || 'BRAND BRIEF').toUpperCase()
+          },
+          magazine: {
+            id: 'brand-brief', name: label, isBrandBrief: true,
+            bg: magBg, ink: magInk, muted: magMuted, border: magBorder,
+            artBg: magArtBg, artInk: magArtInk, artAccent: magAccent, swatchBar: [p60, p30, p10],
+            editionLabel: (brief.shortName || 'BRAND BRIEF').toUpperCase()
+          }
+        };
+      }
+
+      function parseBrandBriefText(rawText, filename) {
+        const text = String(rawText || '');
+        const cleanVal = (s) => String(s || '').replace(/^[*_\s]+|[*_\s]+$/g, '').trim();
+        const grab = (re) => {
+          const m = text.match(re);
+          return m ? cleanVal(m[1]) : '';
+        };
+
+        const titleMatch = grab(/^#\s*Brand[^—\n-]*[—-]\s*(.+)$/im) || grab(/^#\s*(.+)$/im);
+        const fallbackName = String(filename || 'Brand Brief').replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim();
+        const title = titleMatch || fallbackName;
+        const shortName = title.length > 26 ? title.slice(0, 25).trim() + '…' : title;
+
+        const baseHex = grab(/60%\s*Base[^#\n]*(#[0-9a-fA-F]{6})/i);
+        const surfHex = grab(/30%\s*Surface[^#\n]*(#[0-9a-fA-F]{6})/i);
+        const accHex = grab(/10%\s*Accent[^#\n]*(#[0-9a-fA-F]{6})/i);
+        const allHexes = [...new Set((text.match(/#[0-9a-fA-F]{6}\b/g) || []).map(h => h.toUpperCase()))];
+
+        let p60 = (baseHex || allHexes[0] || '#1E293B').toUpperCase();
+        let p30 = (surfHex || allHexes[1] || '').toUpperCase();
+        let p10 = (accHex || allHexes[2] || '').toUpperCase();
+
+        const baseHsl = hexToHsl(p60);
+        if (!p30) p30 = hslToHex(baseHsl.h + 24, Math.max(20, baseHsl.s - 10), Math.min(82, baseHsl.l + 14));
+        if (!p10) p10 = hslToHex(baseHsl.h + 180, Math.min(85, Math.max(45, baseHsl.s + 15)), 58);
+
+        const harmony = grab(/Colour\s*System\s*\(([^)]+)\)/i) || grab(/Recommended\s*Harmony[^:\n]*:\s*(.+)$/im);
+        const positioning = grab(/Positioning\s*Line[^:\n]*:\*{0,2}\s*(.+)$/im);
+        const tagline = grab(/Tagline[^:\n]*:\*{0,2}\s*(.+)$/im);
+        const bio = grab(/Bio(?:\s*\/\s*About\s*Blurb)?[^:\n]*:\*{0,2}\s*(.+)$/im);
+        const proposition = grab(/Single-Minded\s*Proposition[^:\n]*:\*{0,2}\s*(.+)$/im);
+        const personality = grab(/Personality[^:\n]*:\*{0,2}\s*(.+)$/im) || grab(/Tonality[^:\n]*:\*{0,2}\s*(.+)$/im);
+        const designCue = grab(/Design\s*System\s*Cue[^:\n]*:\*{0,2}\s*(.+)$/im);
+
+        const extractList = (headingRe) => {
+          const m = text.match(headingRe);
+          if (!m) return [];
+          return m[1].split('\n').map(l => l.replace(/^\s*[-*•]\s*/, '').trim()).filter(Boolean).slice(0, 6);
+        };
+        const weSay = extractList(/###\s*We\s*Say\s*\n([\s\S]*?)(?=\n##|\n###|$)/i);
+        const weNeverSay = extractList(/###\s*We\s*Never\s*Say\s*\n([\s\S]*?)(?=\n##|\n###|$)/i);
+
+        return {
+          title,
+          shortName,
+          palette: [p60, p30, p10],
+          harmony: harmony || 'Custom',
+          positioning,
+          tagline,
+          bio,
+          proposition,
+          tone: personality || '',
+          designCue: designCue || '',
+          weSay,
+          weNeverSay,
+          fontId: inferFontFromBrief({ title, harmony, tone: personality, designCue })
+        };
+      }
+
+      function applyBriefCopyToPrintFields(brief) {
+        if (!brief) return;
+        if (brief.tagline) document.getElementById('print-headline').value = brief.tagline;
+        if (brief.proposition || brief.positioning) {
+          document.getElementById('print-subhead').value = brief.proposition || brief.positioning;
+        }
+        const bodyParts = [brief.positioning, brief.bio].filter(Boolean);
+        const uniqueBody = [...new Set(bodyParts)].join(' ');
+        if (uniqueBody) document.getElementById('print-body').value = uniqueBody;
+        if (brief.tone) document.getElementById('print-tone').value = brief.tone;
+        renderPrint();
+      }
+
+      function applyBrandBriefToPrint(brief, sourceLabel) {
+        loadedPrintBrief = {
+          ...brief,
+          colourways: buildBriefPrintColourways(brief)
+        };
+
+        // Select the new dynamic Brand Brief colourway (index 0) across all 3 print formats
+        activePrintCwIdx.newspaper = 0;
+        activePrintCwIdx.flyer = 0;
+        activePrintCwIdx.magazine = 0;
+
+        if (brief.fontId && PRINT_FONTS[brief.fontId]) {
+          document.getElementById('print-font').value = brief.fontId;
+        }
+        if (brief.tone) {
+          document.getElementById('print-tone').value = brief.tone;
+        }
+
+        // Auto-fill copy only if the default sample headline is still untouched; otherwise let user click Apply Brief Copy
+        const hasBriefCopy = Boolean(brief.tagline || brief.positioning || brief.bio || brief.proposition);
+        if (hasBriefCopy && document.getElementById('print-headline').value.trim() === DEFAULT_PRINT_HEADLINE) {
+          applyBriefCopyToPrintFields(brief);
+        }
+
+        const sumEl = document.getElementById('print-brief-summary');
+        const dots = brief.palette.map((hx, idx) => {
+          const pct = idx === 0 ? '60%' : idx === 1 ? '30%' : '10%';
+          return `<span class="swatch-chip"><span class="swatch-dot" style="background:${esc(hx)};"></span><span class="mono">${pct} ${esc(hx)}</span></span>`;
+        }).join('');
+        sumEl.innerHTML = `
+          <span class="badge badge-keep">Brand Brief Active</span>
+          <strong>${esc(brief.title)}</strong>
+          ${brief.harmony ? `<span class="badge">${esc(brief.harmony)}</span>` : ''}
+          ${PRINT_FONTS[brief.fontId] ? `<span class="badge">Font: ${esc(PRINT_FONTS[brief.fontId].label)}</span>` : ''}
+          <div style="display:flex;gap:0.35rem;flex-wrap:wrap;">${dots}</div>
+        `;
+        sumEl.classList.remove('hidden');
+        document.getElementById('print-clear-brief-btn').classList.remove('hidden');
+        document.getElementById('print-fill-brief-copy-btn').classList.toggle('hidden', !hasBriefCopy);
+
+        setStatusStrip(
+          'print-status-strip',
+          `<strong>Brand Brief applied (${esc(sourceLabel || brief.title)}):</strong> Newspaper, Flyer, and Magazine now reflect your brief's 60/30/10 palette and typography.`,
+          'live'
+        );
+        renderPrint();
+      }
+
+      function getPrintColourwaysForFormat(fmt) {
+        const base = PRINT_COLOURWAYS[fmt] || [];
+        if (loadedPrintBrief && loadedPrintBrief.colourways && loadedPrintBrief.colourways[fmt]) {
+          return [loadedPrintBrief.colourways[fmt], ...base];
+        }
+        return base;
+      }
 
       function computeGridRecommendation(h, s, b) {
         const hw = h.split(/\s+/).filter(Boolean).length;
@@ -2418,7 +2659,8 @@
       }
 
       function renderPrintColourways() {
-        const list = PRINT_COLOURWAYS[printFormat];
+        const list = getPrintColourwaysForFormat(printFormat);
+        if (activePrintCwIdx[printFormat] >= list.length) activePrintCwIdx[printFormat] = 0;
         document.getElementById('print-cw-fmt-label').textContent = printFormat.charAt(0).toUpperCase() + printFormat.slice(1);
         const wrap = document.getElementById('print-colourways');
         wrap.innerHTML = list.map((cw, idx) => `
@@ -2438,7 +2680,8 @@
         const b = document.getElementById('print-body').value.trim() || 'Body copy renders cleanly inside the template.';
         const c = document.getElementById('print-cta').value.trim() || 'Visit yourbrand.com';
         const fontObj = PRINT_FONTS[document.getElementById('print-font').value] || PRINT_FONTS.lato;
-        const cw = PRINT_COLOURWAYS[printFormat][activePrintCwIdx[printFormat]] || PRINT_COLOURWAYS[printFormat][0];
+        const list = getPrintColourwaysForFormat(printFormat);
+        const cw = list[activePrintCwIdx[printFormat]] || list[0];
         const stage = document.getElementById('print-stage');
 
         renderPrintColourways();
@@ -2454,12 +2697,17 @@
         stage.style.color = cw.ink;
         stage.style.borderColor = cw.border;
 
+        const swatchDotsHtml = Array.isArray(cw.swatchBar)
+          ? `<span style="display:inline-flex;gap:4px;vertical-align:middle;margin-left:8px;">${cw.swatchBar.map(hx => `<span style="width:9px;height:9px;border-radius:50%;background:${esc(hx)};border:1px solid rgba(128,128,128,0.45);display:inline-block;"></span>`).join('')}</span>`
+          : '';
+
         if (printFormat === 'newspaper') {
+          const masthead = cw.editionLabel ? `${cw.editionLabel} EDITION` : 'THE MORNING EDITION';
           stage.style.textAlign = 'left';
           stage.innerHTML = `
             <div>
-              <div style="display:flex;justify-content:space-between;border-bottom:2px solid ${cw.border};padding-bottom:0.35rem;font-size:0.7rem;letter-spacing:0.1em;text-transform:uppercase;">
-                <span>THE MORNING EDITION</span><span>${esc(fontObj.label)} · ${esc(cw.name)}</span>
+              <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid ${cw.border};padding-bottom:0.35rem;font-size:0.7rem;letter-spacing:0.1em;text-transform:uppercase;">
+                <span>${esc(masthead)}${swatchDotsHtml}</span><span>${esc(fontObj.label)} · ${esc(cw.name)}</span>
               </div>
               <h3 style="font-size:1.85rem;line-height:1.15;margin:0.9rem 0 0.45rem;font-weight:700;">${esc(h)}</h3>
               <p style="font-style:italic;font-size:1rem;color:${cw.muted};margin:0 0 0.85rem;padding-bottom:0.65rem;border-bottom:1px solid ${cw.border};">${esc(s)}</p>
@@ -2468,9 +2716,10 @@
             <div style="margin-top:1.2rem;background:${cw.accentBg};color:${cw.accentInk};padding:0.6rem 0.9rem;text-align:center;font-size:0.88rem;font-weight:700;border-radius:4px;">${esc(c)}</div>
           `;
         } else if (printFormat === 'flyer') {
+          const badgePrefix = cw.editionLabel ? `${cw.editionLabel} · FLYER` : 'FLYER';
           stage.style.textAlign = 'center';
           stage.innerHTML = `
-            <div style="padding:0.35rem 0.7rem;background:${cw.accentBg};color:${cw.accentInk};font-weight:700;font-size:0.72rem;letter-spacing:0.12em;text-transform:uppercase;border-radius:4px;align-self:center;">FLYER · ${esc(fontObj.label)} · ${esc(cw.name)}</div>
+            <div style="padding:0.35rem 0.7rem;background:${cw.accentBg};color:${cw.accentInk};font-weight:700;font-size:0.72rem;letter-spacing:0.12em;text-transform:uppercase;border-radius:4px;align-self:center;">${esc(badgePrefix)} · ${esc(fontObj.label)} · ${esc(cw.name)}</div>
             <div style="margin:1.1rem 0;">
               <h3 style="font-size:2.05rem;line-height:1.1;margin:0 0 0.6rem;text-transform:uppercase;color:${cw.hl || cw.ink};">${esc(h)}</h3>
               <p style="font-size:1.02rem;font-weight:700;margin:0 0 0.85rem;">${esc(s)}</p>
@@ -2479,19 +2728,20 @@
             <div style="background:${cw.accentBg};color:${cw.accentInk};padding:0.72rem 1rem;border-radius:8px;font-size:0.94rem;font-weight:700;">${esc(c)}</div>
           `;
         } else {
+          const spreadLabel = cw.editionLabel ? `${cw.editionLabel} SPREAD` : 'MAGAZINE SPREAD';
           stage.style.textAlign = 'left';
           stage.innerHTML = `
-            <div class="print-mag-art" style="background:${cw.artBg};color:${cw.artInk};">
-              <span style="font-size:0.68rem;letter-spacing:0.14em;text-transform:uppercase;opacity:0.8;">MAGAZINE SPREAD · ${esc(fontObj.label)}</span>
+            <div class="print-mag-art" style="background:${cw.artBg};color:${cw.artInk};${cw.artAccent ? `border-top:5px solid ${cw.artAccent};` : ''}">
+              <span style="font-size:0.68rem;letter-spacing:0.14em;text-transform:uppercase;opacity:0.85;">${esc(spreadLabel)} · ${esc(fontObj.label)}</span>
               <div style="font-size:1.4rem;font-weight:700;line-height:1.2;margin-top:0.4rem;">${esc(h)}</div>
             </div>
             <div style="display:flex;flex-direction:column;justify-content:space-between;height:100%;gap:0.75rem;">
               <div>
-                <div style="font-size:0.68rem;letter-spacing:0.12em;text-transform:uppercase;color:${cw.muted};">${esc(cw.name)}</div>
+                <div style="font-size:0.68rem;letter-spacing:0.12em;text-transform:uppercase;color:${cw.muted};">${esc(cw.name)}${swatchDotsHtml}</div>
                 <p style="font-size:1.06rem;font-weight:700;line-height:1.35;margin:0.5rem 0;">${esc(s)}</p>
                 <p style="font-size:0.9rem;line-height:1.65;color:${cw.muted};margin:0;">${esc(b)}</p>
               </div>
-              <div style="border-top:1.5px solid ${cw.border};padding-top:0.6rem;font-size:0.86rem;font-weight:700;">${esc(c)}</div>
+              <div style="border-top:2px solid ${cw.border};padding-top:0.6rem;font-size:0.86rem;font-weight:700;">${esc(c)}</div>
             </div>
           `;
         }
@@ -2511,6 +2761,45 @@
           { id: 'cliche', name: 'Zero Print Clichés', pass: !cliche, detail: cliche ? 'Generic fluff flagged' : 'Sharp copy' }
         ]);
       }
+
+      document.getElementById('print-brief-input').addEventListener('change', async (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        try {
+          const text = await file.text();
+          const brief = parseBrandBriefText(text, file.name);
+          applyBrandBriefToPrint(brief, file.name);
+          showToast(`Loaded Brand Brief "${file.name}" into Newspaper, Flyer & Magazine.`);
+        } catch (_) {
+          showToast('Could not read that file — upload a .md or .txt Brand Brief.');
+        }
+      });
+
+      document.getElementById('print-sync-active-brief-btn').addEventListener('click', () => {
+        const brief = buildCurrentBrandingBriefObject();
+        applyBrandBriefToPrint(brief, 'Active Branding Tab');
+        showToast('Synced active Branding brief & colour system into Print.');
+      });
+
+      document.getElementById('print-fill-brief-copy-btn').addEventListener('click', () => {
+        if (!loadedPrintBrief) return;
+        applyBriefCopyToPrintFields(loadedPrintBrief);
+        showToast('Applied Tagline, Positioning & Bio from Brand Brief.');
+      });
+
+      document.getElementById('print-clear-brief-btn').addEventListener('click', () => {
+        loadedPrintBrief = null;
+        document.getElementById('print-brief-input').value = '';
+        document.getElementById('print-brief-summary').innerHTML = '';
+        document.getElementById('print-brief-summary').classList.add('hidden');
+        document.getElementById('print-clear-brief-btn').classList.add('hidden');
+        document.getElementById('print-fill-brief-copy-btn').classList.add('hidden');
+        activePrintCwIdx.newspaper = 0;
+        activePrintCwIdx.flyer = 0;
+        activePrintCwIdx.magazine = 0;
+        setStatusStrip('print-status-strip', 'Brand Brief cleared. Default Newspaper, Flyer & Magazine colourways restored.');
+        renderPrint();
+      });
 
       document.querySelectorAll('[data-print-fmt]').forEach(btn => {
         btn.addEventListener('click', () => {
@@ -2545,14 +2834,25 @@
 
       document.getElementById('print-run-btn').addEventListener('click', async () => {
         const wasAllMet = domainAllMet.print;
-        const res = await callWorker('print', {
+        const payload = {
           headline: document.getElementById('print-headline').value.trim(),
           subhead: document.getElementById('print-subhead').value.trim(),
           body: document.getElementById('print-body').value.trim(),
           cta: document.getElementById('print-cta').value.trim(),
           format: printFormat,
           tone: document.getElementById('print-tone').value.trim()
-        }, document.getElementById('print-run-btn'), 'print-status-strip');
+        };
+        if (loadedPrintBrief) {
+          payload.brandBrief = {
+            title: loadedPrintBrief.title,
+            positioning: loadedPrintBrief.positioning,
+            tone: loadedPrintBrief.tone,
+            weSay: loadedPrintBrief.weSay,
+            weNeverSay: loadedPrintBrief.weNeverSay,
+            palette: loadedPrintBrief.palette
+          };
+        }
+        const res = await callWorker('print', payload, document.getElementById('print-run-btn'), 'print-status-strip');
         if (!res) return;
 
         setBoostBanner('print-boost-box', wasAllMet || res.verdict === 'KEEP');
@@ -2817,21 +3117,17 @@
       }
 
       const brandIndSel = document.getElementById('brand-industry');
-      const bkIndSel = document.getElementById('bk-industry');
+      let brandColorsCustomized = false;
       Object.keys(BRAND_INDUSTRIES).forEach(ind => {
         const o1 = document.createElement('option');
         o1.value = ind; o1.textContent = ind;
         brandIndSel.appendChild(o1);
-        const o2 = document.createElement('option');
-        o2.value = ind; o2.textContent = ind;
-        bkIndSel.appendChild(o2);
       });
 
-      // Changing industry never overwrites #brand-idea
-      function syncIndustrySelection(newInd, updatePaletteColors) {
+      // Changing industry NEVER overwrites #brand-idea
+      function syncIndustrySelection(newInd, forcePaletteUpdate) {
         brandIndSel.value = newInd;
-        bkIndSel.value = newInd;
-        if (updatePaletteColors) {
+        if (forcePaletteUpdate || !brandColorsCustomized) {
           const preset = BRAND_INDUSTRIES[newInd];
           if (preset) {
             document.getElementById('brand-c1').value = preset.c1;
@@ -2846,13 +3142,52 @@
         renderBrandingAudit();
       }
 
+      function buildCurrentBrandingBriefObject() {
+        const pal = computeAllHarmonies()[activeHarmony] || ['#1E293B', '#334155', '#10B981'];
+        const p60 = pal[0] || '#1E293B';
+        const p30 = pal[1] || p60;
+        const p10 = pal[2] || p30;
+        const activeMeta = ADOBE_HARMONIES.find(h => h.key === activeHarmony) || ADOBE_HARMONIES[0];
+        const activeGuide = aiHarmoniesGuide[activeHarmony] || activeMeta;
+        const ind = brandIndSel.value || 'Brand Brief';
+        const shortName = ind.length > 26 ? ind.slice(0, 25).trim() + '…' : ind;
+        const tone = (lastBrandKit.toneMechanics && lastBrandKit.toneMechanics.personality)
+          || activeGuide.tonality || activeMeta.tonality || '';
+        const designCue = activeGuide.designIdea || activeMeta.designIdea || '';
+        return {
+          title: ind,
+          shortName,
+          palette: [p60, p30, p10],
+          harmony: activeMeta.label,
+          positioning: getReadonlyBox('brand-pos-out') || document.getElementById('brand-idea').value.trim(),
+          tagline: getReadonlyBox('brand-tag-out'),
+          bio: getReadonlyBox('brand-bio-out'),
+          proposition: (lastBrandKit.strategicFoundation && lastBrandKit.strategicFoundation.singleMindedProposition) || '',
+          tone,
+          designCue,
+          weSay: lastBrandKit.weSay || [],
+          weNeverSay: lastBrandKit.weNeverSay || [],
+          fontId: inferFontFromBrief({ title: ind, harmony: activeMeta.label, tone, designCue })
+        };
+      }
+
       brandIndSel.addEventListener('change', () => syncIndustrySelection(brandIndSel.value, false));
-      bkIndSel.addEventListener('change', () => syncIndustrySelection(bkIndSel.value, true));
+      document.getElementById('brand-reset-colors-btn').addEventListener('click', () => {
+        brandColorsCustomized = false;
+        syncIndustrySelection(brandIndSel.value, true);
+        showToast(`Loaded starter colours for ${brandIndSel.value}.`);
+      });
+      document.getElementById('brand-send-to-print-btn').addEventListener('click', () => {
+        const brief = buildCurrentBrandingBriefObject();
+        applyBrandBriefToPrint(brief, 'Branding Brief');
+        switchTab('print');
+        showToast('Applied complete Brand Brief to Newspaper, Flyer & Magazine.');
+      });
       document.getElementById('brand-idea').addEventListener('input', () => { renderBrandingAudit(); renderBrandKitUI(); });
       document.getElementById('brand-manual-benchmarks').addEventListener('input', () => { updateSelectedBenchmarkCount(); renderBrandingAudit(); });
-      document.getElementById('brand-c1').addEventListener('input', (e) => { document.getElementById('brand-c1-hex').textContent = e.target.value.toUpperCase(); renderBrandKitUI(); });
-      document.getElementById('brand-c2').addEventListener('input', (e) => { document.getElementById('brand-c2-hex').textContent = e.target.value.toUpperCase(); renderBrandKitUI(); });
-      document.getElementById('brand-use-c2').addEventListener('change', (e) => { document.getElementById('brand-c2-box').style.opacity = e.target.checked ? '1' : '0.45'; renderBrandKitUI(); });
+      document.getElementById('brand-c1').addEventListener('input', (e) => { brandColorsCustomized = true; document.getElementById('brand-c1-hex').textContent = e.target.value.toUpperCase(); renderBrandKitUI(); });
+      document.getElementById('brand-c2').addEventListener('input', (e) => { brandColorsCustomized = true; document.getElementById('brand-c2-hex').textContent = e.target.value.toUpperCase(); renderBrandKitUI(); });
+      document.getElementById('brand-use-c2').addEventListener('change', (e) => { brandColorsCustomized = true; document.getElementById('brand-c2-box').style.opacity = e.target.checked ? '1' : '0.45'; renderBrandKitUI(); });
 
       document.getElementById('brand-run-btn').addEventListener('click', async () => {
         const draft = document.getElementById('brand-idea').value.trim();
@@ -2938,7 +3273,7 @@
 
       document.getElementById('bk-run-btn').addEventListener('click', async () => {
         const res = await callWorker('brandkit', {
-          industry: bkIndSel.value,
+          industry: brandIndSel.value,
           draft: document.getElementById('brand-idea').value.trim(),
           anchorColors: document.getElementById('brand-use-c2').checked
             ? [document.getElementById('brand-c1').value.toUpperCase(), document.getElementById('brand-c2').value.toUpperCase()]
@@ -2954,11 +3289,13 @@
       });
 
       document.getElementById('brand-export-btn').addEventListener('click', () => {
-        const pos = getReadonlyBox('brand-pos-out');
+        const pos = getReadonlyBox('brand-pos-out') || document.getElementById('brand-idea').value.trim();
         const tag = getReadonlyBox('brand-tag-out');
         const bio = getReadonlyBox('brand-bio-out');
-        if (!pos) { showToast('Click "Create Brand Copy Brief (AI)" before exporting.'); return; }
+        if (!pos) { showToast('Write your brand idea or create your brief before exporting.'); return; }
         const pal = computeAllHarmonies()[activeHarmony] || [];
+        const activeMeta = ADOBE_HARMONIES.find(h => h.key === activeHarmony) || ADOBE_HARMONIES[0];
+        const activeGuide = aiHarmoniesGuide[activeHarmony] || activeMeta;
         const compMd = (lastBrandKit.comparativeStudy || []).length
           ? [`## 1. Comparative Study`, `| Benchmark | Their Territory | Category Gap | Our Edge |`, `| --- | --- | --- | --- |`,
              ...lastBrandKit.comparativeStudy.map(r => `| ${r.benchmark} | ${r.theirTerritory} | ${r.categoryGap} | ${r.ourEdge} |`), ``]
@@ -2988,10 +3325,12 @@
           `### We Never Say`,
           ...(lastBrandKit.weNeverSay || []).map(w => `- ${w}`),
           ``,
-          `## 6. Brand Kit Colour System (${activeHarmony})`,
+          `## 6. Brand Kit Colour System (${activeMeta.label})`,
           `- **60% Base:** ${pal[0] || ''}`,
           `- **30% Surface:** ${pal[1] || ''}`,
-          `- **10% Accent:** ${pal[2] || ''}`
+          `- **10% Accent:** ${pal[2] || ''}`,
+          `- **Tonality:** ${activeGuide.tonality || activeMeta.tonality}`,
+          `- **Design System Cue:** ${activeGuide.designIdea || activeMeta.designIdea}`
         ].join('\n');
 
         const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
@@ -3065,7 +3404,7 @@
                   ${validUrl ? `<a href="${esc(validUrl)}" target="_blank" rel="noopener noreferrer" style="color:var(--accent);">Site ↗</a>` : ''}
                   <a href="${esc(googleVerifyUrl)}" target="_blank" rel="noopener noreferrer" style="color:var(--ink-muted);">Verify ↗</a>
                 </div>
-                ${(b.palette && b.palette.length) ? `<button type="button" class="btn btn-outline btn-sm inspo-apply-btn" data-bi="${i}">Load into Brand Kit</button>` : ''}
+                ${(b.palette && b.palette.length) ? `<button type="button" class="btn btn-outline btn-sm inspo-apply-btn" data-bi="${i}">Load Palette</button>` : ''}
               </div>
             </div>
           `;
@@ -3095,10 +3434,11 @@
               document.getElementById('brand-c2').value = c2;
               document.getElementById('brand-c2-hex').textContent = c2;
             }
+            brandColorsCustomized = true;
             const hKey = normalizeHarmonyKey(b.harmonyMatch);
             if (hKey) activeHarmony = hKey;
             renderBrandKitUI();
-            showToast(`Loaded ${b.brand}'s palette into Brand Kit.`);
+            showToast(`Loaded ${b.brand}'s palette into your Colour System.`);
           });
         });
 
@@ -3398,12 +3738,12 @@
 
       document.getElementById('reset-progress-btn').addEventListener('click', () => {
         state = freshState();
-        applyTheme('slate-emerald');
+        applyTheme('black-white');
         showToast('Local theme and settings reset.');
       });
 
       // Boot
-      applyTheme(state.theme || 'slate-emerald');
+      applyTheme(state.theme || 'black-white');
       initCalendar();
       populateFashionBrands();
       updateUXIndustryUI();
