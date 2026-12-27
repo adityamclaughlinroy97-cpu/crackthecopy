@@ -1747,7 +1747,7 @@
       // ============================================================
       // WORKER API CLIENT (Zero-Hallucination Fallback)
       // ============================================================
-      async function callWorker(domain, payload, btnEl, stripId) {
+            async function callWorker(domain, payload, btnEl, stripId) {
         if (!workerUrl) {
           setStatusStrip(stripId, `<strong>Diagnostic Mode:</strong> No Cloudflare Worker URL saved. Connect one in Settings (⚙) for live AI rewrites—no canned copy was inserted.`, '');
           return null;
@@ -1778,10 +1778,36 @@
             setStatusStrip(stripId, `<strong>Fallback active:</strong> ${esc(data.message || 'AI temporarily unavailable.')} No canned copy inserted.`, '');
             return null;
           }
+
+          let normalized = data;
+          if (data && typeof data.text === 'string') {
+            const cleaned = data.text.replace(/^```(?:json)?\s*|\s*```$/gim, '').trim();
+            let parsed = null;
+            try { parsed = JSON.parse(cleaned); } catch (_) { parsed = null; }
+
+            if (parsed && typeof parsed === 'object') {
+              const firstIter = Array.isArray(parsed.improvedIterations) ? parsed.improvedIterations[0] : null;
+              const diagStatus = parsed.diagnosis && parsed.diagnosis.status;
+              normalized = {
+                ...data,
+                ...parsed,
+                copy: parsed.copy || (firstIter && firstIter.copy) || cleaned,
+                verdict: parsed.verdict || (diagStatus === 'FAIL' ? 'REWRITE' : diagStatus || 'POLISH'),
+                statWarning: parsed.statWarning || (parsed.statAnalysis && parsed.statAnalysis.statWarning) || '',
+                suggestions: parsed.suggestions || [
+                  parsed.diagnosis && parsed.diagnosis.critique,
+                  parsed.copywritingStrategy && parsed.copywritingStrategy.recommendedPivot
+                ].filter(Boolean)
+              };
+            } else {
+              normalized = { ...data, copy: cleaned };
+            }
+          }
+
           state.charges = Math.max(0, state.charges - 1);
           saveState();
           setStatusStrip(stripId, `<strong>AI Refinements applied.</strong> Edit directly below to keep sharpening.`, 'live');
-          return data;
+          return normalized;
         } catch (err) {
           setStatusStrip(stripId, `<strong>Network error reaching Worker:</strong> Check URL/CORS in Settings (⚙). Running honest Diagnostic Mode.`, 'error');
           return null;
