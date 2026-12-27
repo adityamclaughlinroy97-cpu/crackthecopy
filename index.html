@@ -241,6 +241,27 @@
     .harmony-card.recommended { border-color: var(--emerald); background: var(--emerald-bg); }
     .split-bar { display: flex; height: 34px; border-radius: 8px; overflow: hidden; border: 1px solid var(--border-strong); width: 100%; }
     .split-seg { display: flex; align-items: center; justify-content: center; font-size: 0.7rem; font-weight: 700; font-family: var(--font-mono); }
+        /* Interactive Full-Spectrum Colour Wheel (All 3 Roles Selectable) */
+    .wheel-studio { display: flex; flex-direction: column; align-items: center; gap: 0.75rem; width: 100%; }
+    .wheel-wrap { position: relative; width: 220px; height: 220px; touch-action: none; user-select: none; }
+    #brand-wheel { width: 220px; height: 220px; border-radius: 50%; cursor: crosshair; display: block; box-shadow: 0 2px 10px rgba(0,0,0,0.16); }
+    .wheel-handle {
+      position: absolute; width: 24px; height: 24px; border-radius: 50%;
+      border: 2.5px solid #FFFFFF; box-shadow: 0 2px 6px rgba(0,0,0,0.38);
+      transform: translate(-50%, -50%); cursor: grab; z-index: 2;
+      display: grid; place-items: center; font: 700 0.62rem/1 var(--font-mono);
+      transition: transform 0.1s ease, box-shadow 0.1s ease;
+    }
+    .wheel-handle.active { transform: translate(-50%, -50%) scale(1.22); z-index: 4; box-shadow: 0 0 0 2px var(--ink), 0 3px 8px rgba(0,0,0,0.4); }
+    .wheel-handle:active { cursor: grabbing; }
+    .wheel-slider-wrap { width: 100%; max-width: 240px; display: flex; flex-direction: column; gap: 0.25rem; }
+    .wheel-slider-wrap input[type="range"] { -webkit-appearance: none; appearance: none; width: 100%; height: 10px; border-radius: 999px; border: 1px solid var(--border-strong); padding: 0; cursor: pointer; }
+    .wheel-slider-wrap input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 18px; height: 18px; border-radius: 50%; background: #FFFFFF; border: 2px solid #18181B; box-shadow: 0 1px 4px rgba(0,0,0,0.35); cursor: grab; }
+    .split-bar-interactive { height: 42px; width: 100%; max-width: 440px; }
+    .split-seg-btn { border: 0; padding: 0 0.45rem; cursor: pointer; transition: box-shadow 0.12s ease; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .split-seg-btn.active { box-shadow: inset 0 0 0 2.5px #FFFFFF, inset 0 0 0 4.5px rgba(0,0,0,0.45); }
+    @media (max-width: 820px) { .split-seg-btn { font-size: 0.62rem; } }
+
     .wordbank-col { padding: 0.75rem; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); }
     .wordbank-col ul { margin: 0.4rem 0 0; padding-left: 1.15rem; font-size: 0.84rem; line-height: 1.55; }
 
@@ -569,15 +590,16 @@
     </section>
 
     <!-- ==================== MEDICINE ==================== -->
-    <section id="tab-medical" class="card domain-panel hidden">
+        <section id="tab-medical" class="card domain-panel hidden">
       <div class="field-row">
         <div>
-          <div style="font-size:0.82rem;color:var(--ink-muted);">Mode-specific guardrails balance readability with accurate clinical conveyance.</div>
+          <div style="font-size:0.82rem;color:var(--ink-muted);">Mode-specific guardrails plus medicine, wellness, and fitness blog references to guide tone.</div>
         </div>
         <span id="med-verdict-badge" class="badge">Ready</span>
       </div>
 
-      <div id="med-status-strip" class="status-strip">Select a medical format to set its Complexity &amp; Conveyance guardrails.</div>
+      <div id="med-status-strip" class="status-strip">Choose a format and blog lens (Medicine, Wellness, or Fitness), or paste a blog link to inform the writer's tone.</div>
+      <div id="med-lateral-box" class="mismatch-banner hidden"></div>
       <div id="med-boost-box" class="boost-banner hidden">Great copy. Here's another idea you can try.</div>
 
       <div class="grid-2">
@@ -591,6 +613,32 @@
               <option value="other">Short Copy / Appointment CTA (Complexity ≤ 4.0 · Conveyance ≥ 8.5)</option>
             </select>
           </div>
+          <div class="grid-2" style="gap:0.6rem;">
+            <div>
+              <span class="fl">Blog Tone Category</span>
+              <div class="seg-group" id="med-blog-cats">
+                <button type="button" class="seg-btn active" data-med-cat="auto">Auto</button>
+                <button type="button" class="seg-btn" data-med-cat="medicine">Medicine</button>
+                <button type="button" class="seg-btn" data-med-cat="wellness">Wellness</button>
+                <button type="button" class="seg-btn" data-med-cat="fitness">Fitness</button>
+              </div>
+            </div>
+            <div>
+              <span class="fl">Tone Input Mode</span>
+              <div class="seg-group">
+                <button type="button" class="seg-btn active" data-med-mode="idea-only">Idea Only</button>
+                <button type="button" class="seg-btn" data-med-mode="add-blog">Add a blog</button>
+              </div>
+            </div>
+          </div>
+          <div>
+            <label class="fl" for="med-blog-select">Reference Publication (Auto or Manual)</label>
+            <select id="med-blog-select"></select>
+          </div>
+          <div id="med-blog-input-wrap" class="hidden">
+            <label class="fl" for="med-blog-input">Paste a Medicine, Wellness, or Fitness Blog URL / Excerpt</label>
+            <input id="med-blog-input" type="text" placeholder="Paste a blog URL or tone sample (off-topic links enrich tone laterally)..." />
+          </div>
           <div id="med-guardrail-note" class="subcard" style="font-size:0.86rem;color:var(--ink-muted);"></div>
           <div id="med-format-rec" class="rec-banner hidden">
             <div>
@@ -602,7 +650,7 @@
           </div>
           <div>
             <label class="fl" for="med-draft">Original Medical Draft (Preserved)</label>
-            <textarea id="med-draft" class="editorial-box" rows="6" placeholder="Paste your medical draft here..."></textarea>
+            <textarea id="med-draft" class="editorial-box" rows="6" placeholder="Paste your medical, wellness, or fitness draft here..."></textarea>
           </div>
           <div class="field-row">
             <button id="med-run-btn" type="button" class="btn btn-primary">Run AI Refine</button>
@@ -636,14 +684,24 @@
             <div id="med-before-after" class="med-ba-box hidden"></div>
             <div id="med-breakdown" style="font-size:0.78rem;display:grid;grid-template-columns:1fr 1fr;gap:0.35rem;margin-top:0.25rem;"></div>
           </div>
-          <div id="med-bench-card" class="subcard" style="display:flex;flex-direction:column;gap:0.35rem;">
+
+          <div id="med-evidence-card" class="subcard" style="display:flex;flex-direction:column;gap:0.45rem;">
+            <div id="med-fact-inline" class="fact-rectify-box hidden"></div>
             <div class="field-row">
-              <span class="fl" style="margin:0;color:var(--accent);">Medical &amp; Wellness Copy Benchmark</span>
-              <span id="med-bench-tag" class="badge">Compassionate Tone</span>
+              <span class="fl" style="margin:0;color:var(--accent);">Tone Reference Blog (Medicine · Wellness · Fitness)</span>
+              <span id="med-bench-tag" class="badge">Medicine</span>
             </div>
             <div id="med-bench-brand" style="font-size:0.98rem;font-weight:900;"></div>
             <div id="med-bench-why" style="font-size:0.84rem;color:var(--ink-muted);line-height:1.5;"></div>
             <div id="med-bench-example" style="font-size:0.84rem;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:0.55rem 0.7rem;line-height:1.5;"></div>
+            <div class="field-row" style="gap:0.5rem;">
+              <a id="med-bench-url" href="#" target="_blank" rel="noopener noreferrer" style="font-size:0.84rem;color:var(--accent);font-weight:700;"></a>
+              <div id="med-bench-actions" class="fin-src-actions hidden">
+                <button id="med-copy-main-url" type="button" class="btn btn-outline btn-sm">Copy Link</button>
+                <button id="med-feed-main-url" type="button" class="btn btn-outline btn-sm">Use as Tone Ref</button>
+              </div>
+            </div>
+            <div id="med-extra-sources" style="margin-top:0.45rem;padding-top:0.55rem;border-top:1px solid var(--border);"></div>
           </div>
         </div>
       </div>
@@ -1196,46 +1254,31 @@
           </div>
 
           <!-- STEP 3: VISUAL ANCHORS (LIVE LOCAL PREVIEW — NO MID-PAGE AI) -->
+                    <!-- STEP 3: FULL-SPECTRUM INTERACTIVE COLOUR WHEEL (NO EXTRA BOXES) -->
           <div id="brand-step-3" class="brand-step">
             <div class="brand-step-head">
               <div>
-                <span class="brand-step-label">Step 3 · Visual Anchors (Live Preview)</span>
-                <div class="brand-step-note">Pick 1–2 anchor hexes for an instant local wheel and 60/30/10 preview. Tailored colour guidance generates with your brief below.</div>
+                <span class="brand-step-label">Step 3 · Visual Colour Wheel (Live 60 / 30 / 10)</span>
+                <div class="brand-step-note">Click any segment in the 60/30/10 bar or drag any handle (60, 30, 10) anywhere on the wheel. Every colour is selectable—nothing is fixed.</div>
               </div>
               <button id="brand-reset-colors-btn" type="button" class="btn btn-outline btn-sm">Use Industry Starter Colours</button>
             </div>
 
-            <div class="grid-2" style="align-items:center;gap:1rem;">
-              <div style="display:flex;flex-direction:column;gap:0.7rem;">
-                <div>
-                  <span class="fl">Anchor Color 1 (Primary)</span>
-                  <div class="swatch-chip" style="width:100%;justify-content:space-between;">
-                    <input id="brand-c1" type="color" value="#D88CA8" />
-                    <span id="brand-c1-hex" class="mono">#D88CA8</span>
-                  </div>
-                </div>
-                <div>
-                  <div class="field-row">
-                    <span class="fl" style="margin:0;">Anchor Color 2 (Optional)</span>
-                    <label style="font-size:0.8rem;display:inline-flex;align-items:center;gap:0.25rem;cursor:pointer;">
-                      <input id="brand-use-c2" type="checkbox" checked /> Enable
-                    </label>
-                  </div>
-                  <div id="brand-c2-box" class="swatch-chip" style="width:100%;justify-content:space-between;margin-top:0.25rem;">
-                    <input id="brand-c2" type="color" value="#6B3A7D" />
-                    <span id="brand-c2-hex" class="mono">#6B3A7D</span>
-                  </div>
-                </div>
-                <div>
-                  <span class="fl">Live 60 / 30 / 10 Preview</span>
-                  <div id="brand-split-bar" class="split-bar"></div>
-                </div>
+            <div class="wheel-studio">
+              <div class="wheel-wrap">
+                <canvas id="brand-wheel" width="220" height="220" aria-label="Full-spectrum brand colour wheel"></canvas>
+                <div id="brand-wheel-handles"></div>
               </div>
 
-              <div style="display:flex;flex-direction:column;align-items:center;gap:0.55rem;">
-                <canvas id="brand-wheel" width="176" height="176" style="max-width:100%;height:auto;"></canvas>
-                <div id="brand-computed-swatches" style="display:flex;flex-wrap:wrap;gap:0.4rem;justify-content:center;"></div>
+              <div class="wheel-slider-wrap">
+                <div class="field-row" style="font-size:0.78rem;color:var(--ink-muted);">
+                  <span>Brightness (<strong id="brand-active-slot-label">60% Base</strong>)</span>
+                  <span id="brand-active-hex-label" class="mono">#D88CA8</span>
+                </div>
+                <input id="brand-wheel-val" type="range" min="0" max="100" value="85" aria-label="Colour brightness" />
               </div>
+
+              <div id="brand-split-bar" class="split-bar split-bar-interactive" role="tablist" aria-label="Select 60, 30, or 10 colour slot"></div>
             </div>
           </div>
 
@@ -1340,17 +1383,11 @@
                   <span id="brand-rec-why" style="font-size:0.88rem;color:var(--ink-muted);margin-left:0.35rem;"></span>
                 </div>
                 <div id="brand-active-guide" style="font-size:0.9rem;line-height:1.55;display:flex;flex-direction:column;gap:0.35rem;"></div>
-                <div style="padding:0.7rem;border-radius:8px;border:1px solid var(--border);background:var(--surface);display:flex;flex-direction:column;gap:0.5rem;">
-                  <div class="field-row">
-                    <span class="fl" style="margin:0;">Alter Recommended Colours (60 / 30 / 10)</span>
-                    <button id="brand-reset-rec-pal-btn" type="button" class="btn btn-outline btn-sm">Reset to Harmony Auto</button>
-                  </div>
-                  <div style="display:flex;flex-wrap:wrap;gap:0.55rem;">
-                    <label class="swatch-chip"><input id="brand-rec-c60" type="color" value="#1E293B" /><span>60% Base</span><span id="brand-rec-c60-hex" class="mono">#1E293B</span></label>
-                    <label class="swatch-chip"><input id="brand-rec-c30" type="color" value="#334155" /><span>30% Surface</span><span id="brand-rec-c30-hex" class="mono">#334155</span></label>
-                    <label class="swatch-chip"><input id="brand-rec-c10" type="color" value="#4B6584" /><span>10% Accent</span><span id="brand-rec-c10-hex" class="mono">#4B6584</span></label>
-                  </div>
+                <div class="field-row" style="padding:0.55rem 0.75rem;border-radius:8px;border:1px solid var(--border);background:var(--surface);">
+                  <span style="font-size:0.84rem;color:var(--ink-muted);">All three colours (60% / 30% / 10%) are editable directly on the colour wheel in Step 3.</span>
+                  <button type="button" id="brand-jump-wheel-btn" class="btn btn-outline btn-sm">Edit on Wheel ↑</button>
                 </div>
+
 
                 <details id="brand-harm-drawer" class="harm-drawer">
                   <summary>
@@ -1790,10 +1827,19 @@
             })
           });
           if (!res.ok) {
+            let errMsg = '';
+            try {
+              const errJson = await res.json();
+              if (errJson && errJson.error) errMsg = String(errJson.error);
+            } catch (_) {}
             if (res.status === 429 || res.status === 500) {
-              setStatusStrip(stripId, `<strong>Daily AI capacity may be temporarily reached or busy.</strong> Cloudflare Workers Free resets at 5:30 AM IST (00:00 UTC) — try again shortly or book a call for direct help.`, 'error');
+              setStatusStrip(
+                stripId,
+                `<strong>Worker returned ${res.status}:</strong> ${esc(errMsg || 'Daily AI capacity may be temporarily reached or busy. Try again shortly.')}`,
+                'error'
+              );
             } else {
-              setStatusStrip(stripId, `<strong>Worker returned ${res.status}:</strong> Check your Cloudflare Worker deployment.`, 'error');
+              setStatusStrip(stripId, `<strong>Worker returned ${res.status}:</strong> ${esc(errMsg || 'Check your Cloudflare Worker deployment.')}`, 'error');
             }
             return null;
           }
@@ -2048,6 +2094,9 @@
       // ============================================================
       // MEDICINE
       // ============================================================
+            // ============================================================
+      // MEDICINE (MEDICINE, WELLNESS & FITNESS BLOGS)
+      // ============================================================
       const MED_GUARDRAILS = {
         patient:  { maxComp: 4.5, minConv: 8.0, maxSL: 14, note: 'Patient Leaflet: Complexity ≤ 4.5, Conveyance ≥ 8.0, Avg Sentence ≤ 14w.' },
         product:  { maxComp: 5.8, minConv: 8.0, maxSL: 16, note: 'Medical Product: Complexity ≤ 5.8, Conveyance ≥ 8.0, Avg Sentence ≤ 16w.' },
@@ -2056,29 +2105,166 @@
       };
       const MED_JARGON = ['dyslipidemia','hypertriglyceridemia','adjudication','cholecystectomy','laparoscopic','preoperative','deferral','therapeutic','efficacy','regimen','hypertension','myocardial','idiopathic','pathophysiology','contraindicated','pharmacotherapeutic','hyperglycemia','titration'];
 
+      const MED_BLOG_LIBRARY = [
+        { id: 'cleveland-clinic', category: 'medicine', brand: 'Cleveland Clinic Health Essentials', url: 'https://health.clevelandclinic.org', tag: 'Friendly & Direct', voice: 'Warm, physician-backed explainer voice built for everyday readers scanning routine checkup advice.', exampleShift: 'Example shift: "what to expect at your next checkup" instead of "standard diagnostic intake".' },
+        { id: 'mayo-clinic', category: 'medicine', brand: 'Mayo Clinic', url: 'https://www.mayoclinic.org', tag: 'Calm & Clinical', voice: 'Plain-language clinical clarity that explains next steps gently with one idea per sentence.', exampleShift: 'Example shift: "supporting your care plan" instead of "patient compliance".' },
+        { id: 'harvard-health', category: 'medicine', brand: 'Harvard Health Publishing', url: 'https://www.health.harvard.edu', tag: 'Evidence-Led', voice: 'Measured, balanced clinical authority that separates what evidence supports from hype.', exampleShift: 'Example shift: "regular visits catch changes early" instead of "best checkup possible".' },
+        { id: 'hospice-uk', category: 'medicine', brand: 'Hospice UK', url: 'https://www.hospiceuk.org', tag: 'Compassionate & Soft', voice: 'Dignified warmth reserved for palliative, serious-illness, or emotionally heavy care topics.', exampleShift: 'Example shift: "comfort-focused care" instead of blunt "end-of-life management".' },
+        { id: 'nejm-plain', category: 'medicine', brand: 'NEJM Plain Language', url: 'https://www.nejm.org', tag: 'Peer Precision', voice: 'Retains accurate clinical terms for HCP audiences while keeping sentence syntax crisp.', exampleShift: 'Example shift: "Early consults improve symptom alignment."' },
+        { id: 'well-and-good', category: 'wellness', brand: 'Well+Good', url: 'https://www.wellandgood.com', tag: 'Warm & Modern', voice: 'Upbeat, approachable wellness journalism that makes daily habits feel doable.', exampleShift: 'Example shift: "simple habits that protect your energy" instead of "lifestyle adherence".' },
+        { id: 'greater-good', category: 'wellness', brand: 'Greater Good Magazine', url: 'https://greatergood.berkeley.edu', tag: 'Thoughtful & Grounded', voice: 'Psychology-informed writing connecting trust and wellbeing in plain, human prose.', exampleShift: 'Example shift: "small check-ins build trust over time" instead of "maximizing receptiveness".' },
+        { id: 'headspace', category: 'wellness', brand: 'Headspace Blog', url: 'https://www.headspace.com/blog', tag: 'Soothing & Simple', voice: 'Breathable, unhurried phrasing that lowers friction and reader anxiety around health steps.', exampleShift: 'Example shift: "take your checkup one step at a time" instead of "comprehensive screening".' },
+        { id: 'one-medical', category: 'wellness', brand: 'One Medical Blog', url: 'https://www.onemedical.com/blog/', tag: 'Low-Friction Care', voice: 'Reassuring primary-care voice that sounds like a helpful clinician giving clear next steps.', exampleShift: 'Example shift: "Book a visit with a team that listens first."' },
+        { id: 'precision-nutrition', category: 'fitness', brand: 'Precision Nutrition', url: 'https://www.precisionnutrition.com/blog', tag: 'Coaching & Practical', voice: 'Behavior-first health and fitness advice built around realistic routines—never lecturing.', exampleShift: 'Example shift: "build a checkup rhythm that fits your week" instead of "constant compliance".' },
+        { id: 'nerd-fitness', category: 'fitness', brand: 'Nerd Fitness', url: 'https://www.nerdfitness.com/blog/', tag: 'Encouraging & Plain', voice: 'Zero-intimidation coaching voice for beginners building consistency one small win at a time.', exampleShift: 'Example shift: "show up for one check-in you will actually keep".' },
+        { id: 'stronger-by-science', category: 'fitness', brand: 'Stronger By Science', url: 'https://www.strongerbyscience.com', tag: 'Smart & No-Hype', voice: 'Analytical, evidence-driven fitness writing that explains the "why" cleanly with caveats.', exampleShift: 'Example shift: "consistent screenings catch drift early" instead of vague hype.' }
+      ];
+
       let recommendedMedFmt = '';
+      let medBlogCategory = 'auto';
+      let medBlogMode = 'idea-only';
+      let medSelectedBlogId = 'auto';
+      let medLastSources = [];
+
       const MED_FMT_LABELS = {
         patient: 'Patient Leaflet / Education',
         product: 'Medical Product Description',
         clinical: 'Clinical Marketing / HCP Doc',
         other: 'Short Copy / Appointment CTA'
       };
-      const MED_BENCHMARKS = {
-        patient:  { brand: 'Hospice UK / Mayo Clinic', tag: 'Compassionate & Soft', why: 'Balances plain-language warmth with dignified clinical phrasing so readers feel supported rather than startled.', example: 'Example shift: "palliative care focused on your comfort" instead of blunt "end-of-life care"; "supporting your care plan" instead of "compliance".' },
-        product:  { brand: 'Dexcom / Oura', tag: 'Calm Clarity', why: 'Explains sensors, devices, and daily routines in human sentences without cold spec dumps.', example: 'Example shift: "Tracks glucose every 5 minutes so you can adjust meals calmly without fingersticks."' },
-        clinical: { brand: 'Cleveland Clinic / NEJM Plain Language', tag: 'Peer Precision', why: 'Retains accurate clinical terminology where it helps clinicians while keeping sentence syntax clean.', example: 'Example shift: "Evaluate palliative consults early in stage IV care to improve symptom control and family alignment."' },
-        other:    { brand: 'One Medical / Headspace Health', tag: 'Warm Invitation', why: 'Low-friction appointment and wellness prompts that feel reassuring rather than clinical or abrupt.', example: 'Example shift: "Book a calm, unhurried check-in with a care team that listens first."' }
-      };
-      function updateMedBenchmarkUI() {
-        const mode = document.getElementById('med-type').value;
-        const b = MED_BENCHMARKS[mode] || MED_BENCHMARKS.patient;
-        const bEl = document.getElementById('med-bench-brand');
-        if (!bEl) return;
-        bEl.textContent = b.brand;
-        document.getElementById('med-bench-tag').textContent = b.tag;
-        document.getElementById('med-bench-why').textContent = b.why;
-        document.getElementById('med-bench-example').textContent = b.example;
+
+      function populateMedBlogSelect() {
+        const sel = document.getElementById('med-blog-select');
+        if (!sel) return;
+        const list = medBlogCategory === 'auto'
+          ? MED_BLOG_LIBRARY
+          : MED_BLOG_LIBRARY.filter(b => b.category === medBlogCategory);
+        sel.innerHTML = `<option value="auto">Auto-match best blog (${medBlogCategory === 'auto' ? 'All 3 categories' : medBlogCategory})</option>` +
+          list.map(b => `<option value="${esc(b.id)}">[${b.category.toUpperCase()}] ${esc(b.brand)} — ${esc(b.tag)}</option>`).join('');
+        sel.value = list.some(b => b.id === medSelectedBlogId) ? medSelectedBlogId : 'auto';
+        if (sel.value !== medSelectedBlogId) medSelectedBlogId = 'auto';
       }
+
+      function resolveActiveMedBlog() {
+        if (medSelectedBlogId !== 'auto') {
+          const picked = MED_BLOG_LIBRARY.find(b => b.id === medSelectedBlogId);
+          if (picked) return picked;
+        }
+        const mode = document.getElementById('med-type').value;
+        const txt = document.getElementById('med-draft').value.toLowerCase();
+        if (medBlogCategory === 'fitness' || (medBlogCategory === 'auto' && /\b(workout|strength|gym|cardio|run|lift|protein|recovery|muscle|reps|training|mobility|fitness)\b/i.test(txt))) {
+          if (/\b(study|data|evidence|hypertrophy|vo2|research|science)\b/i.test(txt)) return MED_BLOG_LIBRARY.find(b => b.id === 'stronger-by-science');
+          if (/\b(beginner|start|first|habit|easy|simple)\b/i.test(txt)) return MED_BLOG_LIBRARY.find(b => b.id === 'nerd-fitness');
+          return MED_BLOG_LIBRARY.find(b => b.id === 'precision-nutrition');
+        }
+        if (medBlogCategory === 'wellness' || (medBlogCategory === 'auto' && /\b(sleep|stress|mindful|burnout|anxiety|meditat|self-care|mental|calm|energy|mood|wellness)\b/i.test(txt))) {
+          if (/\b(trust|relationship|empathy|research|connection)\b/i.test(txt)) return MED_BLOG_LIBRARY.find(b => b.id === 'greater-good');
+          if (/\b(breath|overwhelm|anxiety|sleep|rest|calm)\b/i.test(txt)) return MED_BLOG_LIBRARY.find(b => b.id === 'headspace');
+          return MED_BLOG_LIBRARY.find(b => b.id === 'well-and-good');
+        }
+        if (/\b(palliative|hospice|end-of-life|terminal|grief|bereave|dying|comfort care)\b/i.test(txt)) {
+          return MED_BLOG_LIBRARY.find(b => b.id === 'hospice-uk');
+        }
+        if (mode === 'clinical') return MED_BLOG_LIBRARY.find(b => b.id === 'harvard-health');
+        if (mode === 'other') return MED_BLOG_LIBRARY.find(b => b.id === 'one-medical');
+        if (mode === 'product') return MED_BLOG_LIBRARY.find(b => b.id === 'mayo-clinic');
+        return MED_BLOG_LIBRARY.find(b => b.id === 'cleveland-clinic');
+      }
+
+      function feedLinkToMedBlog(urlToFeed, label) {
+        if (!urlToFeed) { showToast('No URL available.'); return; }
+        medBlogMode = 'add-blog';
+        document.querySelectorAll('[data-med-mode]').forEach(b => b.classList.toggle('active', b.dataset.medMode === 'add-blog'));
+        document.getElementById('med-blog-input-wrap').classList.remove('hidden');
+        const inp = document.getElementById('med-blog-input');
+        inp.value = urlToFeed;
+        inp.focus();
+        inp.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        showToast(`Loaded ${label || 'blog link'} as tone reference — click Run AI Refine.`);
+      }
+
+      function renderMedBlogCard(aiPrimary, aiExtras) {
+        const b = resolveActiveMedBlog();
+        const title = aiPrimary?.title || b.brand;
+        const cat = aiPrimary?.category || b.category;
+        const voice = aiPrimary?.toneCue || b.voice;
+        const ex = aiPrimary?.exampleShift || b.exampleShift || '';
+        const url = aiPrimary?.url || b.url || '';
+
+        document.getElementById('med-bench-brand').textContent = title;
+        document.getElementById('med-bench-tag').textContent = `${cat.toUpperCase()}${b.tag && title === b.brand ? ' · ' + b.tag : ''}`;
+        document.getElementById('med-bench-why').textContent = voice;
+        document.getElementById('med-bench-example').textContent = ex;
+
+        const urlEl = document.getElementById('med-bench-url');
+        urlEl.textContent = url ? `${title} ↗` : '';
+        urlEl.href = url || '#';
+        urlEl.classList.toggle('hidden', !url);
+
+        const acts = document.getElementById('med-bench-actions');
+        acts.classList.toggle('hidden', !url);
+        document.getElementById('med-copy-main-url').onclick = () => copyText(url, document.getElementById('med-copy-main-url'));
+        document.getElementById('med-feed-main-url').onclick = () => feedLinkToMedBlog(url, title);
+
+        const sameCat = MED_BLOG_LIBRARY.filter(x => x.id !== b.id && x.category === cat).slice(0, 1);
+        const cross = ['medicine', 'wellness', 'fitness']
+          .filter(c => c !== cat)
+          .map(c => MED_BLOG_LIBRARY.find(x => x.category === c && x.id !== b.id))
+          .filter(Boolean);
+        const extras = (Array.isArray(aiExtras) && aiExtras.length) ? aiExtras : [...sameCat, ...cross].map(x => ({
+          title: x.brand, category: x.category, source: x.brand, url: x.url, note: x.voice
+        }));
+        medLastSources = extras;
+
+        const extraWrap = document.getElementById('med-extra-sources');
+        extraWrap.innerHTML = extras.length
+          ? `<div class="fl" style="color:var(--emerald);margin-bottom:0.35rem;">Related Medicine, Wellness &amp; Fitness Blogs</div>` +
+            extras.map((s, idx) => `
+              <div class="fin-src-row">
+                <div style="font-size:0.83rem;flex:1;min-width:190px;">
+                  <span class="badge" style="margin-right:0.3rem;">${esc(String(s.category || 'blog').toUpperCase())}</span>
+                  <a href="${esc(s.url || '#')}" target="_blank" rel="noopener noreferrer" style="color:var(--accent);font-weight:700;">${esc(s.title || s.source || 'Blog')}</a>
+                  <span style="color:var(--ink-muted);"> — ${esc(s.note || '')}</span>
+                </div>
+                ${s.url ? `<div class="fin-src-actions">
+                  <button type="button" class="btn btn-outline btn-sm med-alt-copy" data-mi="${idx}">Copy Link</button>
+                  <button type="button" class="btn btn-outline btn-sm med-alt-feed" data-mi="${idx}">Use as Tone Ref</button>
+                </div>` : ''}
+              </div>
+            `).join('')
+          : '';
+        extraWrap.querySelectorAll('.med-alt-copy').forEach(btn => {
+          btn.addEventListener('click', () => copyText(medLastSources[Number(btn.dataset.mi)]?.url || '', btn));
+        });
+        extraWrap.querySelectorAll('.med-alt-feed').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const s = medLastSources[Number(btn.dataset.mi)];
+            feedLinkToMedBlog(s?.url || '', s?.title || s?.source || 'blog');
+          });
+        });
+      }
+
+      function updateMedBenchmarkUI() { renderMedBlogCard(null, null); }
+
+      document.querySelectorAll('[data-med-cat]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          medBlogCategory = btn.dataset.medCat;
+          document.querySelectorAll('[data-med-cat]').forEach(b => b.classList.toggle('active', b === btn));
+          populateMedBlogSelect();
+          updateMedBenchmarkUI();
+        });
+      });
+      document.querySelectorAll('[data-med-mode]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          medBlogMode = btn.dataset.medMode;
+          document.querySelectorAll('[data-med-mode]').forEach(b => b.classList.toggle('active', b === btn));
+          document.getElementById('med-blog-input-wrap').classList.toggle('hidden', medBlogMode !== 'add-blog');
+        });
+      });
+      document.getElementById('med-blog-select').addEventListener('change', (e) => {
+        medSelectedBlogId = e.target.value;
+        updateMedBenchmarkUI();
+      });
 
       function showMedFormatRec(fmt, why) {
         const banner = document.getElementById('med-format-rec');
@@ -2119,7 +2305,7 @@
         const comp = Math.min(10, Math.max(0.8, Number(((jHits / wc) * jargonWeight + (avgSL / 16) * 3.8 + (passive / sc) * 1.8).toFixed(1))));
 
         const hasBenefit = /\b(helps?|reduces?|lowers?|protects?|shows?|measures?|prevents?|improves?|supports?|keeps?|safe|controls?)\b/i.test(text);
-        const hasMechanism = /\b(blood|heart|cholesterol|insulin|sugar|dose|study|trial|sensor|skin|doctor|clinician|clinic|symptom|scan|test|surgery|gallbladder|fasting|eating|drinking)\b/i.test(text);
+        const hasMechanism = /\b(blood|heart|cholesterol|insulin|sugar|dose|study|trial|sensor|skin|doctor|clinician|clinic|symptom|scan|test|surgery|gallbladder|fasting|eating|drinking|checkup|visit|care|habit|sleep|energy|strength|recovery)\b/i.test(text);
         const hasAction = /\b(you|your|ask|talk|book|schedule|call|start|check|follow|review)\b/i.test(text);
         const substance = wc >= (mode === 'other' ? 6 : 16);
         let conv = 4.2 + (hasBenefit ? 1.8 : 0) + (hasMechanism ? 1.8 : 0) + (hasAction ? 1.3 : 0) + (substance ? 0.9 : -1.8);
@@ -2128,8 +2314,8 @@
         return { comp, conv, avgSL, jHits, passive, wc, hasAction };
       }
 
-      function auditMedical(aiConveyanceOverride) {
-        updateMedBenchmarkUI();
+      function auditMedical(aiConveyanceOverride, keepCard) {
+        if (!keepCard) updateMedBenchmarkUI();
         const mode = document.getElementById('med-type').value;
         const g = MED_GUARDRAILS[mode];
         document.getElementById('med-guardrail-note').textContent = g.note;
@@ -2169,11 +2355,12 @@
         const ba = document.getElementById('med-before-after');
         if (draft && aiText) {
           const before = calcMedScores(draft, mode);
-          const diff = (before.comp - m.comp).toFixed(1);
+          const diff = Number((before.comp - m.comp).toFixed(1));
+          const diffLabel = diff > 0 ? `↓ ${diff.toFixed(1)} pts simpler` : diff === 0 ? 'Matched simplicity' : `↑ ${Math.abs(diff).toFixed(1)} pts denser`;
           ba.innerHTML = `
             <div class="field-row">
               <span class="mono" style="font-size:0.78rem;font-weight:700;">Before: ${before.comp.toFixed(1)} → After: ${m.comp.toFixed(1)}</span>
-              <span class="badge badge-keep">${Number(diff) >= 0 ? '↓ ' + diff + ' pts simpler' : 'Refined'} · Conv ${convVal.toFixed(1)}/10</span>
+              <span class="badge ${diff >= 0 ? 'badge-keep' : 'badge-polish'}">${diffLabel} · Conv ${convVal.toFixed(1)}/10</span>
             </div>
             <button type="button" id="med-push-lower-btn" class="btn btn-cta-prominent" style="width:100%;">Want to book a call to push it even lower?</button>
           `;
@@ -2197,11 +2384,25 @@
 
       document.getElementById('med-run-btn').addEventListener('click', async () => {
         const draft = document.getElementById('med-draft').value.trim();
-        if (!draft) { showToast('Paste your original medical draft first.'); return; }
+        if (!draft) { showToast('Paste your original medical, wellness, or fitness draft first.'); return; }
         const wasAllMet = domainAllMet.medical;
         const contentType = document.getElementById('med-type').value;
-        const res = await callWorker('medical', { draft, contentType, guardrail: MED_GUARDRAILS[contentType], benchmark: MED_BENCHMARKS[contentType] }, document.getElementById('med-run-btn'), 'med-status-strip');
+        const before = calcMedScores(draft, contentType);
+        const blogInput = medBlogMode === 'add-blog' ? document.getElementById('med-blog-input').value.trim() : '';
+        const selectedBlog = resolveActiveMedBlog();
+
+        const res = await callWorker('medical', {
+          draft,
+          contentType,
+          guardrail: MED_GUARDRAILS[contentType],
+          originalComplexity: before.comp,
+          blogCategory: medBlogCategory,
+          blogMode: medBlogMode,
+          blogInput,
+          selectedBlog
+        }, document.getElementById('med-run-btn'), 'med-status-strip');
         if (!res) return;
+
         setBoostBanner('med-boost-box', wasAllMet || res.verdict === 'KEEP');
         if (res.copy) {
           setReadonlyBox('med-ai-output', res.copy);
@@ -2209,8 +2410,28 @@
         }
         setVerdictBadge('med-verdict-badge', res.verdict);
         if (res.recommendedFormat) showMedFormatRec(res.recommendedFormat, res.formatReason || 'AI-recommended format based on copy nature.');
-        auditMedical(typeof res.conveyanceScore === 'number' ? res.conveyanceScore : undefined);
+
+        const factBox = document.getElementById('med-fact-inline');
+        if (res.factCorrection) {
+          factBox.innerHTML = `<strong>Tone &amp; Fact Note: ${esc(res.factCorrection)}</strong>`;
+          factBox.classList.remove('hidden');
+        } else {
+          factBox.classList.add('hidden');
+        }
+
+        const latBox = document.getElementById('med-lateral-box');
+        if (res.lateralEnrichmentUsed) {
+          latBox.textContent = 'Lateral blog reference detected: copy borrowed its tonal angle. Paste a more direct medicine, wellness, or fitness blog link to override the primary tone source.';
+          latBox.classList.remove('hidden');
+        } else {
+          latBox.classList.add('hidden');
+        }
+
+        renderMedBlogCard(res.primarySource, res.additionalSources);
+        auditMedical(typeof res.conveyanceScore === 'number' ? res.conveyanceScore : undefined, true);
       });
+
+      populateMedBlogSelect();
 
       // ============================================================
       // FASHION
@@ -2526,17 +2747,24 @@
 
       function auditPerformance() {
         const lim = Number(document.getElementById('perf-limit').value) || 125;
+        const minTarget = lim <= 40 ? Math.max(18, Math.round(lim * 0.72)) : Math.round(lim * 0.75);
         const hook = getReadonlyBox('perf-new-hook');
         const active = hook || document.getElementById('perf-draft').value.trim();
-        document.getElementById('perf-char-count').textContent = `${hook.length} / ${lim}`;
-        document.getElementById('perf-char-count').style.color = hook.length > lim ? 'var(--crimson)' : 'var(--emerald)';
+        const cc = document.getElementById('perf-char-count');
+        cc.textContent = `${hook.length} / ${lim} (target ${minTarget}–${lim})`;
+        cc.style.color = !hook ? 'var(--ink-muted)' : hook.length > lim ? 'var(--crimson)' : hook.length < minTarget ? 'var(--amber)' : 'var(--emerald)';
         const sents = active.split(/[.!?]+/).filter(s => s.trim()).length;
         const hasProof = /\d|%|\?|stop|without|before|why|instead|never/i.test(active);
-        const hasOutcome = /\b(save|cut|double|grow|build|skip|keep|get|unlock|win|hours?|minutes?|days?|warm|hot)\b/i.test(active);
+        const hasOutcome = /\b(save|cut|double|grow|build|skip|keep|get|unlock|win|hours?|minutes?|days?|warm|hot|close|deals?|sales?|leads?)\b/i.test(active);
         const filler = /^(check out|we launched|introducing|welcome to|click here)/i.test(active);
 
         renderAudit('audit-performance', 'perf-score-pill', 'performance', [
-          { id: 'lim', name: `Within ${lim} Chars`, pass: active.length >= 12 && active.length <= lim, detail: `${active.length}/${lim} chars` },
+          {
+            id: 'lim',
+            name: hook ? `Uses ${lim}-Char Limit` : `Draft vs ${lim} Chars`,
+            pass: active.length >= minTarget && active.length <= lim,
+            detail: `${active.length}/${lim} chars (target ${minTarget}–${lim})`
+          },
           { id: 'spec', name: 'Proof / Tension Cue', pass: hasProof, detail: hasProof ? 'Scroll-stopper active' : 'Add number, ? or tension' },
           { id: 'fluff', name: 'Zero Filler Openers', pass: active.length > 0 && !filler, detail: filler ? 'Weak opener' : 'Direct lead' },
           { id: 'pay', name: 'Clear Outcome Payoff', pass: hasOutcome, detail: hasOutcome ? 'Concrete benefit' : 'Name tangible payoff' },
@@ -2565,6 +2793,7 @@
             targetPlatforms: loadedPerfBrief.targetPlatforms || []
           };
         }
+
         const res = await callWorker('performance', perfPayload, document.getElementById('perf-run-btn'), 'perf-status-strip');
         if (!res) return;
 
@@ -2581,6 +2810,7 @@
 
         if (Array.isArray(res.hooks) && res.hooks.length) {
           const grid = document.getElementById('perf-hooks-grid');
+          const minTarget = charLimit <= 40 ? Math.max(18, Math.round(charLimit * 0.72)) : Math.round(charLimit * 0.75);
           grid.innerHTML = res.hooks.map((h, i) => `
             <div class="subcard" style="display:flex;flex-direction:column;justify-content:space-between;gap:0.65rem;">
               <div>
@@ -2588,7 +2818,7 @@
                 <p style="margin:0.5rem 0 0;font-size:0.96rem;font-weight:700;line-height:1.4;">${esc(h.text)}</p>
               </div>
               <div class="field-row">
-                <span class="mono" style="font-size:0.72rem;color:${h.text.length <= charLimit ? 'var(--emerald)' : 'var(--crimson)'};">${h.text.length}/${charLimit}</span>
+                <span class="mono" style="font-size:0.72rem;color:${h.text.length > charLimit ? 'var(--crimson)' : h.text.length < minTarget ? 'var(--amber)' : 'var(--emerald)'};">${h.text.length}/${charLimit}</span>
                 <button type="button" class="btn btn-ink btn-sm perf-use-btn" data-hi="${i}">Use Hook</button>
               </div>
             </div>
@@ -3463,15 +3693,56 @@
       let recommendedHarmony = 'analogous';
       let aiHarmoniesGuide = {};
       let lastBrandKit = { weSay: [], weNeverSay: [] };
-      let customRecommendedPalette = null;
+      let brandPalette = ['#D88CA8', '#6B3A7D', '#9B4D6F'];
+      let brandWheelHsv = brandPalette.map(hex => hexToHsv(hex));
+      let activeBrandSlot = 0;
+      let draggingWheelSlot = null;
+      const SLOT_LABELS = ['60% Base', '30% Surface', '10% Accent'];
+      const SLOT_TAGS = ['60', '30', '10'];
+
+      function hexToHsv(hex) {
+        const { r, g, b } = hexToRgb(hex);
+        const rr = r / 255, gg = g / 255, bb = b / 255;
+        const max = Math.max(rr, gg, bb), min = Math.min(rr, gg, bb), d = max - min;
+        let h = 0;
+        if (d) {
+          if (max === rr) h = 60 * (((gg - bb) / d + 6) % 6);
+          else if (max === gg) h = 60 * ((bb - rr) / d + 2);
+          else h = 60 * ((rr - gg) / d + 4);
+        }
+        return { h, s: max === 0 ? 0 : d / max, v: max };
+      }
+
+      function hsvToHex(h, s, v) {
+        h = ((h % 360) + 360) % 360;
+        s = Math.max(0, Math.min(1, s));
+        v = Math.max(0, Math.min(1, v));
+        const c = v * s, x = c * (1 - Math.abs(((h / 60) % 2) - 1)), m = v - c;
+        let [rr, gg, bb] = [0, 0, 0];
+        if (h < 60) [rr, gg, bb] = [c, x, 0];
+        else if (h < 120) [rr, gg, bb] = [x, c, 0];
+        else if (h < 180) [rr, gg, bb] = [0, c, x];
+        else if (h < 240) [rr, gg, bb] = [0, x, c];
+        else if (h < 300) [rr, gg, bb] = [x, 0, c];
+        else [rr, gg, bb] = [c, 0, x];
+        return rgbToHex((rr + m) * 255, (gg + m) * 255, (bb + m) * 255);
+      }
+
+      function setBrandPaletteArray(arr) {
+        const safe = [
+          String(arr[0] || '#D88CA8').toUpperCase(),
+          String(arr[1] || arr[0] || '#6B3A7D').toUpperCase(),
+          String(arr[2] || hslToHex(hexToHsl(arr[0] || '#D88CA8').h + 150, 62, 48)).toUpperCase()
+        ];
+        brandPalette = safe;
+        brandWheelHsv = safe.map(hexToHsv);
+      }
 
       function getSelectedBrandTargetPlatforms() {
         return [...document.querySelectorAll('#brand-target-platforms input:checked')].map(el => el.value);
       }
-      function getEffectiveBrandPalette(harmoniesObj) {
-        const base = (harmoniesObj || computeAllHarmonies())[activeHarmony] || ['#1E293B', '#334155', '#4B6584'];
-        if (Array.isArray(customRecommendedPalette) && customRecommendedPalette.length === 3) return customRecommendedPalette;
-        return [base[0], base[1] || base[0], base[2] || base[1] || base[0]];
+      function getEffectiveBrandPalette() {
+        return brandPalette.slice(0, 3);
       }
 
       function hexToHsl(hex) {
@@ -3511,79 +3782,182 @@
 
       function computeNLPColorRecommendation() {
         const txt = document.getElementById('brand-idea').value.toLowerCase();
-        const a = hexToHsl(document.getElementById('brand-c1').value);
-        const useC2 = document.getElementById('brand-use-c2').checked;
-        const b = useC2 ? hexToHsl(document.getElementById('brand-c2').value) : null;
-        const hueDiff = b ? Math.min(Math.abs(a.h - b.h), 360 - Math.abs(a.h - b.h)) : 0;
+        const a = hexToHsl(brandPalette[0]);
+        const b = hexToHsl(brandPalette[1]);
+        const hueDiff = Math.min(Math.abs(a.h - b.h), 360 - Math.abs(a.h - b.h));
 
         if (/\b(quiet|minimal|architectural|pure|traceable|cashmere|luxury)\b/i.test(txt) || a.s < 22) return { key: 'monochromatic', why: 'Quiet-luxury / purist cues + low-chroma anchors favor Monochromatic restraint.' };
-        if (/\b(disrupt|rebel|late-night|bold|fast|beat|remove emotion|streetwear)\b/i.test(txt) || hueDiff >= 145) return { key: 'complementary', why: `High-contrast positioning${b ? ` & ${hueDiff}° hue separation` : ''} favors Complementary tension.` };
+        if (/\b(disrupt|rebel|late-night|bold|fast|beat|remove emotion|streetwear)\b/i.test(txt) || hueDiff >= 145) return { key: 'complementary', why: `High-contrast positioning & ${hueDiff}° hue separation favors Complementary tension.` };
         if (/\b(heritage|estate|stone-ground|regenerative|timeless|craft)\b/i.test(txt) || a.l < 28) return { key: 'shades', why: 'Heritage craft cues + deep anchor luminance align with Shades.' };
-        if (/\b(gentle|calm|botanical|daily|wellness|preventive|organic)\b/i.test(txt) || (b && hueDiff <= 45)) return { key: 'analogous', why: 'Restorative tone + neighboring hues map naturally to Analogous cohesion.' };
+        if (/\b(gentle|calm|botanical|daily|wellness|preventive|organic)\b/i.test(txt) || hueDiff <= 45) return { key: 'analogous', why: 'Restorative tone + neighboring hues map naturally to Analogous cohesion.' };
         if (/\b(rules-based|automation|system|platform|portfolio|quant)\b/i.test(txt)) return { key: 'square', why: 'Systems-oriented language aligns with Square harmony.' };
         return { key: 'splitComplementary', why: 'Balances recognizable warmth with crisp editorial contrast.' };
       }
 
       function computeAllHarmonies() {
-        const c1 = document.getElementById('brand-c1').value.toUpperCase();
-        const useC2 = document.getElementById('brand-use-c2').checked;
-        const c2 = document.getElementById('brand-c2').value.toUpperCase();
+        const [c1, c2] = brandPalette;
         const a = hexToHsl(c1);
-        const b = useC2 ? hexToHsl(c2) : null;
-        const midH = b ? Math.round((a.h + b.h) / 2) % 360 : a.h;
-
+        const b = hexToHsl(c2);
+        const midH = Math.round((a.h + b.h) / 2) % 360;
         const build = (key) => {
-          if (key === 'analogous') return b ? [c1, c2, hslToHex(b.h + 28, Math.min(85, a.s), Math.min(78, a.l + 12))] : [c1, hslToHex(a.h + 30, a.s, a.l), hslToHex(a.h - 30, a.s, Math.min(80, a.l + 10))];
-          if (key === 'complementary') return b ? [c1, c2, hslToHex(a.h + 180, Math.max(40, a.s), Math.min(75, a.l + 8))] : [c1, hslToHex(a.h + 180, a.s, a.l), hslToHex(a.h + 180, Math.max(25, a.s - 20), Math.min(85, a.l + 22))];
-          if (key === 'splitComplementary') return b ? [c1, c2, hslToHex(midH + 150, Math.max(45, a.s), 58)] : [c1, hslToHex(a.h + 150, a.s, a.l), hslToHex(a.h + 210, a.s, a.l)];
-          if (key === 'triad') return b ? [c1, c2, hslToHex(a.h + 120 + (b.h - a.h) * 0.25, Math.max(45, a.s), 55)] : [c1, hslToHex(a.h + 120, a.s, a.l), hslToHex(a.h + 240, a.s, a.l)];
-          if (key === 'square') return b ? [c1, c2, hslToHex(a.h + 90, a.s, 55), hslToHex(a.h + 270, a.s, 62)] : [c1, hslToHex(a.h + 90, a.s, a.l), hslToHex(a.h + 180, a.s, a.l), hslToHex(a.h + 270, a.s, a.l)];
-          if (key === 'compound') return b ? [c1, c2, hslToHex(a.h + 165, Math.max(40, a.s), Math.min(75, a.l + 10))] : [c1, hslToHex(a.h + 25, a.s, Math.min(75, a.l + 10)), hslToHex(a.h + 170, a.s, a.l)];
-          if (key === 'shades') return b ? [c1, c2, hslToHex(a.h, a.s, Math.max(16, a.l - 24))] : [c1, hslToHex(a.h, a.s, Math.max(14, a.l - 22)), hslToHex(a.h, a.s, Math.max(25, a.l - 10))];
-          return b ? [c1, c2, hslToHex(a.h, Math.max(18, a.s - 25), Math.min(88, a.l + 26))] : [c1, hslToHex(a.h, Math.max(18, a.s - 20), Math.min(86, a.l + 24)), hslToHex(a.h, Math.min(90, a.s + 10), Math.max(22, a.l - 18))];
+          if (key === 'analogous') return [c1, c2, hslToHex(b.h + 28, Math.min(85, a.s), Math.min(78, a.l + 12))];
+          if (key === 'complementary') return [c1, c2, hslToHex(a.h + 180, Math.max(40, a.s), Math.min(75, a.l + 8))];
+          if (key === 'splitComplementary') return [c1, c2, hslToHex(midH + 150, Math.max(45, a.s), 58)];
+          if (key === 'triad') return [c1, c2, hslToHex(a.h + 120 + (b.h - a.h) * 0.25, Math.max(45, a.s), 55)];
+          if (key === 'square') return [c1, c2, hslToHex(a.h + 90, a.s, 55), hslToHex(a.h + 270, a.s, 62)];
+          if (key === 'compound') return [c1, c2, hslToHex(a.h + 165, Math.max(40, a.s), Math.min(75, a.l + 10))];
+          if (key === 'shades') return [c1, c2, hslToHex(a.h, a.s, Math.max(16, a.l - 24))];
+          return [c1, c2, hslToHex(a.h, Math.max(18, a.s - 25), Math.min(88, a.l + 26))];
         };
-
         const out = {};
         ADOBE_HARMONIES.forEach(h => { out[h.key] = build(h.key); });
         return out;
       }
 
-      function drawAdobeWheel(palette) {
+      let wheelSurfaceDrawn = false;
+      function drawFullSpectrumWheel() {
         const canvas = document.getElementById('brand-wheel');
+        if (!canvas) return;
         const ctx = canvas.getContext('2d');
-        const cx = canvas.width / 2, cy = canvas.height / 2, r = 78;
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        const size = canvas.width, r = size / 2;
+        ctx.clearRect(0, 0, size, size);
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(r, r, r - 2, 0, Math.PI * 2);
+        ctx.clip();
 
-        for (let deg = 0; deg < 360; deg += 2) {
-          ctx.beginPath();
-          ctx.moveTo(cx, cy);
-          ctx.arc(cx, cy, r, (deg - 1) * Math.PI / 180, (deg + 2) * Math.PI / 180);
-          ctx.closePath();
-          ctx.fillStyle = `hsl(${deg}, 78%, 55%)`;
-          ctx.fill();
-        }
-        ctx.beginPath(); ctx.arc(cx, cy, 18, 0, Math.PI * 2); ctx.fillStyle = '#FFFFFF'; ctx.fill();
+        const conic = ctx.createConicGradient(0, r, r);
+        [0, 1/6, 2/6, 3/6, 4/6, 5/6, 1].forEach((stop, i) => {
+          conic.addColorStop(stop, ['#FF0000', '#FFFF00', '#00FF00', '#00FFFF', '#0000FF', '#FF00FF', '#FF0000'][i]);
+        });
+        ctx.fillStyle = conic;
+        ctx.fillRect(0, 0, size, size);
 
-        const pts = palette.map(hx => {
-          const hsl = hexToHsl(hx);
-          const rad = hsl.h * Math.PI / 180;
-          const dist = Math.max(24, Math.min(r - 10, (hsl.s / 100) * (r - 12)));
-          return { x: cx + Math.cos(rad) * dist, y: cy + Math.sin(rad) * dist, hx };
+        const sat = ctx.createRadialGradient(r, r, 0, r, r, r - 2);
+        sat.addColorStop(0, '#FFFFFF');
+        sat.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = sat;
+        ctx.fillRect(0, 0, size, size);
+        ctx.restore();
+        wheelSurfaceDrawn = true;
+      }
+
+      function renderWheelHandlesAndBar() {
+        if (!wheelSurfaceDrawn) drawFullSpectrumWheel();
+        const canvas = document.getElementById('brand-wheel');
+        const handlesEl = document.getElementById('brand-wheel-handles');
+        if (!canvas || !handlesEl) return;
+
+        const r = canvas.width / 2;
+        const wheelR = r - 2;
+        handlesEl.innerHTML = '';
+
+        [0, 1, 2].forEach(idx => {
+          const { h, s, v } = brandWheelHsv[idx];
+          brandPalette[idx] = hsvToHex(h, s, v);
+          const rad = (h * Math.PI) / 180;
+          const dist = s * wheelR;
+          const dot = document.createElement('div');
+          dot.className = `wheel-handle${idx === activeBrandSlot ? ' active' : ''}`;
+          dot.textContent = SLOT_TAGS[idx];
+          dot.style.left = `${r + Math.cos(rad) * dist}px`;
+          dot.style.top = `${r + Math.sin(rad) * dist}px`;
+          dot.style.background = brandPalette[idx];
+          dot.style.color = contrastText(brandPalette[idx]);
+          dot.addEventListener('pointerdown', (e) => {
+            e.preventDefault();
+            activeBrandSlot = idx;
+            draggingWheelSlot = idx;
+            dot.setPointerCapture?.(e.pointerId);
+            renderWheelHandlesAndBar();
+          });
+          handlesEl.appendChild(dot);
         });
 
-        ctx.strokeStyle = 'rgba(255,255,255,0.92)';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        pts.forEach((p, idx) => idx === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
-        if (pts.length > 2) ctx.closePath();
-        ctx.stroke();
+        const curHsv = brandWheelHsv[activeBrandSlot];
+        const brightHex = hsvToHex(curHsv.h, curHsv.s, 1);
+        const valSlider = document.getElementById('brand-wheel-val');
+        if (valSlider) {
+          valSlider.value = Math.round(curHsv.v * 100);
+          valSlider.style.background = `linear-gradient(to right, #000000, ${brightHex})`;
+        }
+        document.getElementById('brand-active-slot-label').textContent = SLOT_LABELS[activeBrandSlot];
+        document.getElementById('brand-active-hex-label').textContent = brandPalette[activeBrandSlot];
 
-        pts.forEach((p, idx) => {
-          ctx.beginPath(); ctx.arc(p.x, p.y, idx === 0 ? 9 : 7, 0, Math.PI * 2);
-          ctx.fillStyle = p.hx; ctx.fill();
-          ctx.lineWidth = 2; ctx.strokeStyle = '#FFFFFF'; ctx.stroke();
+        const [p60, p30, p10] = brandPalette;
+        const splitBar = document.getElementById('brand-split-bar');
+        splitBar.innerHTML = [
+          { idx: 0, flex: '6 1 0', hex: p60, label: `60% ${p60}` },
+          { idx: 1, flex: '3 1 0', hex: p30, label: `30% ${p30}` },
+          { idx: 2, flex: '1 0 92px', hex: p10, label: `10% ${p10}` }
+        ].map(seg => `
+          <button type="button" role="tab" aria-selected="${seg.idx === activeBrandSlot}"
+            class="split-seg split-seg-btn${seg.idx === activeBrandSlot ? ' active' : ''}"
+            data-brand-slot="${seg.idx}"
+            style="flex:${seg.flex};background:${seg.hex};color:${contrastText(seg.hex)};">${seg.label}</button>
+        `).join('');
+
+        splitBar.querySelectorAll('[data-brand-slot]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            activeBrandSlot = Number(btn.dataset.brandSlot);
+            renderWheelHandlesAndBar();
+          });
         });
       }
+
+      function pickColorFromWheelEvent(e) {
+        const canvas = document.getElementById('brand-wheel');
+        const rect = canvas.getBoundingClientRect();
+        const scaleX = canvas.width / rect.width;
+        const scaleY = canvas.height / rect.height;
+        const r = canvas.width / 2;
+        const wheelR = r - 2;
+        const dx = (e.clientX - rect.left) * scaleX - r;
+        const dy = (e.clientY - rect.top) * scaleY - r;
+        const dist = Math.min(Math.hypot(dx, dy), wheelR);
+        brandWheelHsv[activeBrandSlot].h = ((Math.atan2(dy, dx) * 180) / Math.PI + 360) % 360;
+        brandWheelHsv[activeBrandSlot].s = dist / wheelR;
+        brandPalette[activeBrandSlot] = hsvToHex(
+          brandWheelHsv[activeBrandSlot].h,
+          brandWheelHsv[activeBrandSlot].s,
+          brandWheelHsv[activeBrandSlot].v
+        );
+        brandColorsCustomized = true;
+        renderWheelHandlesAndBar();
+      }
+
+      const brandWheelCanvas = document.getElementById('brand-wheel');
+      brandWheelCanvas.addEventListener('pointerdown', (e) => {
+        draggingWheelSlot = activeBrandSlot;
+        brandWheelCanvas.setPointerCapture?.(e.pointerId);
+        pickColorFromWheelEvent(e);
+      });
+      window.addEventListener('pointermove', (e) => {
+        if (draggingWheelSlot !== null) pickColorFromWheelEvent(e);
+      });
+      ['pointerup', 'pointercancel'].forEach(evt => {
+        window.addEventListener(evt, () => {
+          if (draggingWheelSlot !== null) {
+            draggingWheelSlot = null;
+            saveBrandingDraft();
+            renderBrandKitUI();
+            renderBrandingAudit();
+          }
+        });
+      });
+      document.getElementById('brand-wheel-val').addEventListener('input', (e) => {
+        brandWheelHsv[activeBrandSlot].v = Number(e.target.value) / 100;
+        brandPalette[activeBrandSlot] = hsvToHex(
+          brandWheelHsv[activeBrandSlot].h,
+          brandWheelHsv[activeBrandSlot].s,
+          brandWheelHsv[activeBrandSlot].v
+        );
+        brandColorsCustomized = true;
+        renderWheelHandlesAndBar();
+        saveBrandingDraft();
+      });
+      const jumpWheelBtn = document.getElementById('brand-jump-wheel-btn');
+      if (jumpWheelBtn) jumpWheelBtn.addEventListener('click', () => jumpToBrandingTarget('brand-step-3'));
 
       let selectedInspoBenchmarks = [];
       let lastInspoSig = '';
@@ -3607,9 +3981,7 @@
             chatHistory: brandChatHistory.slice(-12),
             manualBenchmarks: document.getElementById('brand-manual-benchmarks').value,
             selectedInspoBenchmarks: selectedInspoBenchmarks.slice(0, 12),
-            c1: document.getElementById('brand-c1').value.toUpperCase(),
-            c2: document.getElementById('brand-c2').value.toUpperCase(),
-            useC2: document.getElementById('brand-use-c2').checked,
+            palette: brandPalette.slice(0, 3),
             colorsCustomized: brandColorsCustomized,
             activeHarmony
           }));
@@ -3627,17 +3999,11 @@
           if (Array.isArray(d.chatHistory)) { brandChatHistory = d.chatHistory.filter(m => m && m.text); renderBrandChatLog(); }
           if (typeof d.manualBenchmarks === 'string') document.getElementById('brand-manual-benchmarks').value = d.manualBenchmarks;
           if (Array.isArray(d.selectedInspoBenchmarks)) selectedInspoBenchmarks = d.selectedInspoBenchmarks.filter(b => b && b.brand);
-          if (typeof d.c1 === 'string' && /^#[0-9A-F]{6}$/i.test(d.c1)) {
-            document.getElementById('brand-c1').value = d.c1;
-            document.getElementById('brand-c1-hex').textContent = d.c1.toUpperCase();
-          }
-          if (typeof d.c2 === 'string' && /^#[0-9A-F]{6}$/i.test(d.c2)) {
-            document.getElementById('brand-c2').value = d.c2;
-            document.getElementById('brand-c2-hex').textContent = d.c2.toUpperCase();
-          }
-          if (typeof d.useC2 === 'boolean') {
-            document.getElementById('brand-use-c2').checked = d.useC2;
-            document.getElementById('brand-c2-box').style.opacity = d.useC2 ? '1' : '0.45';
+          if (Array.isArray(d.palette) && d.palette.length === 3) {
+            setBrandPaletteArray(d.palette);
+          } else if (typeof d.c1 === 'string' && /^#[0-9A-F]{6}$/i.test(d.c1)) {
+            const c2 = (typeof d.c2 === 'string' && /^#[0-9A-F]{6}$/i.test(d.c2)) ? d.c2 : d.c1;
+            setBrandPaletteArray([d.c1, c2]);
           }
           brandColorsCustomized = Boolean(d.colorsCustomized);
           if (d.activeHarmony && ADOBE_HARMONIES.some(h => h.key === d.activeHarmony)) activeHarmony = d.activeHarmony;
@@ -3822,29 +4188,11 @@
         document.getElementById('brand-rec-why').textContent = `— ${rec.why}`;
 
         const activeMeta = ADOBE_HARMONIES.find(h => h.key === activeHarmony) || ADOBE_HARMONIES[0];
-        const pal = getEffectiveBrandPalette(harmonies);
         const activeGuide = aiHarmoniesGuide[activeHarmony] || activeMeta;
-        document.getElementById('brand-active-harmony-label').textContent = customRecommendedPalette ? `${activeMeta.label} (Customised)` : activeMeta.label;
-        drawAdobeWheel(pal);
+        document.getElementById('brand-active-harmony-label').textContent = brandColorsCustomized ? `${activeMeta.label} (Customised)` : activeMeta.label;
 
-        document.getElementById('brand-computed-swatches').innerHTML = pal.map((hx, idx) => `
-          <span class="swatch-chip"><span class="swatch-dot" style="background:${hx};"></span><span class="mono">${hx}</span>${!customRecommendedPalette && idx >= (document.getElementById('brand-use-c2').checked ? 2 : 1) ? '<span style="font-size:0.68rem;color:var(--ink-faint);">auto</span>' : ''}</span>
-        `).join('');
+        renderWheelHandlesAndBar();
 
-        const [p60, p30, p10] = [pal[0], pal[1] || pal[0], pal[2] || pal[1] || pal[0]];
-        const r60 = document.getElementById('brand-rec-c60');
-        const r30 = document.getElementById('brand-rec-c30');
-        const r10 = document.getElementById('brand-rec-c10');
-        if (r60 && r30 && r10) {
-          r60.value = p60; document.getElementById('brand-rec-c60-hex').textContent = p60;
-          r30.value = p30; document.getElementById('brand-rec-c30-hex').textContent = p30;
-          r10.value = p10; document.getElementById('brand-rec-c10-hex').textContent = p10;
-        }
-        document.getElementById('brand-split-bar').innerHTML = `
-          <div class="split-seg" style="width:60%;background:${p60};color:${contrastText(p60)};">60% Base ${p60}</div>
-          <div class="split-seg" style="width:30%;background:${p30};color:${contrastText(p30)};">30% Surface</div>
-          <div class="split-seg" style="width:10%;background:${p10};color:${contrastText(p10)};" title="10% Accent ${p10}">10%</div>
-        `;
         document.getElementById('brand-active-guide').innerHTML = `
           <div><strong>Tonality:</strong> <span style="color:var(--accent);font-weight:700;">${esc(activeGuide.tonality || activeMeta.tonality)}</span></div>
           <div><strong>Positioning Angle:</strong> ${esc(activeGuide.positioning || activeMeta.positioning)}</div>
@@ -3873,7 +4221,8 @@
         }).join('');
         grid.querySelectorAll('[data-hc]').forEach(card => card.addEventListener('click', () => {
           activeHarmony = card.dataset.hc;
-          customRecommendedPalette = null;
+          setBrandPaletteArray(harmonies[activeHarmony].slice(0, 3));
+          brandColorsCustomized = false;
           saveBrandingDraft();
           renderBrandKitUI();
         }));
@@ -3884,12 +4233,7 @@
         brandIndSel.value = newInd;
         if (forcePaletteUpdate || !brandColorsCustomized) {
           const preset = BRAND_INDUSTRIES[newInd];
-          if (preset) {
-            document.getElementById('brand-c1').value = preset.c1;
-            document.getElementById('brand-c1-hex').textContent = preset.c1;
-            document.getElementById('brand-c2').value = preset.c2;
-            document.getElementById('brand-c2-hex').textContent = preset.c2;
-          }
+          if (preset) setBrandPaletteArray([preset.c1, preset.c2]);
           aiHarmoniesGuide = {};
           activeHarmony = computeNLPColorRecommendation().key;
         }
@@ -3974,26 +4318,7 @@
         return esc(t);
       }
 
-      ['brand-rec-c60', 'brand-rec-c30', 'brand-rec-c10'].forEach((id, idx) => {
-        const el = document.getElementById(id);
-        if (!el) return;
-        el.addEventListener('input', () => {
-          const cur = getEffectiveBrandPalette().slice();
-          cur[idx] = el.value.toUpperCase();
-          customRecommendedPalette = cur;
-          saveBrandingDraft();
-          renderBrandKitUI();
-        });
-      });
-      const resetRecPalBtn = document.getElementById('brand-reset-rec-pal-btn');
-      if (resetRecPalBtn) {
-        resetRecPalBtn.addEventListener('click', () => {
-          customRecommendedPalette = null;
-          saveBrandingDraft();
-          renderBrandKitUI();
-          showToast('Recommended colours reset to harmony auto.');
-        });
-      }
+
 
       function renderBrandChatLog() {
         const log = document.getElementById('brand-chat-log');
@@ -4033,9 +4358,7 @@
             weNeverSay: lastBrandKit.weNeverSay || []
           },
           benchmarks: getActiveBenchmarkNames(),
-          anchorColors: document.getElementById('brand-use-c2').checked
-            ? [document.getElementById('brand-c1').value.toUpperCase(), document.getElementById('brand-c2').value.toUpperCase()]
-            : [document.getElementById('brand-c1').value.toUpperCase()],
+          anchorColors: brandPalette.slice(),
           activeHarmony,
           chatHistory: brandChatHistory.slice(-8)
         }, document.getElementById('brand-chat-send-btn'), 'brand-status-strip');
@@ -4063,9 +4386,6 @@
       document.getElementById('brand-idea').addEventListener('input', () => { saveBrandingDraft(); renderBrandingAudit(); renderBrandKitUI(); });
       document.getElementById('brand-conv-prompt').addEventListener('input', () => { saveBrandingDraft(); renderBrandingAudit(); });
       document.getElementById('brand-manual-benchmarks').addEventListener('input', () => { saveBrandingDraft(); renderSelectedBenchmarkChips(); renderBrandingAudit(); });
-      document.getElementById('brand-c1').addEventListener('input', (e) => { brandColorsCustomized = true; document.getElementById('brand-c1-hex').textContent = e.target.value.toUpperCase(); saveBrandingDraft(); renderBrandKitUI(); renderBrandingAudit(); });
-      document.getElementById('brand-c2').addEventListener('input', (e) => { brandColorsCustomized = true; document.getElementById('brand-c2-hex').textContent = e.target.value.toUpperCase(); saveBrandingDraft(); renderBrandKitUI(); renderBrandingAudit(); });
-      document.getElementById('brand-use-c2').addEventListener('change', (e) => { brandColorsCustomized = true; document.getElementById('brand-c2-box').style.opacity = e.target.checked ? '1' : '0.45'; saveBrandingDraft(); renderBrandKitUI(); renderBrandingAudit(); });
 
       document.getElementById('brand-run-btn').addEventListener('click', async () => {
         const draft = document.getElementById('brand-idea').value.trim();
@@ -4083,9 +4403,7 @@
           targetPlatforms: getSelectedBrandTargetPlatforms(),
           benchmarks: benchNames,
           benchmarkDetails: selectedInspoBenchmarks,
-          anchorColors: document.getElementById('brand-use-c2').checked
-            ? [document.getElementById('brand-c1').value.toUpperCase(), document.getElementById('brand-c2').value.toUpperCase()]
-            : [document.getElementById('brand-c1').value.toUpperCase()],
+          anchorColors: brandPalette.slice(),
           activeHarmony,
           chatHistory: brandChatHistory.slice(-8)
         }, document.getElementById('brand-run-btn'), 'brand-status-strip');
@@ -4229,10 +4547,7 @@
         const query = document.getElementById('brand-inspo-query').value.trim();
         const industry = brandIndSel.value;
         const draft = document.getElementById('brand-idea').value.trim();
-        const useC2 = document.getElementById('brand-use-c2').checked;
-        const anchorColors = useC2
-          ? [document.getElementById('brand-c1').value.toUpperCase(), document.getElementById('brand-c2').value.toUpperCase()]
-          : [document.getElementById('brand-c1').value.toUpperCase()];
+        const anchorColors = brandPalette.slice();
 
         const sig = `${query.toLowerCase()}|${industry}|${activeHarmony}|${anchorColors.join(',')}`;
         if (sig !== lastInspoSig) { seenInspoBrands = []; lastInspoSig = sig; }
@@ -4314,16 +4629,7 @@
           btn.addEventListener('click', () => {
             const b = res.benchmarks[Number(btn.dataset.bi)];
             if (!b || !b.palette || !b.palette.length) return;
-            const c1 = b.palette[0].toUpperCase();
-            document.getElementById('brand-c1').value = c1;
-            document.getElementById('brand-c1-hex').textContent = c1;
-            if (b.palette[1]) {
-              const c2 = b.palette[1].toUpperCase();
-              document.getElementById('brand-use-c2').checked = true;
-              document.getElementById('brand-c2-box').style.opacity = '1';
-              document.getElementById('brand-c2').value = c2;
-              document.getElementById('brand-c2-hex').textContent = c2;
-            }
+            setBrandPaletteArray(b.palette);
             brandColorsCustomized = true;
             const hKey = normalizeHarmonyKey(b.harmonyMatch);
             if (hKey) activeHarmony = hKey;
@@ -4429,13 +4735,15 @@
         }
 
         // Brand & Product token extraction from filename — always overwrite on new upload so stale traits don't linger
-        const tokens = cleanName.split(/\s+/).filter(w => w.length > 2 && !/^(img|vid|reel|post|final|v\d+|copy|draft|edit|screenshot|\d+)$/i.test(w));
-        document.getElementById('cap-brand').value = tokens[0]
-          ? (tokens[0].charAt(0).toUpperCase() + tokens[0].slice(1))
-          : '';
-        document.getElementById('cap-product').value = tokens.length >= 2
-          ? tokens.slice(1, 4).join(' ')
-          : '';
+        const isDoc = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
+        if (isDoc) {
+          document.getElementById('cap-brand').value = '';
+          document.getElementById('cap-product').value = '';
+        } else {
+          const tokens = cleanName.split(/\s+/).filter(w => w.length > 2 && !/^(img|vid|reel|post|final|v\d+|copy|draft|edit|screenshot|\d+)$/i.test(w));
+          document.getElementById('cap-brand').value = tokens[0] ? (tokens[0].charAt(0).toUpperCase() + tokens[0].slice(1)) : '';
+          document.getElementById('cap-product').value = tokens.length >= 2 ? tokens.slice(1, 4).join(' ') : '';
+        }
 
         // Auto-select vertical video platforms for Reels
         if (aspectLabel.includes('9:16') || file.type.startsWith('video/')) {
@@ -4570,10 +4878,16 @@
         const res = await callWorker('captions', payload, document.getElementById('cap-run-btn'), 'cap-status-strip');
         if (!res) return;
 
-        // If worker.js has the captions route, render each platform cleanly; otherwise prompt to paste the 10-line captions block in worker.js
-        const items = Array.isArray(res.platformCaptions) ? res.platformCaptions : [];
+        const items = Array.isArray(res.platformCaptions)
+          ? res.platformCaptions
+          : Array.isArray(res.captions)
+            ? res.captions
+            : Array.isArray(res.results) ? res.results : [];
         if (!items.length) {
-          setStatusStrip('cap-status-strip', `<strong>Update worker.js:</strong> Add the <code>captions</code> prompt block to your Cloudflare Worker and click Deploy so each platform renders its own caption + hashtag mix.`, 'error');
+          const detail = res.error
+            ? esc(res.error)
+            : 'Worker returned an empty captions list. Check that the updated worker.js is deployed.';
+          setStatusStrip('cap-status-strip', `<strong>Captions error:</strong> ${detail}`, 'error');
           return;
         }
 
@@ -4739,6 +5053,10 @@
           },
           medical: {
             type: document.getElementById('med-type')?.value || 'patient',
+            blogCategory: medBlogCategory,
+            blogMode: medBlogMode,
+            selectedBlogId: medSelectedBlogId,
+            blogInput: document.getElementById('med-blog-input')?.value || '',
             draft: document.getElementById('med-draft')?.value || '',
             output: getReadonlyBox('med-ai-output')
           },
@@ -4829,11 +5147,24 @@
 
           if (snap.medical) {
             if (snap.medical.type) document.getElementById('med-type').value = snap.medical.type;
+            if (snap.medical.blogCategory) {
+              medBlogCategory = snap.medical.blogCategory;
+              document.querySelectorAll('[data-med-cat]').forEach(b => b.classList.toggle('active', b.dataset.medCat === medBlogCategory));
+            }
+            if (snap.medical.blogMode) {
+              medBlogMode = snap.medical.blogMode;
+              document.querySelectorAll('[data-med-mode]').forEach(b => b.classList.toggle('active', b.dataset.medMode === medBlogMode));
+              document.getElementById('med-blog-input-wrap').classList.toggle('hidden', medBlogMode !== 'add-blog');
+            }
+            if (snap.medical.selectedBlogId) medSelectedBlogId = snap.medical.selectedBlogId;
+            populateMedBlogSelect();
+            if (typeof snap.medical.blogInput === 'string') document.getElementById('med-blog-input').value = snap.medical.blogInput;
             if (typeof snap.medical.draft === 'string') document.getElementById('med-draft').value = snap.medical.draft;
             if (snap.medical.output) {
               setReadonlyBox('med-ai-output', snap.medical.output);
               document.getElementById('med-ai-wrap').classList.remove('hidden');
             }
+            updateMedBenchmarkUI();
           }
 
           if (snap.fashion) {
