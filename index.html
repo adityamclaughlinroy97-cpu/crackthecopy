@@ -19,6 +19,9 @@
       --border-strong: #D4D4D8;
       --accent: #1D4ED8;
       --accent-ink: #FFFFFF;
+      --badge-bg: #162F78;
+      --badge-ink: #EBF1FF;
+      --badge-border: #10245E;
       --emerald: #059669;
       --emerald-bg: #ECFDF5;
       --emerald-border: #A7F3D0;
@@ -41,6 +44,7 @@
       --ink: #34D399; --ink-muted: #A7F3D0; --ink-faint: #6EE7B7;
       --border: #3B4C63; --border-strong: #10B981;
       --accent: #10B981; --accent-ink: #0F172A;
+      --badge-bg: #0A4634; --badge-ink: #BDF7DF; --badge-border: #125E47;
       --emerald: #34D399; --emerald-bg: #13382E; --emerald-border: #10B981;
       --amber-bg: #362C12; --amber-border: #D97706;
       --crimson-bg: #3B1A1E; --crimson-border: #F87171;
@@ -50,6 +54,7 @@
       --ink: #FFFDF4; --ink-muted: #DFEBFA; --ink-faint: #B8D0F0;
       --border: #5277AD; --border-strong: #FACC15;
       --accent: #FACC15; --accent-ink: #172A45;
+      --badge-bg: #5C4A0B; --badge-ink: #FEF08A; --badge-border: #7A6310;
       --emerald: #FDE047; --emerald-bg: #203A5E; --emerald-border: #FACC15;
       --amber-bg: #464B23; --amber-border: #FDE047;
       --crimson-bg: #542B3E; --crimson-border: #FDA4AF;
@@ -59,6 +64,7 @@
       --ink: #E6F0F5; --ink-muted: #BDD6E4; --ink-faint: #9FB4C2;
       --border: #5E5B55; --border-strong: #A7D2E6;
       --accent: #A7D2E6; --accent-ink: #252422;
+      --badge-bg: #23495C; --badge-ink: #DAEFF8; --badge-border: #32637C;
       --emerald: #A7D2E6; --emerald-bg: #2F3B42; --emerald-border: #6E9EB8;
       --amber-bg: #453C2A; --amber-border: #D4B06A;
       --crimson-bg: #462D2D; --crimson-border: #E08B8B;
@@ -68,6 +74,7 @@
       --ink: #F2F1EC; --ink-muted: #C5CCD4; --ink-faint: #96A0AC;
       --border: #38404B; --border-strong: #8B96A5;
       --accent: #EAE8E1; --accent-ink: #171A1F;
+      --badge-bg: #3C3E3B; --badge-ink: #DEDCD5; --badge-border: #525550;
       --emerald: #DCE3E9; --emerald-bg: #232A33; --emerald-border: #7E8B99;
       --amber-bg: #312B20; --amber-border: #BFA46E;
       --crimson-bg: #352224; --crimson-border: #C97D7D;
@@ -78,6 +85,7 @@
       --ink: #166534; --ink-muted: #1E7E4A; --ink-faint: #2E9B63;
       --border: #CFE8D8; --border-strong: #6EE7B7;
       --accent: #15803D; --accent-ink: #FAF6EC;
+      --badge-bg: #0B4A23; --badge-ink: #E8F9EE; --badge-border: #08381B;
       --emerald: #15803D; --emerald-bg: #E8F8EE; --emerald-border: #86EFAC;
     }
     html[data-theme="white-darkred"] {
@@ -85,6 +93,7 @@
       --ink: #7F1D1D; --ink-muted: #991B1B; --ink-faint: #B91C1C;
       --border: #FECACA; --border-strong: #991B1B;
       --accent: #7F1D1D; --accent-ink: #FFFFFF;
+      --badge-bg: #4A0F0F; --badge-ink: #FDECEC; --badge-border: #380A0A;
       --emerald-bg: #FFF5F5; --emerald-border: #FCA5A5;
     }
 
@@ -108,6 +117,8 @@
     .theme-bar { background: var(--surface-alt); border-bottom: 1px solid var(--border); padding: 0.48rem 1.25rem; }
     .theme-bar-inner { max-width: 1180px; margin: 0 auto; display: flex; flex-wrap: wrap; align-items: center; gap: 0.42rem; font-size: 0.75rem; }
     .theme-chip { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.3rem 0.62rem; border-radius: 999px; border: 1px solid var(--border-strong); background: var(--surface); color: var(--ink); font-size: 0.72rem; font-weight: 700; cursor: pointer; font-family: var(--font-site); }
+    .theme-chip { box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1); transition: border-color 0.12s ease, transform 0.12s ease; }
+    .theme-chip:hover { border-color: var(--accent); transform: translateY(-1px); }
     .theme-chip.active { outline: 2px solid var(--accent); }
     .theme-dot { width: 12px; height: 12px; border-radius: 50%; border: 1px solid rgba(128,128,128,0.45); display: inline-block; }
 
@@ -116,7 +127,8 @@
     .nav-wrap::-webkit-scrollbar { display: none; }
     .nav-tabs { max-width: 1180px; margin: 0 auto; padding: 0.55rem 1.25rem; display: flex; gap: 0.45rem; min-width: max-content; }
     .tab-btn { padding: 0.52rem 0.92rem; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-alt); color: var(--ink-muted); font-family: var(--font-site); font-weight: 700; font-size: 0.82rem; cursor: pointer; white-space: nowrap; min-height: 40px; transition: all 0.15s; }
-    .tab-btn.active { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+    .tab-btn:hover:not(.active) { border-color: var(--accent); color: var(--ink); }
+    .tab-btn.active { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2); }
 
     /* Layout */
     .main { max-width: 1180px; margin: 1.25rem auto; padding: 0 1.25rem; }
@@ -154,25 +166,33 @@
     .boost-banner { padding: 0.55rem 0.85rem; border-radius: 8px; font-size: 0.82rem; font-weight: 700; background: var(--emerald-bg); border: 1px solid var(--emerald-border); color: var(--emerald); }
     .mismatch-banner { padding: 0.7rem 0.9rem; border-radius: 8px; font-size: 0.85rem; font-weight: 700; background: var(--amber-bg); border: 1px solid var(--amber-border); color: var(--amber); }
 
-    /* Buttons & Badges */
-    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem; padding: 0.6rem 1rem; border-radius: var(--radius-sm); border: 1px solid transparent; font-family: var(--font-site); font-weight: 700; font-size: 0.85rem; cursor: pointer; min-height: 42px; transition: opacity 0.15s, transform 0.1s; }
-    .btn:active { transform: scale(0.98); }
-    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
-    .btn-primary { background: var(--accent); color: var(--accent-ink); }
+    /* Buttons (Clearly Clickable: rounded, tactile shadow, hover lift) vs. Badges (Static Labels: flat, darker primary, sharp tag) */
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem; padding: 0.6rem 1.05rem; border-radius: var(--radius-sm); border: 1px solid transparent; font-family: var(--font-site); font-weight: 800; font-size: 0.85rem; cursor: pointer; min-height: 42px; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.16); transition: transform 0.14s ease, box-shadow 0.14s ease, filter 0.14s ease, border-color 0.14s ease; }
+    .btn:hover:not(:disabled) { transform: translateY(-1px); filter: brightness(1.05); box-shadow: 0 4px 12px rgba(0, 0, 0, 0.24); }
+    .btn:active:not(:disabled) { transform: translateY(1px) scale(0.985); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.18); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; box-shadow: none; }
+    .btn-primary { background: var(--accent); color: var(--accent-ink); border-color: rgba(255, 255, 255, 0.18); box-shadow: 0 3px 10px rgba(0, 0, 0, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.24); }
     .btn-ink { background: var(--ink); color: var(--bg); }
-    .btn-outline { background: var(--surface); color: var(--ink); border-color: var(--border-strong); }
-    .btn-sm { padding: 0.36rem 0.7rem; font-size: 0.76rem; min-height: 34px; }
+    .btn-outline { background: var(--surface); color: var(--ink); border-color: var(--border-strong); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12); }
+    .btn-outline:hover:not(:disabled) { border-color: var(--accent); background: var(--surface-alt); }
+    .btn-sm { padding: 0.36rem 0.78rem; font-size: 0.76rem; min-height: 34px; }
     .btn-pill { border-radius: 999px; }
 
     .seg-group { display: inline-flex; gap: 0.35rem; flex-wrap: wrap; }
-    .seg-btn { padding: 0.44rem 0.85rem; border-radius: 999px; border: 1px solid var(--border-strong); background: var(--surface); color: var(--ink-muted); font-family: var(--font-site); font-weight: 700; font-size: 0.78rem; cursor: pointer; min-height: 36px; }
-    .seg-btn.active { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+    .seg-btn { padding: 0.44rem 0.9rem; border-radius: 999px; border: 1px solid var(--border-strong); background: var(--surface); color: var(--ink-muted); font-family: var(--font-site); font-weight: 700; font-size: 0.78rem; cursor: pointer; min-height: 36px; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12); transition: transform 0.12s ease, border-color 0.12s ease, box-shadow 0.12s ease; }
+    .seg-btn:hover { border-color: var(--accent); color: var(--ink); transform: translateY(-1px); }
+    .seg-btn.active { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 800; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2); }
 
-    .badge { display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.24rem 0.62rem; border-radius: 999px; font-size: 0.73rem; font-weight: 700; border: 1px solid var(--border-strong); background: var(--surface-alt); color: var(--ink); }
+    /* Non-clickable status headers & static tags (darker shade of primary colour, flat tag shape) */
+    .badge { display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.22rem 0.58rem; border-radius: 4px; font-size: 0.71rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; border: 1px solid var(--badge-border); background: var(--badge-bg); color: var(--badge-ink); cursor: default; user-select: none; box-shadow: none; line-height: 1.25; }
     .badge-keep { background: var(--emerald-bg); border-color: var(--emerald-border); color: var(--emerald); }
     .badge-polish { background: var(--amber-bg); border-color: var(--amber-border); color: var(--amber); }
     .badge-rewrite { background: var(--crimson-bg); border-color: var(--crimson-border); color: var(--crimson); }
-    .badge-rec { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+    .badge-rec { background: var(--badge-bg); color: var(--badge-ink); border-color: var(--badge-border); border-left: 3px solid var(--accent); }
+
+    /* Clickable pill toggle inside <summary> (replaces .badge there) */
+    .drawer-toggle { display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.3rem 0.78rem; border-radius: 999px; font-size: 0.78rem; font-weight: 800; border: 1px solid var(--border-strong); background: var(--surface); color: var(--ink); cursor: pointer; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.14); transition: border-color 0.14s ease, transform 0.14s ease; }
+    details.harm-drawer summary:hover .drawer-toggle { border-color: var(--accent); transform: translateY(-1px); }
 
     .status-strip { padding: 0.6rem 0.85rem; border-radius: var(--radius-sm); font-size: 0.82rem; border: 1px solid var(--border); background: var(--surface-alt); color: var(--ink-muted); }
     .status-strip.live { background: var(--emerald-bg); border-color: var(--emerald-border); color: var(--ink); }
@@ -297,7 +317,7 @@
     .ai-readonly-box { font-size: 1.02rem; line-height: 1.62; }
     .btn { font-size: 0.94rem; min-height: 44px; }
     .btn-sm { font-size: 0.84rem; min-height: 36px; padding: 0.4rem 0.78rem; }
-    .badge { font-size: 0.8rem; padding: 0.28rem 0.68rem; }
+    .badge { font-size: 0.73rem; padding: 0.24rem 0.62rem; }
     .rec-banner, .boost-banner, .mismatch-banner, .status-strip { font-size: 0.9rem; line-height: 1.5; }
     .audit-item { font-size: 0.86rem; }
     .wordbank-col ul { font-size: 0.94rem; line-height: 1.6; }
@@ -338,6 +358,45 @@
       html { font-size: 16px; }
       .theme-divider { display: none; }
       .strategy-grid { grid-template-columns: 1fr; }
+    }
+
+    /* Branding: Sticky Left Criteria Rail + 3-Step Flow + Bottom Final Brief */
+    .brand-layout { display: grid; grid-template-columns: 276px minmax(0, 1fr); gap: 1.25rem; align-items: start; }
+    .brand-rail { position: sticky; top: 5.75rem; background: var(--surface-alt); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 0.95rem; display: flex; flex-direction: column; gap: 0.85rem; }
+    .brand-rail-toggle { display: none; width: 100%; align-items: center; justify-content: space-between; gap: 0.5rem; background: transparent; border: none; padding: 0; color: var(--ink); font-family: var(--font-site); font-size: 0.9rem; font-weight: 800; cursor: pointer; text-align: left; }
+    .brand-rail-body { display: flex; flex-direction: column; gap: 0.8rem; }
+    .brand-rail-list { display: flex; flex-direction: column; gap: 0.35rem; }
+    .rail-item { width: 100%; text-align: left; display: flex; align-items: flex-start; gap: 0.5rem; padding: 0.52rem 0.62rem; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--ink); font-family: var(--font-site); font-size: 0.82rem; line-height: 1.35; cursor: pointer; transition: border-color 0.14s ease, transform 0.12s ease; }
+    .rail-item:hover:not(:disabled) { border-color: var(--accent); transform: translateX(2px); }
+    .rail-item:disabled { opacity: 0.6; cursor: default; }
+    .rail-item.pass { border-color: var(--emerald-border); background: var(--emerald-bg); }
+    .rail-item-icon { font-weight: 900; flex-shrink: 0; width: 15px; text-align: center; }
+    .rail-item-title { font-weight: 700; display: block; }
+    .rail-item-sub { font-size: 0.74rem; color: var(--ink-muted); display: block; margin-top: 0.1rem; }
+    .rail-item-arrow { margin-left: auto; color: var(--ink-faint); font-size: 0.8rem; flex-shrink: 0; }
+    .rail-divider { border: none; border-top: 1px solid var(--border); margin: 0.05rem 0; }
+
+    .brand-workspace { display: flex; flex-direction: column; gap: 1rem; min-width: 0; }
+    .brand-step { background: var(--surface-alt); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 1rem; display: flex; flex-direction: column; gap: 0.78rem; scroll-margin-top: 6rem; }
+    .brand-step-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; }
+    .brand-step-label { font-size: 0.8rem; font-weight: 900; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink); }
+    .brand-step-note { font-size: 0.84rem; color: var(--ink-muted); }
+
+    .bench-chips-wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 0.42rem; }
+    .bench-chip { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.28rem 0.48rem 0.28rem 0.68rem; border-radius: 999px; border: 1px solid var(--emerald-border); background: var(--emerald-bg); color: var(--ink); font-size: 0.82rem; font-weight: 700; }
+    .bench-chip-x { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%; border: none; background: transparent; color: var(--ink-muted); cursor: pointer; font-size: 0.95rem; font-weight: 900; line-height: 1; padding: 0; }
+    .bench-chip-x:hover { background: var(--crimson-bg); color: var(--crimson); }
+
+    .brand-generate-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.9rem 1rem; border-radius: var(--radius-sm); border: 1.5px solid var(--border-strong); background: var(--surface-alt); }
+    .brand-final-brief { display: flex; flex-direction: column; gap: 0.95rem; padding-top: 0.95rem; border-top: 2px solid var(--border-strong); scroll-margin-top: 6rem; }
+    .brand-brief-placeholder { padding: 1.1rem; border-radius: var(--radius-sm); border: 1.5px dashed var(--border-strong); background: var(--surface-alt); color: var(--ink-muted); font-size: 0.9rem; text-align: center; }
+
+    @media (max-width: 900px) {
+      .brand-layout { grid-template-columns: 1fr; }
+      .brand-rail { position: sticky; top: 4.5rem; z-index: 25; padding: 0.72rem 0.9rem; box-shadow: var(--shadow-sm); }
+      .brand-rail-toggle { display: flex; }
+      .brand-rail:not(.open) .brand-rail-body { display: none; }
+      .brand-rail.open .brand-rail-body { margin-top: 0.5rem; max-height: 55vh; overflow-y: auto; }
     }
   </style>
 </head>
@@ -925,196 +984,270 @@
       <div id="audit-print" class="audit-grid"></div>
     </section>
 
-    <!-- ==================== BRANDING (COMPLETE BRIEF + VISUAL BRAND KIT) ==================== -->
+    <!-- ==================== BRANDING (3-STEP FLOW + LEFT CRITERIA RAIL + BOTTOM BRIEF) ==================== -->
     <section id="tab-branding" class="card domain-panel hidden">
-      <div class="field-row">
-        <div>
-          <div style="font-size:0.9rem;color:var(--ink-muted);">Complete Brand Brief: Benchmark AI, comparative study, strategic foundation, copy ladder, voice guardrails, and synced colour system.</div>
-        </div>
-        <div style="display:flex;gap:0.45rem;align-items:center;flex-wrap:wrap;">
-          <button id="brand-send-to-print-btn" type="button" class="btn btn-outline btn-sm">Apply Brief to Print ↗</button>
-          <button id="brand-export-btn" type="button" class="btn btn-outline btn-sm">Export Complete Brief (.md)</button>
-          <span id="brand-verdict-badge" class="badge">Ready</span>
-        </div>
-      </div>
+      <div class="brand-layout">
+        <!-- STICKY LEFT CRITERIA RAIL -->
+        <aside id="brand-rail" class="brand-rail" aria-label="Brand Brief Checklist">
+          <button id="brand-rail-toggle" type="button" class="brand-rail-toggle" aria-expanded="false">
+            <span id="brand-rail-mobile-label">Brief Readiness: 1/5</span>
+            <span id="brand-rail-chevron" class="drawer-toggle" style="padding:0.18rem 0.6rem;font-size:0.74rem;">Expand ▾</span>
+          </button>
 
-      <div id="brand-status-strip" class="status-strip">Start with Benchmark AI and your brand idea below. Changing the industry never alters your copy.</div>
-      <div id="brand-boost-box" class="boost-banner hidden">Great copy. Here's another idea you can try.</div>
-      <div id="brand-swap-box" class="mismatch-banner hidden"></div>
-
-      <!-- STEP 1: BENCHMARK AI UP TOP (FIRST INTERACTION) -->
-      <div class="subcard" style="display:flex;flex-direction:column;gap:0.75rem;">
-        <div class="field-row">
-          <div>
-            <span class="fl" style="margin:0;color:var(--accent);">1. Benchmark AI (First Interaction — Compare Real Brands)</span>
-            <div style="font-size:0.86rem;color:var(--ink-muted);">Pull 4 real-world benchmarks and toggle which ones feed the comparative study in your brief (or type rivals below).</div>
-          </div>
-          <div style="display:flex;gap:0.4rem;align-items:center;">
-            <span id="brand-selected-bench-count" class="badge">0 selected</span>
-            <span id="brand-inspo-focus" class="badge hidden"></span>
-          </div>
-        </div>
-        <div class="grid-2" style="gap:0.75rem;">
-          <div>
-            <label class="fl" for="brand-industry">Industry Context</label>
-            <select id="brand-industry"></select>
-          </div>
-          <div>
-            <label class="fl" for="brand-manual-benchmarks">Manual Benchmarks (Optional, Comma-Separated)</label>
-            <input id="brand-manual-benchmarks" type="text" placeholder="e.g. Aesop, Minimalist, Forest Essentials" />
-          </div>
-        </div>
-        <div class="field-row" style="align-items:stretch;">
-          <input id="brand-inspo-query" type="text" placeholder="e.g. quiet luxury Indian skincare, bold DTC coffee, Swiss fintech..." style="flex:1;min-width:220px;" />
-          <button id="brand-inspo-btn" type="button" class="btn btn-primary">Search Benchmarks (AI)</button>
-          <button id="brand-inspo-clear" type="button" class="btn btn-outline btn-sm hidden">Clear</button>
-        </div>
-        <div id="brand-inspo-status" class="status-strip">No benchmarks loaded yet — click <strong>Search Benchmarks (AI)</strong> or add brand names above.</div>
-        <div id="brand-inspo-grid" class="grid-2 hidden"></div>
-      </div>
-
-      <!-- STEP 2: BRAND IDEA -->
-      <div>
-        <label class="fl" for="brand-idea">2. Your Brand Idea / Positioning Draft (Preserved on Industry Change)</label>
-        <textarea id="brand-idea" class="editorial-box" rows="3" placeholder="What do you sell, who is it for, and what cliché or competitor flaw do you refuse to accept?"></textarea>
-      </div>
-
-      <div class="field-row">
-        <button id="brand-run-btn" type="button" class="btn btn-primary">Create Complete Brand Brief (AI)</button>
-        <span style="font-size:0.84rem;color:var(--ink-muted);">Requires your brand idea + at least 1 benchmark above.</span>
-      </div>
-
-      <!-- COMPARATIVE STUDY AGAINST BENCHMARKS -->
-      <div id="brand-comp-wrap" class="subcard hidden" style="display:flex;flex-direction:column;gap:0.6rem;">
-        <span class="fl" style="margin:0;color:var(--accent);">Comparative Study Against Benchmarks</span>
-        <div id="brand-comp-study" class="comp-table-wrap"></div>
-      </div>
-
-      <!-- STRATEGIC FOUNDATION -->
-      <div id="brand-strategy-wrap" class="subcard hidden" style="display:flex;flex-direction:column;gap:0.6rem;">
-        <span class="fl" style="margin:0;color:var(--accent);">Strategic Foundation</span>
-        <div id="brand-strategy-box" class="strategy-grid"></div>
-      </div>
-
-      <!-- 3-PIECE COPY LADDER -->
-      <div class="grid-3">
-        <div>
-          <div class="field-row" style="margin-bottom:0.3rem;">
-            <span class="fl" style="margin:0;color:var(--emerald);">1. Positioning Line</span>
-            <button type="button" class="btn btn-outline btn-sm copy-target-btn" data-copy-id="brand-pos-out">Copy</button>
-          </div>
-          <div id="brand-pos-out" class="ai-readonly-box empty" data-placeholder="Who it's for, what it beats, and what it refuses to be...">Who it's for, what it beats, and what it refuses to be...</div>
-        </div>
-        <div>
-          <div class="field-row" style="margin-bottom:0.3rem;">
-            <span class="fl" style="margin:0;color:var(--emerald);">2. Tagline (≤ 7 words)</span>
-            <button type="button" class="btn btn-outline btn-sm copy-target-btn" data-copy-id="brand-tag-out">Copy</button>
-          </div>
-          <div id="brand-tag-out" class="ai-readonly-box empty" data-placeholder="Sharp, memorable 3–7 word tagline...">Sharp, memorable 3–7 word tagline...</div>
-        </div>
-        <div>
-          <div class="field-row" style="margin-bottom:0.3rem;">
-            <span class="fl" style="margin:0;color:var(--emerald);">3. Bio / About Blurb</span>
-            <button type="button" class="btn btn-outline btn-sm copy-target-btn" data-copy-id="brand-bio-out">Copy</button>
-          </div>
-          <div id="brand-bio-out" class="ai-readonly-box empty" data-placeholder="1–2 crisp sentences ready for LinkedIn, IG, or site header...">1–2 crisp sentences ready for LinkedIn, IG, or site header...</div>
-        </div>
-      </div>
-
-      <!-- VOICE & TONE MECHANICS -->
-      <div id="brand-tone-mech-wrap" class="subcard hidden" style="display:flex;flex-direction:column;gap:0.45rem;">
-        <span class="fl" style="margin:0;color:var(--accent);">Voice &amp; Tone Mechanics</span>
-        <div id="brand-tone-mech-box" style="font-size:0.94rem;line-height:1.55;"></div>
-      </div>
-
-      <!-- WE SAY / WE NEVER SAY WORD BANK -->
-      <div class="grid-2">
-        <div class="wordbank-col" style="border-color:var(--emerald-border);">
-          <span class="fl" style="color:var(--emerald);margin:0;">✓ We Say (Ownable Language)</span>
-          <ul id="brand-we-say">
-            <li>Create your brief to generate concrete brand vocabulary.</li>
-          </ul>
-        </div>
-        <div class="wordbank-col" style="border-color:var(--crimson-border);">
-          <span class="fl" style="color:var(--crimson);margin:0;">✕ We Never Say (Banned Clichés)</span>
-          <ul id="brand-never-say">
-            <li>Create your brief to list banned category clichés.</li>
-          </ul>
-        </div>
-      </div>
-
-      <!-- MERGED BRAND KIT: VISUAL IDENTITY & COLOUR SYSTEM -->
-      <div class="subcard" style="display:flex;flex-direction:column;gap:0.85rem;">
-        <div class="field-row">
-          <div>
-            <span class="fl" style="margin:0;color:var(--accent);">Brand Kit &amp; Colour System (60 / 30 / 10 + Adobe Harmonies)</span>
-            <div style="font-size:0.86rem;color:var(--ink-muted);">Set 1–2 anchor colours or load a benchmark palette above. Syncs directly into your exported brief and Print Studio.</div>
-          </div>
-          <span id="bk-verdict-badge" class="badge">Synced</span>
-        </div>
-
-        <div id="bk-status-strip" class="status-strip">Pick anchor colours or click <strong>Generate Colour System Guidance (AI)</strong> to tailor all 8 harmonies to your brief.</div>
-
-        <div class="grid-2">
-          <div>
-            <span class="fl">Anchor Color 1 (Primary)</span>
-            <div class="swatch-chip" style="width:100%;justify-content:space-between;">
-              <input id="brand-c1" type="color" value="#D88CA8" />
-              <span id="brand-c1-hex" class="mono">#D88CA8</span>
-            </div>
-          </div>
-          <div>
-            <div class="field-row">
-              <span class="fl" style="margin:0;">Anchor Color 2 (Optional)</span>
-              <label style="font-size:0.8rem;display:inline-flex;align-items:center;gap:0.25rem;cursor:pointer;">
-                <input id="brand-use-c2" type="checkbox" checked /> Enable
-              </label>
-            </div>
-            <div id="brand-c2-box" class="swatch-chip" style="width:100%;justify-content:space-between;margin-top:0.25rem;">
-              <input id="brand-c2" type="color" value="#6B3A7D" />
-              <span id="brand-c2-hex" class="mono">#6B3A7D</span>
-            </div>
-          </div>
-        </div>
-
-        <div class="field-row">
-          <div style="display:flex;gap:0.45rem;flex-wrap:wrap;">
-            <button id="bk-run-btn" type="button" class="btn btn-primary btn-sm">Generate Colour System Guidance (AI)</button>
-            <button id="brand-reset-colors-btn" type="button" class="btn btn-outline btn-sm">Use Industry Starter Colours</button>
-          </div>
-          <span id="brand-active-harmony-label" class="badge">Analogous</span>
-        </div>
-
-        <div>
-          <span class="badge badge-rec">Recommended Colour System</span>
-          <strong id="brand-rec-name" style="margin-left:0.45rem;">Analogous</strong>
-          <span id="brand-rec-why" style="font-size:0.88rem;color:var(--ink-muted);margin-left:0.35rem;"></span>
-        </div>
-
-        <div class="grid-2" style="align-items:center;">
-          <div style="display:flex;flex-direction:column;align-items:center;gap:0.55rem;">
-            <canvas id="brand-wheel" width="210" height="210" style="max-width:100%;height:auto;"></canvas>
-            <div id="brand-computed-swatches" style="display:flex;flex-wrap:wrap;gap:0.4rem;justify-content:center;"></div>
-          </div>
-          <div style="display:flex;flex-direction:column;gap:0.65rem;">
+          <div id="brand-rail-body" class="brand-rail-body">
             <div>
-              <span class="fl">Practical 60 / 30 / 10 Layout Split</span>
-              <div id="brand-split-bar" class="split-bar"></div>
+              <div class="field-row" style="margin-bottom:0.45rem;">
+                <span class="fl" style="margin:0;">Before Generating</span>
+                <span id="brand-readiness-badge" class="badge">1/5 Ready</span>
+              </div>
+              <div id="brand-rail-pre" class="brand-rail-list"></div>
             </div>
-            <div id="brand-active-guide" style="font-size:0.9rem;line-height:1.55;display:flex;flex-direction:column;gap:0.35rem;"></div>
+
+            <hr class="rail-divider" />
+
+            <div>
+              <div class="field-row" style="margin-bottom:0.45rem;">
+                <span class="fl" style="margin:0;">Final Brief Sections</span>
+                <span id="brand-brief-status-badge" class="badge">Pending</span>
+              </div>
+              <div id="brand-rail-post" class="brand-rail-list"></div>
+            </div>
+
+            <div id="brand-rail-footer-hint" style="font-size:0.78rem;color:var(--ink-muted);line-height:1.45;">
+              Click any step above to jump directly to it. Draft inputs auto-save locally.
+            </div>
+          </div>
+        </aside>
+
+        <!-- RIGHT WORKSPACE -->
+        <div class="brand-workspace">
+          <!-- Quiet Tab Subtitle + Non-Clickable Verdict Status -->
+          <div class="field-row">
+            <div style="font-size:0.9rem;color:var(--ink-muted);">Complete Steps 1–3, then generate your agency-grade brief and colour system together at the bottom.</div>
+            <span id="brand-verdict-badge" class="badge">Ready</span>
+          </div>
+
+          <div id="brand-status-strip" class="status-strip">Draft inputs auto-save in your browser. Changing the industry never overwrites your brand idea.</div>
+
+          <!-- STEP 1: INDUSTRY & BENCHMARKS -->
+          <div id="brand-step-1" class="brand-step">
+            <div class="brand-step-head">
+              <div>
+                <span class="brand-step-label">Step 1 · Industry &amp; Benchmarks</span>
+                <div class="brand-step-note">Add at least 1 competitor or reference brand to anchor the comparative study.</div>
+              </div>
+              <span id="brand-selected-bench-count" class="badge">0 selected</span>
+            </div>
+
+            <div class="grid-2" style="gap:0.75rem;">
+              <div>
+                <label class="fl" for="brand-industry">Industry Context</label>
+                <select id="brand-industry"></select>
+              </div>
+              <div>
+                <label class="fl" for="brand-manual-benchmarks">Manual Benchmarks (Comma-Separated)</label>
+                <input id="brand-manual-benchmarks" type="text" placeholder="e.g. Aesop, Minimalist, Forest Essentials" />
+              </div>
+            </div>
+
+            <!-- Selected Benchmarks Chips -->
+            <div id="brand-selected-chips" class="bench-chips-wrap hidden"></div>
+
+            <!-- Optional Benchmark AI Discovery (Collapsed into chips once selected) -->
+            <div class="field-row" style="gap:0.5rem;">
+              <button id="brand-inspo-toggle-btn" type="button" class="btn btn-outline btn-sm btn-pill">Need inspiration? Suggest rivals (AI)</button>
+              <span id="brand-inspo-focus" class="badge hidden"></span>
+            </div>
+
+            <div id="brand-inspo-drawer" class="subcard hidden" style="display:flex;flex-direction:column;gap:0.7rem;background:var(--surface);">
+              <div class="field-row" style="align-items:stretch;">
+                <input id="brand-inspo-query" type="text" placeholder="e.g. quiet luxury Indian skincare, bold DTC coffee, Swiss fintech..." style="flex:1;min-width:210px;" />
+                <button id="brand-inspo-btn" type="button" class="btn btn-primary btn-sm">Search Benchmarks (AI)</button>
+                <button id="brand-inspo-done-btn" type="button" class="btn btn-outline btn-sm">Done Picking</button>
+                <button id="brand-inspo-clear" type="button" class="btn btn-outline btn-sm hidden">Clear</button>
+              </div>
+              <div id="brand-inspo-status" class="status-strip">Leave blank to match your industry &amp; idea, or type a niche to pull 4 real-world benchmarks.</div>
+              <div id="brand-inspo-grid" class="grid-2 hidden"></div>
+            </div>
+          </div>
+
+          <!-- STEP 2: BRAND IDEA & POSITIONING -->
+          <div id="brand-step-2" class="brand-step">
+            <div class="brand-step-head">
+              <div>
+                <span class="brand-step-label">Step 2 · Brand Idea &amp; Positioning</span>
+                <div class="brand-step-note">Format: <em>[What you make] for [who] — without [what competitors rely on]</em></div>
+              </div>
+              <span id="brand-idea-wc" class="badge">0 words</span>
+            </div>
+
+            <div>
+              <label class="fl" for="brand-idea">Your Brand Idea (Preserved on Industry Change)</label>
+              <textarea id="brand-idea" class="editorial-box" rows="3" placeholder="e.g. Stone-ground Khapli wheat atta for urban families who read nutrition labels — without bleached flour or industrial additives."></textarea>
+            </div>
+
+            <!-- Swap-Test Feedback Directly Under Step 2 -->
+            <div id="brand-swap-box" class="mismatch-banner hidden"></div>
+          </div>
+
+          <!-- STEP 3: VISUAL ANCHORS (LIVE LOCAL PREVIEW — NO MID-PAGE AI) -->
+          <div id="brand-step-3" class="brand-step">
+            <div class="brand-step-head">
+              <div>
+                <span class="brand-step-label">Step 3 · Visual Anchors (Live Preview)</span>
+                <div class="brand-step-note">Pick 1–2 anchor hexes for an instant local wheel and 60/30/10 preview. Tailored colour guidance generates with your brief below.</div>
+              </div>
+              <button id="brand-reset-colors-btn" type="button" class="btn btn-outline btn-sm">Use Industry Starter Colours</button>
+            </div>
+
+            <div class="grid-2" style="align-items:center;gap:1rem;">
+              <div style="display:flex;flex-direction:column;gap:0.7rem;">
+                <div>
+                  <span class="fl">Anchor Color 1 (Primary)</span>
+                  <div class="swatch-chip" style="width:100%;justify-content:space-between;">
+                    <input id="brand-c1" type="color" value="#D88CA8" />
+                    <span id="brand-c1-hex" class="mono">#D88CA8</span>
+                  </div>
+                </div>
+                <div>
+                  <div class="field-row">
+                    <span class="fl" style="margin:0;">Anchor Color 2 (Optional)</span>
+                    <label style="font-size:0.8rem;display:inline-flex;align-items:center;gap:0.25rem;cursor:pointer;">
+                      <input id="brand-use-c2" type="checkbox" checked /> Enable
+                    </label>
+                  </div>
+                  <div id="brand-c2-box" class="swatch-chip" style="width:100%;justify-content:space-between;margin-top:0.25rem;">
+                    <input id="brand-c2" type="color" value="#6B3A7D" />
+                    <span id="brand-c2-hex" class="mono">#6B3A7D</span>
+                  </div>
+                </div>
+                <div>
+                  <span class="fl">Live 60 / 30 / 10 Preview</span>
+                  <div id="brand-split-bar" class="split-bar"></div>
+                </div>
+              </div>
+
+              <div style="display:flex;flex-direction:column;align-items:center;gap:0.55rem;">
+                <canvas id="brand-wheel" width="176" height="176" style="max-width:100%;height:auto;"></canvas>
+                <div id="brand-computed-swatches" style="display:flex;flex-wrap:wrap;gap:0.4rem;justify-content:center;"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- SINGLE GENERATE ACTION BAR -->
+          <div class="brand-generate-bar">
+            <div style="display:flex;flex-direction:column;gap:0.15rem;">
+              <strong style="font-size:0.94rem;">Generate Complete Brand Brief</strong>
+              <span id="brand-generate-hint" style="font-size:0.83rem;color:var(--ink-muted);">Add 1 benchmark + write your brand idea to unlock.</span>
+            </div>
+            <button id="brand-run-btn" type="button" class="btn btn-primary" disabled>Create Complete Brand Brief (AI)</button>
+          </div>
+
+          <!-- FINAL BRIEF OUTPUT ZONE (AT THE BOTTOM) -->
+          <div id="brand-final-brief" class="brand-final-brief">
+            <div id="brand-brief-empty" class="brand-brief-placeholder">
+              Your complete Brand Brief — comparative benchmark study, strategic foundation, copy ladder, voice rules, and tailored colour system — will appear here once generated.
+            </div>
+
+            <div id="brand-brief-content" class="hidden" style="display:flex;flex-direction:column;gap:0.95rem;">
+              <div class="field-row" style="padding:0.65rem 0.85rem;border-radius:var(--radius-sm);background:var(--surface-alt);border:1px solid var(--border);">
+                <div style="display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap;">
+                  <span class="badge badge-keep">Final Brief Generated</span>
+                  <strong id="brand-brief-title-label" style="font-size:0.96rem;"></strong>
+                </div>
+                <div style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap;">
+                  <button id="brand-send-to-print-btn" type="button" class="btn btn-outline btn-sm">Apply Brief to Print ↗</button>
+                  <button id="brand-export-btn" type="button" class="btn btn-primary btn-sm">Export Complete Brief (.md)</button>
+                </div>
+              </div>
+
+              <div id="brand-boost-box" class="boost-banner hidden">Great copy. Here's another idea you can try.</div>
+
+              <!-- 1. COMPARATIVE STUDY AGAINST BENCHMARKS -->
+              <div id="brand-comp-wrap" class="subcard hidden" style="display:flex;flex-direction:column;gap:0.6rem;">
+                <span class="fl" style="margin:0;color:var(--accent);">1. Comparative Study Against Benchmarks</span>
+                <div id="brand-comp-study" class="comp-table-wrap"></div>
+              </div>
+
+              <!-- 2. STRATEGIC FOUNDATION -->
+              <div id="brand-strategy-wrap" class="subcard hidden" style="display:flex;flex-direction:column;gap:0.6rem;">
+                <span class="fl" style="margin:0;color:var(--accent);">2. Strategic Foundation</span>
+                <div id="brand-strategy-box" class="strategy-grid"></div>
+              </div>
+
+              <!-- 3. 3-PIECE COPY LADDER -->
+              <div id="brand-ladder-wrap" class="grid-3">
+                <div>
+                  <div class="field-row" style="margin-bottom:0.3rem;">
+                    <span class="fl" style="margin:0;color:var(--emerald);">3a. Positioning Line</span>
+                    <button type="button" class="btn btn-outline btn-sm copy-target-btn" data-copy-id="brand-pos-out">Copy</button>
+                  </div>
+                  <div id="brand-pos-out" class="ai-readonly-box empty" data-placeholder="Who it's for, what it beats, and what it refuses to be...">Who it's for, what it beats, and what it refuses to be...</div>
+                </div>
+                <div>
+                  <div class="field-row" style="margin-bottom:0.3rem;">
+                    <span class="fl" style="margin:0;color:var(--emerald);">3b. Tagline (≤ 7 words)</span>
+                    <button type="button" class="btn btn-outline btn-sm copy-target-btn" data-copy-id="brand-tag-out">Copy</button>
+                  </div>
+                  <div id="brand-tag-out" class="ai-readonly-box empty" data-placeholder="Sharp, memorable 3–7 word tagline...">Sharp, memorable 3–7 word tagline...</div>
+                </div>
+                <div>
+                  <div class="field-row" style="margin-bottom:0.3rem;">
+                    <span class="fl" style="margin:0;color:var(--emerald);">3c. Bio / About Blurb</span>
+                    <button type="button" class="btn btn-outline btn-sm copy-target-btn" data-copy-id="brand-bio-out">Copy</button>
+                  </div>
+                  <div id="brand-bio-out" class="ai-readonly-box empty" data-placeholder="1–2 crisp sentences ready for LinkedIn, IG, or site header...">1–2 crisp sentences ready for LinkedIn, IG, or site header...</div>
+                </div>
+              </div>
+
+              <!-- 4. VOICE & TONE MECHANICS + WORD BANKS -->
+              <div id="brand-voice-wrap" style="display:flex;flex-direction:column;gap:0.75rem;">
+                <div id="brand-tone-mech-wrap" class="subcard hidden" style="display:flex;flex-direction:column;gap:0.45rem;">
+                  <span class="fl" style="margin:0;color:var(--accent);">4. Voice &amp; Tone Mechanics</span>
+                  <div id="brand-tone-mech-box" style="font-size:0.94rem;line-height:1.55;"></div>
+                </div>
+
+                <div class="grid-2">
+                  <div class="wordbank-col" style="border-color:var(--emerald-border);">
+                    <span class="fl" style="color:var(--emerald);margin:0;">✓ We Say (Ownable Language)</span>
+                    <ul id="brand-we-say">
+                      <li>Create your brief to generate concrete brand vocabulary.</li>
+                    </ul>
+                  </div>
+                  <div class="wordbank-col" style="border-color:var(--crimson-border);">
+                    <span class="fl" style="color:var(--crimson);margin:0;">✕ We Never Say (Banned Clichés)</span>
+                    <ul id="brand-never-say">
+                      <li>Create your brief to list banned category clichés.</li>
+                    </ul>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 5. COLOUR SYSTEM GUIDANCE & 8-HARMONY COMPARISON -->
+              <div id="brand-colour-wrap" class="subcard" style="display:flex;flex-direction:column;gap:0.75rem;">
+                <div class="field-row">
+                  <span class="fl" style="margin:0;color:var(--accent);">5. Recommended Colour System</span>
+                  <span id="brand-active-harmony-label" class="badge">Analogous</span>
+                </div>
+                <div>
+                  <span class="badge badge-rec">Recommended</span>
+                  <strong id="brand-rec-name" style="margin-left:0.45rem;">Analogous</strong>
+                  <span id="brand-rec-why" style="font-size:0.88rem;color:var(--ink-muted);margin-left:0.35rem;"></span>
+                </div>
+                <div id="brand-active-guide" style="font-size:0.9rem;line-height:1.55;display:flex;flex-direction:column;gap:0.35rem;"></div>
+
+                <details id="brand-harm-drawer" class="harm-drawer">
+                  <summary>
+                    <span>Compare all 8 Adobe Color Harmonies (updates Step 3 wheel)</span>
+                    <span class="drawer-toggle">Expand ▾</span>
+                  </summary>
+                  <div id="brand-variations-grid" class="grid-2" style="margin-top:0.8rem;"></div>
+                </details>
+              </div>
+            </div>
           </div>
         </div>
-
-        <details class="harm-drawer">
-          <summary>
-            <span>Compare all 8 Adobe Color Harmonies (Positioning &amp; Design Logic)</span>
-            <span class="badge">Expand ▾</span>
-          </summary>
-          <div id="brand-variations-grid" class="grid-2" style="margin-top:0.8rem;"></div>
-        </details>
       </div>
-
-      <div id="audit-branding" class="audit-grid"></div>
     </section>
 
     <!-- ==================== CAPTIONS ==================== -->
@@ -1318,7 +1451,8 @@
 
   <script>
     (function () {
-      const STATE_KEY = 'ctc_v9_state';
+      const STATE_KEY = 'ctc_v10_state';
+      const BRAND_DRAFT_KEY = 'ctc_branding_draft_v1';
 
       const freshState = () => ({ theme: 'black-white' });
 
@@ -1398,6 +1532,12 @@
 
       document.querySelectorAll('.theme-chip').forEach(btn => btn.addEventListener('click', () => applyTheme(btn.dataset.setTheme)));
       document.querySelectorAll('.tab-btn').forEach(btn => btn.addEventListener('click', () => switchTab(btn.dataset.tab)));
+      document.querySelectorAll('details.harm-drawer').forEach(det => {
+        det.addEventListener('toggle', () => {
+          const tgl = det.querySelector('.drawer-toggle');
+          if (tgl) tgl.textContent = det.open ? 'Collapse ▴' : 'Expand ▾';
+        });
+      });
 
       function setStatusStrip(id, html, cls) {
         const el = document.getElementById(id);
@@ -3015,12 +3155,70 @@
       let selectedInspoBenchmarks = [];
       let lastInspoSig = '';
       let seenInspoBrands = [];
+      let brandBriefGenerated = false;
+      let brandColorsCustomized = false;
+
+      const brandIndSel = document.getElementById('brand-industry');
+      Object.keys(BRAND_INDUSTRIES).forEach(ind => {
+        const o1 = document.createElement('option');
+        o1.value = ind; o1.textContent = ind;
+        brandIndSel.appendChild(o1);
+      });
+
+      function saveBrandingDraft() {
+        try {
+          localStorage.setItem(BRAND_DRAFT_KEY, JSON.stringify({
+            industry: brandIndSel.value,
+            idea: document.getElementById('brand-idea').value,
+            manualBenchmarks: document.getElementById('brand-manual-benchmarks').value,
+            selectedInspoBenchmarks: selectedInspoBenchmarks.slice(0, 12),
+            c1: document.getElementById('brand-c1').value.toUpperCase(),
+            c2: document.getElementById('brand-c2').value.toUpperCase(),
+            useC2: document.getElementById('brand-use-c2').checked,
+            colorsCustomized: brandColorsCustomized,
+            activeHarmony
+          }));
+        } catch (_) {}
+      }
+
+      function restoreBrandingDraft() {
+        try {
+          const raw = localStorage.getItem(BRAND_DRAFT_KEY);
+          if (!raw) return false;
+          const d = JSON.parse(raw);
+          if (d.industry && BRAND_INDUSTRIES[d.industry]) brandIndSel.value = d.industry;
+          if (typeof d.idea === 'string') document.getElementById('brand-idea').value = d.idea;
+          if (typeof d.manualBenchmarks === 'string') document.getElementById('brand-manual-benchmarks').value = d.manualBenchmarks;
+          if (Array.isArray(d.selectedInspoBenchmarks)) selectedInspoBenchmarks = d.selectedInspoBenchmarks.filter(b => b && b.brand);
+          if (typeof d.c1 === 'string' && /^#[0-9A-F]{6}$/i.test(d.c1)) {
+            document.getElementById('brand-c1').value = d.c1;
+            document.getElementById('brand-c1-hex').textContent = d.c1.toUpperCase();
+          }
+          if (typeof d.c2 === 'string' && /^#[0-9A-F]{6}$/i.test(d.c2)) {
+            document.getElementById('brand-c2').value = d.c2;
+            document.getElementById('brand-c2-hex').textContent = d.c2.toUpperCase();
+          }
+          if (typeof d.useC2 === 'boolean') {
+            document.getElementById('brand-use-c2').checked = d.useC2;
+            document.getElementById('brand-c2-box').style.opacity = d.useC2 ? '1' : '0.45';
+          }
+          brandColorsCustomized = Boolean(d.colorsCustomized);
+          if (d.activeHarmony && ADOBE_HARMONIES.some(h => h.key === d.activeHarmony)) activeHarmony = d.activeHarmony;
+          return true;
+        } catch (_) {
+          return false;
+        }
+      }
 
       function getManualBenchmarks() {
         return document.getElementById('brand-manual-benchmarks').value
           .split(',')
           .map(s => s.trim())
           .filter(Boolean);
+      }
+
+      function setManualBenchmarksList(arr) {
+        document.getElementById('brand-manual-benchmarks').value = arr.join(', ');
       }
 
       function getActiveBenchmarkNames() {
@@ -3030,37 +3228,152 @@
         ])];
       }
 
-      function updateSelectedBenchmarkCount() {
-        const count = getActiveBenchmarkNames().length;
-        document.getElementById('brand-selected-bench-count').textContent = `${count} selected`;
+      function renderSelectedBenchmarkChips() {
+        const names = getActiveBenchmarkNames();
+        document.getElementById('brand-selected-bench-count').textContent = `${names.length} selected`;
+        const wrap = document.getElementById('brand-selected-chips');
+        if (!names.length) {
+          wrap.innerHTML = '';
+          wrap.classList.add('hidden');
+          return;
+        }
+        wrap.innerHTML = names.map(nm => `
+          <span class="bench-chip">
+            <span>${esc(nm)}</span>
+            <button type="button" class="bench-chip-x" data-remove-bench="${esc(nm)}" aria-label="Remove ${esc(nm)}">&times;</button>
+          </span>
+        `).join('');
+        wrap.classList.remove('hidden');
+
+        wrap.querySelectorAll('.bench-chip-x').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const target = btn.dataset.removeBench;
+            selectedInspoBenchmarks = selectedInspoBenchmarks.filter(b => b.brand !== target);
+            const manual = getManualBenchmarks().filter(m => m !== target);
+            setManualBenchmarksList(manual);
+            document.querySelectorAll('#brand-inspo-grid .inspo-check').forEach(chk => {
+              if (chk.dataset.brandName === target) {
+                chk.checked = false;
+                const card = chk.closest('.inspo-card');
+                if (card) card.classList.remove('selected');
+              }
+            });
+            saveBrandingDraft();
+            renderSelectedBenchmarkChips();
+            renderBrandingAudit();
+          });
+        });
+      }
+
+      function jumpToBrandingTarget(targetId) {
+        const el = document.getElementById(targetId);
+        if (!el) return;
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        const rail = document.getElementById('brand-rail');
+        if (window.innerWidth <= 900 && rail.classList.contains('open')) {
+          rail.classList.remove('open');
+          document.getElementById('brand-rail-toggle').setAttribute('aria-expanded', 'false');
+          document.getElementById('brand-rail-chevron').textContent = 'Expand ▾';
+        }
       }
 
       function renderBrandingAudit() {
+        const draft = document.getElementById('brand-idea').value.trim();
         const posOut = getReadonlyBox('brand-pos-out');
-        const activeTxt = posOut || document.getElementById('brand-idea').value.trim();
+        const activeTxt = brandBriefGenerated && posOut ? posOut : draft;
+        const draftWc = draft.split(/\s+/).filter(Boolean).length;
         const wc = activeTxt.split(/\s+/).filter(Boolean).length;
-        const genericHits = activeTxt.match(/\b(reimagining the future|human-centered|trusted partners|sustainable impact|nextgen|cutting-edge|innovative solutions|world-class|empowering|synergy|quality you can trust|elevate your)\b/gi) || [];
-        const concrete = /\b(botanical|barrier|arabica|quant|cashmere|traceable|preventive|automation|khapli|regenerative|heavyweight|micro-batch|overnight|hours?|farms?|rules-based|without|zero|no |roast|stone-ground)\b/i.test(activeTxt);
-        const swapPass = wc >= 8 && genericHits.length === 0 && concrete;
 
+        document.getElementById('brand-idea-wc').textContent = `${draftWc} ${draftWc === 1 ? 'word' : 'words'}`;
+
+        const genericHits = activeTxt.match(/\b(reimagining the future|human-centered|trusted partners|sustainable impact|nextgen|cutting-edge|innovative solutions|world-class|empowering|synergy|quality you can trust|elevate your)\b/gi) || [];
+        const concrete = /\b(botanical|barrier|arabica|quant|cashmere|traceable|preventive|automation|khapli|regenerative|heavyweight|micro-batch|overnight|hours?|farms?|rules-based|without|zero|no |roast|stone-ground|bleached|additives?|organic|cotton|linen|wool|silk|leather|steel|cold-pressed|small-batch|whole)\b/i.test(activeTxt);
+        const ideaOk = draftWc >= 5;
+        const swapPass = wc >= 8 && genericHits.length === 0 && concrete;
+        const benchCount = getActiveBenchmarkNames().length;
+        const benchOk = benchCount >= 1;
+        const colorsOk = true;
+
+        domainAllMet.branding = ideaOk && benchOk && swapPass && concrete;
+
+        // Swap-Test warning directly below Step 2 textarea
         const swapBox = document.getElementById('brand-swap-box');
-        if (wc > 0 && !swapPass) {
+        if (draftWc > 0 && !swapPass) {
           swapBox.textContent = genericHits.length
-            ? `Competitor Swap-Test Failed: A rival could steal "${genericHits[0]}". Replace generic claims with what you specifically build or refuse to do.`
-            : 'Competitor Swap-Test Warning: Add a concrete mechanism, material, or refusal ("without X") so no competitor can slap their logo on this.';
+            ? `Swap-Test Flag: A rival could steal "${genericHits[0]}". Swap generic claims for what you specifically build or refuse to do.`
+            : 'Swap-Test Tip: Add a concrete material, method, or refusal ("without X") so no competitor can put their logo on this.';
           swapBox.classList.remove('hidden');
         } else {
           swapBox.classList.add('hidden');
         }
 
-        const benchCount = getActiveBenchmarkNames().length;
-        renderAudit('audit-branding', null, 'branding', [
-          { id: 'bench', name: 'Benchmarks Selected', pass: benchCount >= 1, detail: benchCount ? `${benchCount} benchmark(s)` : 'Search or type rivals above' },
-          { id: 'swap', name: 'Passes Competitor Swap-Test', pass: swapPass, detail: swapPass ? 'Ownable & non-generic' : 'Too interchangeable' },
-          { id: 'diff', name: 'Concrete Mechanism / Refusal', pass: concrete, detail: concrete ? 'Tangible proof present' : 'Add specific proof' },
-          { id: 'kit', name: '3-Piece Copy Ladder Built', pass: Boolean(posOut && getReadonlyBox('brand-tag-out')), detail: posOut ? 'Ready to ship' : 'Click Create Brief' },
-          { id: 'wb', name: 'We Say / Never Say Guardrails', pass: lastBrandKit.weSay.length >= 2, detail: lastBrandKit.weSay.length ? `${lastBrandKit.weSay.length} guardrails` : 'Generate brief' }
-        ]);
+        const preItems = [
+          { pass: benchOk,  target: 'brand-step-1', title: 'Benchmarks Selected',  detail: benchOk ? `${benchCount} selected` : 'Pick or type ≥ 1 rival' },
+          { pass: ideaOk,   target: 'brand-step-2', title: 'Brand Idea Written',   detail: ideaOk ? `${draftWc} words drafted` : 'Write at least a sentence' },
+          { pass: swapPass, target: 'brand-step-2', title: 'Passes Swap-Test',     detail: swapPass ? 'Ownable & specific' : 'Trim generic phrasing' },
+          { pass: concrete, target: 'brand-step-2', title: 'Concrete Mechanism',   detail: concrete ? 'Proof / refusal named' : 'Add material or "without X"' },
+          { pass: colorsOk, target: 'brand-step-3', title: 'Colour Anchors Ready', detail: brandColorsCustomized ? 'Custom anchors set' : 'Using starter palette' }
+        ];
+        const prePassed = preItems.filter(x => x.pass).length;
+
+        document.getElementById('brand-rail-pre').innerHTML = preItems.map(it => `
+          <button type="button" class="rail-item ${it.pass ? 'pass' : ''}" data-jump="${it.target}">
+            <span class="rail-item-icon">${it.pass ? '✓' : '○'}</span>
+            <span>
+              <span class="rail-item-title">${esc(it.title)}</span>
+              <span class="rail-item-sub">${esc(it.detail)}</span>
+            </span>
+            <span class="rail-item-arrow">→</span>
+          </button>
+        `).join('');
+
+        const postItems = [
+          { done: Boolean(lastBrandKit.comparativeStudy && lastBrandKit.comparativeStudy.length), target: 'brand-comp-wrap',     title: 'Comparative Study' },
+          { done: Boolean(lastBrandKit.strategicFoundation),                                        target: 'brand-strategy-wrap', title: 'Strategic Foundation' },
+          { done: Boolean(getReadonlyBox('brand-pos-out') && getReadonlyBox('brand-tag-out')),     target: 'brand-ladder-wrap',   title: '3-Piece Copy Ladder' },
+          { done: Boolean(lastBrandKit.weSay && lastBrandKit.weSay.length),                        target: 'brand-voice-wrap',    title: 'Voice & Word Banks' },
+          { done: brandBriefGenerated,                                                              target: 'brand-colour-wrap',   title: 'Colour System Guidance' }
+        ];
+        const postDone = postItems.filter(x => x.done).length;
+
+        document.getElementById('brand-rail-post').innerHTML = postItems.map(it => `
+          <button type="button" class="rail-item ${it.done ? 'pass' : ''}" data-jump="${it.target}" ${brandBriefGenerated ? '' : 'disabled'}>
+            <span class="rail-item-icon">${it.done ? '✓' : '·'}</span>
+            <span><span class="rail-item-title">${esc(it.title)}</span></span>
+            ${brandBriefGenerated ? '<span class="rail-item-arrow">↓</span>' : ''}
+          </button>
+        `).join('');
+
+        document.querySelectorAll('#brand-rail .rail-item[data-jump]').forEach(btn => {
+          btn.addEventListener('click', () => jumpToBrandingTarget(btn.dataset.jump));
+        });
+
+        const readBadge = document.getElementById('brand-readiness-badge');
+        readBadge.textContent = `${prePassed}/5 Ready`;
+        readBadge.className = `badge ${prePassed === 5 ? 'badge-keep' : ''}`;
+
+        const briefBadge = document.getElementById('brand-brief-status-badge');
+        briefBadge.textContent = brandBriefGenerated ? `${postDone}/5 Built` : 'Pending';
+        briefBadge.className = `badge ${brandBriefGenerated ? 'badge-keep' : ''}`;
+
+        document.getElementById('brand-rail-mobile-label').textContent = brandBriefGenerated
+          ? `Brief Built (${postDone}/5) · Inputs ${prePassed}/5`
+          : `Brief Readiness: ${prePassed}/5`;
+
+        const canGenerate = draftWc >= 1 && benchOk;
+        const runBtn = document.getElementById('brand-run-btn');
+        runBtn.disabled = !canGenerate;
+        const hint = document.getElementById('brand-generate-hint');
+        if (!canGenerate) {
+          const missing = [];
+          if (!benchOk) missing.push('1 benchmark');
+          if (draftWc < 1) missing.push('your brand idea');
+          hint.textContent = `Add ${missing.join(' + ')} above to unlock.`;
+        } else if (swapPass) {
+          hint.textContent = 'Ready — generates copy, benchmark table, strategy & colour guidance below.';
+        } else {
+          hint.textContent = 'Ready to generate (AI will tighten generic phrasing into sharp positioning).';
+        }
       }
 
       function renderBrandKitUI(aiRecKey, aiRecWhy) {
@@ -3078,7 +3391,7 @@
         drawAdobeWheel(pal);
 
         document.getElementById('brand-computed-swatches').innerHTML = pal.map((hx, idx) => `
-          <span class="swatch-chip"><span class="swatch-dot" style="background:${hx};"></span><span class="mono">${hx}</span>${idx >= (document.getElementById('brand-use-c2').checked ? 2 : 1) ? '<span style="font-size:0.68rem;color:var(--ink-faint);">AI 3rd</span>' : ''}</span>
+          <span class="swatch-chip"><span class="swatch-dot" style="background:${hx};"></span><span class="mono">${hx}</span>${idx >= (document.getElementById('brand-use-c2').checked ? 2 : 1) ? '<span style="font-size:0.68rem;color:var(--ink-faint);">auto</span>' : ''}</span>
         `).join('');
 
         const [p60, p30, p10] = [pal[0], pal[1] || pal[0], pal[2] || pal[1] || pal[0]];
@@ -3113,16 +3426,12 @@
             </div>
           `;
         }).join('');
-        grid.querySelectorAll('[data-hc]').forEach(card => card.addEventListener('click', () => { activeHarmony = card.dataset.hc; renderBrandKitUI(); }));
+        grid.querySelectorAll('[data-hc]').forEach(card => card.addEventListener('click', () => {
+          activeHarmony = card.dataset.hc;
+          saveBrandingDraft();
+          renderBrandKitUI();
+        }));
       }
-
-      const brandIndSel = document.getElementById('brand-industry');
-      let brandColorsCustomized = false;
-      Object.keys(BRAND_INDUSTRIES).forEach(ind => {
-        const o1 = document.createElement('option');
-        o1.value = ind; o1.textContent = ind;
-        brandIndSel.appendChild(o1);
-      });
 
       // Changing industry NEVER overwrites #brand-idea
       function syncIndustrySelection(newInd, forcePaletteUpdate) {
@@ -3138,6 +3447,8 @@
           aiHarmoniesGuide = {};
           activeHarmony = computeNLPColorRecommendation().key;
         }
+        saveBrandingDraft();
+        renderSelectedBenchmarkChips();
         renderBrandKitUI();
         renderBrandingAudit();
       }
@@ -3171,6 +3482,25 @@
         };
       }
 
+      document.getElementById('brand-rail-toggle').addEventListener('click', () => {
+        const rail = document.getElementById('brand-rail');
+        const isOpen = rail.classList.toggle('open');
+        document.getElementById('brand-rail-toggle').setAttribute('aria-expanded', String(isOpen));
+        document.getElementById('brand-rail-chevron').textContent = isOpen ? 'Hide ▴' : 'Expand ▾';
+      });
+
+      document.getElementById('brand-inspo-toggle-btn').addEventListener('click', () => {
+        const drawer = document.getElementById('brand-inspo-drawer');
+        const nowHidden = drawer.classList.toggle('hidden');
+        document.getElementById('brand-inspo-toggle-btn').textContent = nowHidden
+          ? 'Need inspiration? Suggest rivals (AI)'
+          : 'Hide Benchmark AI suggestions';
+      });
+      document.getElementById('brand-inspo-done-btn').addEventListener('click', () => {
+        document.getElementById('brand-inspo-drawer').classList.add('hidden');
+        document.getElementById('brand-inspo-toggle-btn').textContent = 'Need inspiration? Suggest rivals (AI)';
+      });
+
       brandIndSel.addEventListener('change', () => syncIndustrySelection(brandIndSel.value, false));
       document.getElementById('brand-reset-colors-btn').addEventListener('click', () => {
         brandColorsCustomized = false;
@@ -3183,17 +3513,17 @@
         switchTab('print');
         showToast('Applied complete Brand Brief to Newspaper, Flyer & Magazine.');
       });
-      document.getElementById('brand-idea').addEventListener('input', () => { renderBrandingAudit(); renderBrandKitUI(); });
-      document.getElementById('brand-manual-benchmarks').addEventListener('input', () => { updateSelectedBenchmarkCount(); renderBrandingAudit(); });
-      document.getElementById('brand-c1').addEventListener('input', (e) => { brandColorsCustomized = true; document.getElementById('brand-c1-hex').textContent = e.target.value.toUpperCase(); renderBrandKitUI(); });
-      document.getElementById('brand-c2').addEventListener('input', (e) => { brandColorsCustomized = true; document.getElementById('brand-c2-hex').textContent = e.target.value.toUpperCase(); renderBrandKitUI(); });
-      document.getElementById('brand-use-c2').addEventListener('change', (e) => { brandColorsCustomized = true; document.getElementById('brand-c2-box').style.opacity = e.target.checked ? '1' : '0.45'; renderBrandKitUI(); });
+      document.getElementById('brand-idea').addEventListener('input', () => { saveBrandingDraft(); renderBrandingAudit(); renderBrandKitUI(); });
+      document.getElementById('brand-manual-benchmarks').addEventListener('input', () => { saveBrandingDraft(); renderSelectedBenchmarkChips(); renderBrandingAudit(); });
+      document.getElementById('brand-c1').addEventListener('input', (e) => { brandColorsCustomized = true; document.getElementById('brand-c1-hex').textContent = e.target.value.toUpperCase(); saveBrandingDraft(); renderBrandKitUI(); renderBrandingAudit(); });
+      document.getElementById('brand-c2').addEventListener('input', (e) => { brandColorsCustomized = true; document.getElementById('brand-c2-hex').textContent = e.target.value.toUpperCase(); saveBrandingDraft(); renderBrandKitUI(); renderBrandingAudit(); });
+      document.getElementById('brand-use-c2').addEventListener('change', (e) => { brandColorsCustomized = true; document.getElementById('brand-c2-box').style.opacity = e.target.checked ? '1' : '0.45'; saveBrandingDraft(); renderBrandKitUI(); renderBrandingAudit(); });
 
       document.getElementById('brand-run-btn').addEventListener('click', async () => {
         const draft = document.getElementById('brand-idea').value.trim();
         const benchNames = getActiveBenchmarkNames();
-        if (!draft) { showToast('Write your brand idea first.'); return; }
-        if (!benchNames.length) { showToast('Search Benchmark AI or enter at least 1 benchmark name above first.'); return; }
+        if (!draft) { showToast('Write your brand idea in Step 2 first.'); jumpToBrandingTarget('brand-step-2'); return; }
+        if (!benchNames.length) { showToast('Add at least 1 benchmark in Step 1 first.'); jumpToBrandingTarget('brand-step-1'); return; }
 
         const wasAllMet = domainAllMet.branding;
         const res = await callWorker('branding', {
@@ -3208,6 +3538,10 @@
         }, document.getElementById('brand-run-btn'), 'brand-status-strip');
         if (!res) return;
 
+        brandBriefGenerated = true;
+        document.getElementById('brand-brief-empty').classList.add('hidden');
+        document.getElementById('brand-brief-content').classList.remove('hidden');
+        document.getElementById('brand-brief-title-label').textContent = brandIndSel.value;
         setBoostBanner('brand-boost-box', wasAllMet || res.verdict === 'KEEP');
 
         const compRows = Array.isArray(res.comparativeStudy) ? res.comparativeStudy : [];
@@ -3267,25 +3601,10 @@
 
         if (res.recommendedHarmony && ADOBE_HARMONIES.some(h => h.key === res.recommendedHarmony)) activeHarmony = res.recommendedHarmony;
         setVerdictBadge('brand-verdict-badge', res.verdict);
+        saveBrandingDraft();
         renderBrandKitUI(res.recommendedHarmony, res.recommendationReason);
         renderBrandingAudit();
-      });
-
-      document.getElementById('bk-run-btn').addEventListener('click', async () => {
-        const res = await callWorker('brandkit', {
-          industry: brandIndSel.value,
-          draft: document.getElementById('brand-idea').value.trim(),
-          anchorColors: document.getElementById('brand-use-c2').checked
-            ? [document.getElementById('brand-c1').value.toUpperCase(), document.getElementById('brand-c2').value.toUpperCase()]
-            : [document.getElementById('brand-c1').value.toUpperCase()],
-          activeHarmony,
-          harmonies: computeAllHarmonies()
-        }, document.getElementById('bk-run-btn'), 'bk-status-strip');
-        if (!res) return;
-        if (res.harmoniesGuide && typeof res.harmoniesGuide === 'object') aiHarmoniesGuide = res.harmoniesGuide;
-        if (res.recommendedHarmony && ADOBE_HARMONIES.some(h => h.key === res.recommendedHarmony)) activeHarmony = res.recommendedHarmony;
-        setVerdictBadge('bk-verdict-badge', res.verdict || 'KEEP');
-        renderBrandKitUI(res.recommendedHarmony, res.recommendationReason);
+        document.getElementById('brand-final-brief').scrollIntoView({ behavior: 'smooth', block: 'start' });
       });
 
       document.getElementById('brand-export-btn').addEventListener('click', () => {
@@ -3370,8 +3689,13 @@
         }
 
         res.benchmarks.forEach(b => { if (b.brand && !seenInspoBrands.includes(b.brand)) seenInspoBrands.push(b.brand); });
-        selectedInspoBenchmarks = res.benchmarks.slice();
-        updateSelectedBenchmarkCount();
+        res.benchmarks.forEach(b => {
+          if (b && b.brand && !selectedInspoBenchmarks.some(x => x.brand === b.brand)) {
+            selectedInspoBenchmarks.push(b);
+          }
+        });
+        saveBrandingDraft();
+        renderSelectedBenchmarkChips();
 
         const focusBadge = document.getElementById('brand-inspo-focus');
         if (res.searchFocus) { focusBadge.textContent = res.searchFocus; focusBadge.classList.remove('hidden'); }
@@ -3379,17 +3703,18 @@
 
         const grid = document.getElementById('brand-inspo-grid');
         grid.innerHTML = res.benchmarks.map((b, i) => {
+          const isChecked = selectedInspoBenchmarks.some(x => x.brand === b.brand);
           const hKey = normalizeHarmonyKey(b.harmonyMatch);
           const hLabel = hKey ? (ADOBE_HARMONIES.find(h => h.key === hKey)?.label || b.harmonyMatch) : b.harmonyMatch;
           const googleVerifyUrl = `https://www.google.com/search?q=${encodeURIComponent(`${b.brand} brand identity`)}`;
           const validUrl = /^https?:\/\//i.test(String(b.url || '')) ? b.url : '';
           const dots = (b.palette || []).map(hx => `<span class="swatch-dot" title="${esc(hx)}" style="background:${esc(hx)};"></span>`).join('');
           return `
-            <div class="harmony-card inspo-card selected" data-idx="${i}" style="cursor:default;justify-content:space-between;gap:0.5rem;">
+            <div class="harmony-card inspo-card ${isChecked ? 'selected' : ''}" data-idx="${i}" style="cursor:default;justify-content:space-between;gap:0.5rem;">
               <div style="display:flex;flex-direction:column;gap:0.35rem;">
                 <div class="field-row">
                   <label style="display:inline-flex;align-items:center;gap:0.45rem;cursor:pointer;">
-                    <input type="checkbox" class="inspo-check" data-bi="${i}" checked />
+                    <input type="checkbox" class="inspo-check" data-bi="${i}" data-brand-name="${esc(b.brand)}" ${isChecked ? 'checked' : ''} />
                     <strong style="font-size:0.98rem;">${esc(b.brand)}</strong>
                     ${b.origin ? `<span style="font-size:0.78rem;color:var(--ink-faint);">${esc(b.origin)}</span>` : ''}
                   </label>
@@ -3412,10 +3737,16 @@
 
         grid.querySelectorAll('.inspo-check').forEach(chk => {
           chk.addEventListener('change', () => {
+            const b = res.benchmarks[Number(chk.dataset.bi)];
             const card = chk.closest('.inspo-card');
             if (card) card.classList.toggle('selected', chk.checked);
-            selectedInspoBenchmarks = [...grid.querySelectorAll('.inspo-check:checked')].map(c => res.benchmarks[Number(c.dataset.bi)]);
-            updateSelectedBenchmarkCount();
+            if (chk.checked) {
+              if (b && !selectedInspoBenchmarks.some(x => x.brand === b.brand)) selectedInspoBenchmarks.push(b);
+            } else {
+              selectedInspoBenchmarks = selectedInspoBenchmarks.filter(x => x.brand !== b.brand);
+            }
+            saveBrandingDraft();
+            renderSelectedBenchmarkChips();
             renderBrandingAudit();
           });
         });
@@ -3437,14 +3768,16 @@
             brandColorsCustomized = true;
             const hKey = normalizeHarmonyKey(b.harmonyMatch);
             if (hKey) activeHarmony = hKey;
+            saveBrandingDraft();
             renderBrandKitUI();
-            showToast(`Loaded ${b.brand}'s palette into your Colour System.`);
+            renderBrandingAudit();
+            showToast(`Loaded ${b.brand}'s palette into Step 3.`);
           });
         });
 
         grid.classList.remove('hidden');
         renderBrandingAudit();
-        setStatusStrip('brand-inspo-status', `Showing <strong>${res.benchmarks.length} AI-matched benchmarks</strong> (all ticked for your brief). Uncheck any you don't want compared.`, 'live');
+        setStatusStrip('brand-inspo-status', `Showing <strong>${res.benchmarks.length} AI-matched benchmarks</strong> (added as chips above). Click <strong>Done Picking</strong> to collapse.`, 'live');
       }
 
       document.getElementById('brand-inspo-btn').addEventListener('click', runBrandInspirationSearch);
@@ -3456,7 +3789,8 @@
         document.getElementById('brand-inspo-grid').classList.add('hidden');
         document.getElementById('brand-inspo-focus').classList.add('hidden');
         document.getElementById('brand-inspo-clear').classList.add('hidden');
-        updateSelectedBenchmarkCount();
+        saveBrandingDraft();
+        renderSelectedBenchmarkChips();
         renderBrandingAudit();
         setStatusStrip('brand-inspo-status', 'Cleared. Type a query or leave blank and click Search Benchmarks (AI).');
       });
@@ -3738,8 +4072,17 @@
 
       document.getElementById('reset-progress-btn').addEventListener('click', () => {
         state = freshState();
+        localStorage.removeItem(BRAND_DRAFT_KEY);
+        selectedInspoBenchmarks = [];
+        brandBriefGenerated = false;
+        brandColorsCustomized = false;
+        document.getElementById('brand-idea').value = '';
+        document.getElementById('brand-manual-benchmarks').value = '';
+        document.getElementById('brand-brief-content').classList.add('hidden');
+        document.getElementById('brand-brief-empty').classList.remove('hidden');
+        syncIndustrySelection(Object.keys(BRAND_INDUSTRIES)[0], true);
         applyTheme('black-white');
-        showToast('Local theme and settings reset.');
+        showToast('Local theme, draft, and settings reset.');
       });
 
       // Boot
@@ -3748,8 +4091,8 @@
       populateFashionBrands();
       updateUXIndustryUI();
       renderPrint();
-      syncIndustrySelection(brandIndSel.value || Object.keys(BRAND_INDUSTRIES)[0], true);
-      updateSelectedBenchmarkCount();
+      const hadBrandDraft = restoreBrandingDraft();
+      syncIndustrySelection(brandIndSel.value || Object.keys(BRAND_INDUSTRIES)[0], !hadBrandDraft);
       auditMedical();
       auditFinance();
       auditPerformance();
