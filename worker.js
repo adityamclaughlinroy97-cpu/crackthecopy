@@ -470,17 +470,25 @@ async function handleCaptionsDescribe(request, env) {
     });
   }
 
+  const kind = String(body.kind || (body.imageDataUrl ? "image" : "text")).toLowerCase();
   const imageDataUrl = String(body.imageDataUrl || "").trim();
+  const extractedText = String(body.extractedText || "").trim();
   const fileName = String(body.fileName || "attachment").trim();
-  const mimeType = String(body.mimeType || "image/jpeg").trim();
+  const mimeType = String(body.mimeType || "application/octet-stream").trim();
   const existingPrompt = String(body.existingPrompt || "").trim();
 
-  if (!imageDataUrl) {
-    return new Response(JSON.stringify({ ok: false, error: "Missing imageDataUrl" }), {
+  if (!imageDataUrl && !extractedText) {
+    return new Response(JSON.stringify({ ok: false, error: "Missing imageDataUrl or extractedText" }), {
       status: 400,
       headers: { ...CAPTIONS_DESCRIBE_CORS, "Content-Type": "application/json" }
     });
   }
+
+  const writerModel =
+    (typeof OPTION_B_WRITER_MODEL === "string" && OPTION_B_WRITER_MODEL) ||
+    env.AI_TEXT_MODEL ||
+    env.AI_MODEL ||
+    "@cf/google/gemma-4-26b-a4b-it";
 
   const visionModel =
     (typeof OPTION_B_WRITER_MODEL === "string" && OPTION_B_WRITER_MODEL) ||
@@ -489,34 +497,58 @@ async function handleCaptionsDescribe(request, env) {
     "@cf/google/gemma-4-26b-a4b-it";
 
   const systemPrompt =
-    "Identify what is actually visible in the attached image or collateral in 2-4 concise, factual sentences. " +
-    "Name the subject, product/packaging/scene cues, mood, and any visible text or framing. " +
-    "Do not invent brand names or output form fields. Output plain text only.";
+    "Identify what is in the attached file in 2-4 concise, factual sentences. " +
+    "Name the subject, format/staging cues, mood, and any visible text or key details. " +
+    "Do not invent brand names or output form fields. Plain text only.";
 
-  const userContent = [
-    {
-      type: "text",
-      text: existingPrompt
-        ? `File: ${fileName} (${mimeType}). Describe what is in this attachment concisely so it can sit above this voice note: ${existingPrompt}`
-        : `File: ${fileName} (${mimeType}). Describe what is in this attachment concisely.`
-    },
-    {
-      type: "image_url",
-      image_url: { url: imageDataUrl }
-    }
-  ];
-
-  try {
-    const aiRes = await env.AI.run(visionModel, {
-      messages: [
-        { role: "system", content: systemPrompt },
-        { role: "user", content: userContent }
-      ],
+  const runModel = async (model, messages, maxTokens) => {
+    const baseOpts = {
+      messages,
       temperature: 0.25,
-      max_tokens: 260,
       stream: false,
       chat_template_kwargs: { enable_thinking: false }
-    });
+    };
+    try {
+      return await env.AI.run(model, { ...baseOpts, max_completion_tokens: maxTokens });
+    } catch {
+      return await env.AI.run(model, { ...baseOpts, max_tokens: maxTokens });
+    }
+  };
+
+  try {
+    let aiRes;
+    if (kind === "image" && imageDataUrl) {
+      const userContent = [
+        {
+          type: "text",
+          text: existingPrompt
+            ? `File: ${fileName} (${mimeType}). Describe what is visible concisely alongside this note: ${existingPrompt}`
+            : `File: ${fileName} (${mimeType}). Describe what is visible concisely.`
+        },
+        { type: "image_url", image_url: { url: imageDataUrl } }
+      ];
+      aiRes = await runModel(
+        visionModel,
+        [
+          { role: "system", content: systemPrompt },
+          { role: "user", content: userContent }
+        ],
+        260
+      );
+    } else {
+      const clipped = extractedText.slice(0, 6000);
+      const userContent =
+        `File: ${fileName} (${mimeType}, kind: ${kind}). Summarize the key subject, facts, and tone for a social caption brief:\n` +
+        clipped;
+      aiRes = await runModel(
+        writerModel,
+        [
+          { role: "system", content: systemPrompt },
+          { role: "user", content: userContent }
+        ],
+        260
+      );
+    }
 
     const description =
       (typeof optionBExtractModelText === "function" ? optionBExtractModelText(aiRes) : "") ||
@@ -529,7 +561,7 @@ async function handleCaptionsDescribe(request, env) {
 
     if (!description) {
       return new Response(
-        JSON.stringify({ ok: false, error: "Vision model returned empty description" }),
+        JSON.stringify({ ok: false, error: "Empty model description" }),
         { status: 200, headers: { ...CAPTIONS_DESCRIBE_CORS, "Content-Type": "application/json" } }
       );
     }
@@ -540,12 +572,13 @@ async function handleCaptionsDescribe(request, env) {
     });
   } catch (err) {
     return new Response(
-      JSON.stringify({ ok: false, error: err?.message || "Vision describe failed" }),
+      JSON.stringify({ ok: false, error: err?.message || "Describe failed" }),
       { status: 200, headers: { ...CAPTIONS_DESCRIBE_CORS, "Content-Type": "application/json" } }
     );
   }
 }
 // --- CAPTIONS_VISION_DESCRIBE_END ---
+
 
 
 

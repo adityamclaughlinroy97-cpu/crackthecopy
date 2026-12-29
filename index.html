@@ -6272,7 +6272,9 @@
 <!-- CAPTIONS_VISION_LEFT_BOX_START -->
 <script id="captionsVisionLeftBoxClient">
 (() => {
-  const DESCRIBE_TIMEOUT_MS = 30000;
+  const DESCRIBE_TIMEOUT_MS = 25000;
+  const MAX_IMAGE_DIM = 1280;
+  const JPEG_QUALITY = 0.82;
   let lastProcessedKey = "";
   let inFlightCtrl = null;
 
@@ -6290,9 +6292,7 @@
     );
   }
 
-  // 1. Hide the entire "RECOGNIZED COLLATERAL TRAITS" form card on the right
   function hideTraitsCard() {
-    // Restore any container that was accidentally hidden if it holds the file upload button
     for (const hidden of document.querySelectorAll("[data-wa-hidden='collateral-traits']")) {
       if (hidden.querySelector("input[type='file']")) {
         hidden.style.display = "";
@@ -6300,17 +6300,31 @@
       }
     }
 
+    // Remove or hide the "Traits dynamically recognized from..." sentence/banner
+    const textNodes = Array.from(document.querySelectorAll("div, section, fieldset, label, h3, h4, p, span, small"));
+    for (const el of textNodes) {
+      if (el.querySelector("input[type='file']")) continue;
+      const txt = (el.textContent || "").trim();
+      if (/^Traits dynamically recogni[sz]ed from\b/i.test(txt)) {
+        el.style.display = "none";
+        el.setAttribute("data-wa-hidden", "traits-notice");
+        if (el.childNodes.length <= 2) {
+          el.remove();
+        }
+      }
+    }
+
+    // Hide the RECOGNIZED COLLATERAL TRAITS card without touching Choose File
     const nodes = Array.from(document.querySelectorAll("div, section, fieldset, label, h3, h4, p, span"));
     for (const el of nodes) {
       if (el.querySelector("input[type='file']")) continue;
       const txt = (el.textContent || "").trim();
-      if (!/^RECOGNIZED COLLATERAL TRAITS\b/i.test(txt)) continue;
-
+      if (!/^(RECOGNIZED COLLATERAL TRAITS|Traits dynamically recogni[sz]ed from)/i.test(txt)) continue;
       let card = el;
       for (let i = 0; i < 4 && card && card !== document.body; i++) {
         if (card.querySelector("input[type='file']")) break;
         const inputs = card.querySelectorAll("input:not([type='file']), textarea");
-        if (inputs.length >= 2) {
+        if (inputs.length >= 2 || /Traits dynamically recogni[sz]ed from/i.test(card.textContent || "")) {
           card.style.display = "none";
           card.setAttribute("data-wa-hidden", "collateral-traits");
           break;
@@ -6341,14 +6355,6 @@
     for (const card of hiddenCards) {
       inputs.push(...card.querySelectorAll("input:not([type='file']), textarea"));
     }
-    if (!inputs.length) {
-      for (const el of document.querySelectorAll("input:not([type='file']), textarea")) {
-        const hint = `${el.id || ""} ${el.name || ""} ${el.placeholder || ""} ${(el.closest("div")?.textContent || "").slice(0, 140)}`;
-        if (/collateral|brand.*product|product.*offer|auto-filled on upload|detected collateral/i.test(hint)) {
-          inputs.push(el);
-        }
-      }
-    }
     for (const el of inputs) {
       if (el.value) {
         el.value = "";
@@ -6366,15 +6372,38 @@
       const m = (scriptEl.textContent || "").match(/https:\/\/[a-z0-9.-]+\.workers\.dev/i);
       if (m) return m[0];
     }
-    for (const k of Object.keys(localStorage)) {
-      const v = localStorage.getItem(k) || "";
-      const m = v.match(/https:\/\/[a-z0-9.-]+\.workers\.dev/i);
-      if (m) return m[0];
-    }
     return "https://crackthecopy-proxy.aditya-mclaughlin-roy-97.workers.dev";
   }
 
-  function fileToDataUrl(file) {
+  function setLeftBoxValue(ta, text) {
+    if (!ta) return;
+    if (window.__waCaptionsAuthority) window.__waCaptionsAuthority.applyingProgrammatically = true;
+    ta.value = text;
+    ta.dispatchEvent(new Event("input", { bubbles: true }));
+    ta.dispatchEvent(new Event("change", { bubbles: true }));
+    if (window.__waCaptionsAuthority) {
+      window.__waCaptionsAuthority.userEdited = false;
+      setTimeout(() => { window.__waCaptionsAuthority.applyingProgrammatically = false; }, 60);
+    }
+  }
+
+  async function compressImageFile(file) {
+    const bitmap = await createImageBitmap(file).catch(() => null);
+    if (bitmap) {
+      try {
+        const scale = Math.min(1, MAX_IMAGE_DIM / Math.max(bitmap.width, bitmap.height));
+        const w = Math.max(1, Math.round(bitmap.width * scale));
+        const h = Math.max(1, Math.round(bitmap.height * scale));
+        const canvas = document.createElement("canvas");
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(bitmap, 0, 0, w, h);
+        return canvas.toDataURL("image/jpeg", JPEG_QUALITY);
+      } finally {
+        bitmap.close();
+      }
+    }
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
       reader.onload = () => resolve(String(reader.result || ""));
@@ -6383,11 +6412,76 @@
     });
   }
 
-  function setLeftBoxValue(ta, text) {
-    if (!ta) return;
-    ta.value = text;
-    ta.dispatchEvent(new Event("input", { bubbles: true }));
-    ta.dispatchEvent(new Event("change", { bubbles: true }));
+  async function extractVideoFrameDataUrl(file) {
+    const url = URL.createObjectURL(file);
+    try {
+      const video = document.createElement("video");
+      video.muted = true;
+      video.playsInline = true;
+      video.src = url;
+      await new Promise((resolve, reject) => {
+        video.onloadeddata = () => resolve();
+        video.onerror = () => reject(new Error("Video decode failed"));
+        setTimeout(() => reject(new Error("Video load timeout")), 8000);
+      });
+      video.currentTime = Math.min(1, (video.duration || 1) * 0.15);
+      await new Promise((resolve) => { video.onseeked = resolve; setTimeout(resolve, 1200); });
+      const scale = Math.min(1, MAX_IMAGE_DIM / Math.max(video.videoWidth || 640, video.videoHeight || 360));
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.round((video.videoWidth || 640) * scale));
+      canvas.height = Math.max(1, Math.round((video.videoHeight || 360) * scale));
+      canvas.getContext("2d").drawImage(video, 0, 0, canvas.width, canvas.height);
+      return canvas.toDataURL("image/jpeg", JPEG_QUALITY);
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  }
+
+  async function extractPdfText(file) {
+    const buf = await file.arrayBuffer();
+    const bytes = new Uint8Array(buf);
+    const raw = new TextDecoder("latin1").decode(bytes);
+    const chunks = [];
+    const matches = raw.match(/\(([^()\\]{2,240})\)/g) || [];
+    for (const m of matches) {
+      const cleaned = m.slice(1, -1).replace(/\\[nrt]/g, " ").replace(/[^\x20-\x7E]/g, " ").trim();
+      if (cleaned.length >= 3 && /[a-zA-Z]{2}/.test(cleaned)) chunks.push(cleaned);
+      if (chunks.join(" ").length > 5000) break;
+    }
+    return chunks.join(" ").replace(/\s+/g, " ").trim();
+  }
+
+  async function buildAttachmentPayload(file) {
+    const name = (file.name || "").toLowerCase();
+    const mime = (file.type || "").toLowerCase();
+
+    if (mime.startsWith("image/") || /\.(jpe?g|png|webp|gif|avif|heic|heif|cr2|nef|arw|dng)$/i.test(name)) {
+      const imageDataUrl = await compressImageFile(file);
+      return { kind: "image", imageDataUrl };
+    }
+    if (mime.startsWith("video/") || /\.(mp4|mov|webm|m4v)$/i.test(name)) {
+      try {
+        const frameUrl = await extractVideoFrameDataUrl(file);
+        return { kind: "image", imageDataUrl: frameUrl };
+      } catch {
+        return { kind: "video", extractedText: `Video file: ${file.name} (${Math.round(file.size / 1024)} KB)` };
+      }
+    }
+    if (mime === "application/pdf" || name.endsWith(".pdf")) {
+      const pdfText = await extractPdfText(file);
+      if (pdfText.length >= 40) {
+        return { kind: "pdf", extractedText: pdfText };
+      }
+      return {
+        kind: "pdf_scan",
+        extractedText: `Scanned/image PDF (${file.name}, ${Math.round(file.size / 1024)} KB) with no embedded text layer.`
+      };
+    }
+    const text = await file.text().catch(() => "");
+    return {
+      kind: "text",
+      extractedText: text.trim() || `Attachment: ${file.name} (${mime || "unknown"})`
+    };
   }
 
   async function handleFileUpload(file) {
@@ -6395,14 +6489,13 @@
     lastProcessedKey = `${file.name}:${file.size}:${file.lastModified}:${Date.now()}`;
 
     hideTraitsCard();
-    setTimeout(clearRightCollateralFields, 30);
-    setTimeout(clearRightCollateralFields, 200);
+    setTimeout(clearRightCollateralFields, 60);
+    setTimeout(clearRightCollateralFields, 300);
 
     const leftTa = findLeftPromptTextarea();
     if (!leftTa) return;
 
-    const identifyingMsg = `Identifying attachment (${file.name})...`;
-    setLeftBoxValue(leftTa, identifyingMsg);
+    setLeftBoxValue(leftTa, `Identifying attachment (${file.name})...`);
 
     if (inFlightCtrl) {
       try { inFlightCtrl.abort(); } catch {}
@@ -6412,31 +6505,35 @@
     const timer = setTimeout(() => ctrl.abort(), DESCRIBE_TIMEOUT_MS);
 
     try {
-      const dataUrl = await fileToDataUrl(file);
+      const built = await buildAttachmentPayload(file);
       const base = detectWorkerBaseUrl().replace(/\/+$/, "");
       const res = await fetch(`${base}/captions/describe`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          imageDataUrl: dataUrl,
+          ...built,
           fileName: file.name,
-          mimeType: file.type || "image/jpeg",
-          existingPrompt: priorNote
+          mimeType: file.type || "application/octet-stream",
+          existingPrompt: ""
         }),
         signal: ctrl.signal
       });
       const data = res.ok ? await res.json() : null;
-      const desc = data?.ok && data?.description ? String(data.description).trim() : "";
-
       clearRightCollateralFields();
-      if (desc) {
-        setLeftBoxValue(leftTa, desc);
+      hideTraitsCard();
+      if (data?.ok && data?.description) {
+        setLeftBoxValue(leftTa, String(data.description).trim());
       } else {
-        setLeftBoxValue(leftTa, priorNote || `Attachment: ${file.name}`);
+        setLeftBoxValue(
+          leftTa,
+          `Could not auto-describe ${file.name}${data?.error ? ` (${data.error})` : ""}. Edit this box to describe it manually.`
+        );
       }
-    } catch {
+    } catch (err) {
       clearRightCollateralFields();
-      setLeftBoxValue(leftTa, priorNote || `Attachment: ${file.name}`);
+      hideTraitsCard();
+      const reason = err?.name === "AbortError" ? "timed out" : (err?.message || "request failed");
+      setLeftBoxValue(leftTa, `Attachment: ${file.name} (${reason}). Edit this box to describe it manually.`);
     } finally {
       clearTimeout(timer);
       if (inFlightCtrl === ctrl) inFlightCtrl = null;
@@ -6463,6 +6560,7 @@
 })();
 </script>
 <!-- CAPTIONS_VISION_LEFT_BOX_END -->
+
 
 
 </body>
