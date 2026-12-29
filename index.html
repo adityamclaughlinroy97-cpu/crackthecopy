@@ -6179,5 +6179,166 @@
 
 
 
+
+<!-- CAPTIONS_VISION_LEFT_BOX_START -->
+<script id="captionsVisionLeftBoxClient">
+(() => {
+  const DESCRIBE_TIMEOUT_MS = 30000;
+  let lastProcessedKey = "";
+  let inFlightCtrl = null;
+
+  function isCaptionsActive() {
+    const tabs = Array.from(document.querySelectorAll("button, [role='tab'], .tab-btn, .domain-btn, .nav-pill"));
+    const active = tabs.find(
+      (el) =>
+        el.classList.contains("active") ||
+        el.getAttribute("aria-selected") === "true" ||
+        el.getAttribute("aria-pressed") === "true"
+    );
+    if (active && /^captions$/i.test((active.textContent || "").trim())) return true;
+    return Array.from(document.querySelectorAll("button")).some(
+      (b) => /Generate Platform Captions/i.test(b.textContent || "") && b.getBoundingClientRect().height > 0
+    );
+  }
+
+  function findLeftPromptTextarea() {
+    const textareas = Array.from(document.querySelectorAll("textarea")).filter((ta) => {
+      const r = ta.getBoundingClientRect();
+      return r.width > 120 && r.height > 40;
+    });
+    const byHint = textareas.find((ta) => {
+      const hint = `${ta.id || ""} ${ta.name || ""} ${ta.placeholder || ""} ${(ta.closest("div")?.textContent || "").slice(0, 140)}`;
+      return /tonality|writing style prompt|only style|voice direction/i.test(hint);
+    });
+    if (byHint) return byHint;
+    // Fallback: leftmost visible textarea in Captions workspace
+    textareas.sort((a, b) => a.getBoundingClientRect().left - b.getBoundingClientRect().left);
+    return textareas[0] || null;
+  }
+
+  function findRightCollateralInputs() {
+    const inputs = Array.from(document.querySelectorAll("input, textarea")).filter((el) => {
+      const hint = `${el.id || ""} ${el.name || ""} ${el.placeholder || ""} ${(el.closest("div")?.textContent || "").slice(0, 140)}`;
+      return /collateral|brand.*product|product.*offer|auto-filled on upload|detected collateral/i.test(hint);
+    });
+    return inputs;
+  }
+
+  function clearRightCollateralFields() {
+    for (const el of findRightCollateralInputs()) {
+      if (el.type === "file") continue;
+      if (el.value) {
+        el.value = "";
+        el.dispatchEvent(new Event("input", { bubbles: true }));
+        el.dispatchEvent(new Event("change", { bubbles: true }));
+      }
+    }
+  }
+
+  function detectWorkerBaseUrl() {
+    const scriptEl = Array.from(document.querySelectorAll("script")).find((s) =>
+      /workers\.dev/i.test(s.textContent || "")
+    );
+    if (scriptEl) {
+      const m = (scriptEl.textContent || "").match(/https:\/\/[a-z0-9.-]+\.workers\.dev/i);
+      if (m) return m[0];
+    }
+    for (const k of Object.keys(localStorage)) {
+      const v = localStorage.getItem(k) || "";
+      const m = v.match(/https:\/\/[a-z0-9.-]+\.workers\.dev/i);
+      if (m) return m[0];
+    }
+    return "https://crackthecopy-proxy.aditya-mclaughlin-roy-97.workers.dev";
+  }
+
+  function fileToDataUrl(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result || ""));
+      reader.onerror = () => reject(reader.error || new Error("File read failed"));
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function setLeftBoxValue(ta, text) {
+    if (!ta) return;
+    ta.value = text;
+    ta.dispatchEvent(new Event("input", { bubbles: true }));
+    ta.dispatchEvent(new Event("change", { bubbles: true }));
+  }
+
+  async function handleFileUpload(file) {
+    if (!file || !isCaptionsActive()) return;
+    const key = `${file.name}:${file.size}:${file.lastModified}`;
+    if (key === lastProcessedKey) return;
+    lastProcessedKey = key;
+
+    // Immediately stop/clear any auto-filled form fields on the right
+    setTimeout(clearRightCollateralFields, 30);
+    setTimeout(clearRightCollateralFields, 200);
+
+    const leftTa = findLeftPromptTextarea();
+    if (!leftTa) return;
+
+    const priorNote = (leftTa.value || "").trim();
+    const identifyingMsg = `Identifying attachment (${file.name})...`;
+    setLeftBoxValue(leftTa, priorNote ? `${identifyingMsg}\n\n${priorNote}` : identifyingMsg);
+
+    if (inFlightCtrl) {
+      try { inFlightCtrl.abort(); } catch {}
+    }
+    const ctrl = new AbortController();
+    inFlightCtrl = ctrl;
+    const timer = setTimeout(() => ctrl.abort(), DESCRIBE_TIMEOUT_MS);
+
+    try {
+      const dataUrl = await fileToDataUrl(file);
+      const base = detectWorkerBaseUrl().replace(/\/+$/, "");
+      const res = await fetch(`${base}/captions/describe`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          imageDataUrl: dataUrl,
+          fileName: file.name,
+          mimeType: file.type || "image/jpeg",
+          existingPrompt: priorNote
+        }),
+        signal: ctrl.signal
+      });
+      const data = res.ok ? await res.json() : null;
+      const desc = data?.ok && data?.description ? String(data.description).trim() : "";
+
+      clearRightCollateralFields();
+      if (desc) {
+        const finalVal = priorNote ? `${desc}\n\n${priorNote}` : desc;
+        setLeftBoxValue(leftTa, finalVal);
+      } else {
+        setLeftBoxValue(leftTa, priorNote || `Attachment: ${file.name}`);
+      }
+    } catch {
+      clearRightCollateralFields();
+      setLeftBoxValue(leftTa, priorNote || `Attachment: ${file.name}`);
+    } finally {
+      clearTimeout(timer);
+      if (inFlightCtrl === ctrl) inFlightCtrl = null;
+    }
+  }
+
+  document.addEventListener(
+    "change",
+    (e) => {
+      const input = e.target;
+      if (!input || input.tagName !== "INPUT" || input.type !== "file") return;
+      if (!isCaptionsActive()) return;
+      const file = input.files && input.files[0];
+      if (!file) return;
+      handleFileUpload(file);
+    },
+    true
+  );
+})();
+</script>
+<!-- CAPTIONS_VISION_LEFT_BOX_END -->
+
 </body>
 </html>

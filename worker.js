@@ -452,8 +452,114 @@ async function handleOptionBGenerateSeed(request, env) {
 
 
 
+// --- CAPTIONS_VISION_DESCRIBE_START ---
+const CAPTIONS_DESCRIBE_CORS = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Access-Control-Allow-Headers": "Content-Type"
+};
+
+async function handleCaptionsDescribe(request, env) {
+  let body;
+  try {
+    body = await request.json();
+  } catch {
+    return new Response(JSON.stringify({ ok: false, error: "Invalid JSON body" }), {
+      status: 400,
+      headers: { ...CAPTIONS_DESCRIBE_CORS, "Content-Type": "application/json" }
+    });
+  }
+
+  const imageDataUrl = String(body.imageDataUrl || "").trim();
+  const fileName = String(body.fileName || "attachment").trim();
+  const mimeType = String(body.mimeType || "image/jpeg").trim();
+  const existingPrompt = String(body.existingPrompt || "").trim();
+
+  if (!imageDataUrl) {
+    return new Response(JSON.stringify({ ok: false, error: "Missing imageDataUrl" }), {
+      status: 400,
+      headers: { ...CAPTIONS_DESCRIBE_CORS, "Content-Type": "application/json" }
+    });
+  }
+
+  const visionModel =
+    (typeof OPTION_B_WRITER_MODEL === "string" && OPTION_B_WRITER_MODEL) ||
+    env.AI_VISION_MODEL ||
+    env.AI_MODEL ||
+    "@cf/google/gemma-4-26b-a4b-it";
+
+  const systemPrompt =
+    "Identify what is actually visible in the attached image or collateral in 2-4 concise, factual sentences. " +
+    "Name the subject, product/packaging/scene cues, mood, and any visible text or framing. " +
+    "Do not invent brand names or return form fields. Output plain text only.";
+
+  const userContent = [
+    {
+      type: "text",
+      text: existingPrompt
+        ? `File: ${fileName} (${mimeType}). Describe what is in this attachment concisely so it can sit above this voice note: ${existingPrompt}`
+        : `File: ${fileName} (${mimeType}). Describe what is in this attachment concisely.`
+    },
+    {
+      type: "image_url",
+      image_url: { url: imageDataUrl }
+    }
+  ];
+
+  try {
+    const aiRes = await env.AI.run(visionModel, {
+      messages: [
+        { role: "system", content: systemPrompt },
+        { role: "user", content: userContent }
+      ],
+      temperature: 0.25,
+      max_tokens: 260,
+      stream: false,
+      chat_template_kwargs: { enable_thinking: false }
+    });
+
+    const description =
+      (typeof optionBExtractModelText === "function" ? optionBExtractModelText(aiRes) : "") ||
+      String(
+        aiRes?.choices?.[0]?.message?.content ??
+        aiRes?.response ??
+        aiRes?.result ??
+        ""
+      ).trim();
+
+    if (!description) {
+      return new Response(
+        JSON.stringify({ ok: false, error: "Vision model returned empty description" }),
+        { status: 200, headers: { ...CAPTIONS_DESCRIBE_CORS, "Content-Type": "application/json" } }
+      );
+    }
+
+    return new Response(JSON.stringify({ ok: true, description }), {
+      status: 200,
+      headers: { ...CAPTIONS_DESCRIBE_CORS, "Content-Type": "application/json" }
+    });
+  } catch (err) {
+    return new Response(
+      JSON.stringify({ ok: false, error: err?.message || "Vision describe failed" }),
+      { status: 200, headers: { ...CAPTIONS_DESCRIBE_CORS, "Content-Type": "application/json" } }
+    );
+  }
+}
+// --- CAPTIONS_VISION_DESCRIBE_END ---
+
+
 export default {
   async fetch(request, env, ctx) {
+    // --- CAPTIONS_VISION_DESCRIBE_ROUTE_START ---
+    const __capUrl = new URL(request.url);
+    if (request.method === "OPTIONS" && __capUrl.pathname === "/captions/describe") {
+      return new Response(null, { status: 204, headers: CAPTIONS_DESCRIBE_CORS });
+    }
+    if (request.method === "POST" && __capUrl.pathname === "/captions/describe") {
+      return handleCaptionsDescribe(request, env);
+    }
+    // --- CAPTIONS_VISION_DESCRIBE_ROUTE_END ---
+
     // --- WRITING_AI_OPTION_B_ROUTES ---
     const __waUrl = new URL(request.url);
     if (request.method === "OPTIONS" && __waUrl.pathname === "/optionb/generate-seed") {
