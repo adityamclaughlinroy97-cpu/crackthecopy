@@ -7554,9 +7554,6 @@ document.addEventListener('click', function (e) {
   window.openSettingsModal = window.openSettingsModal || function () {
     showModal('settings-modal');
   };
-  window.openBookModal = window.openBookModal || function () {
-    showModal('book-modal');
-  };
 
   document.addEventListener('click', function (e) {
     const t = e.target && e.target.closest ? e.target : null;
@@ -7565,7 +7562,7 @@ document.addEventListener('click', function (e) {
     if (t.closest('#settings-close-btn')) { e.preventDefault(); hideModal('settings-modal'); return; }
     if (t.closest('#header-book-btn, #perf-waiting-btn, .ai-more-insights-btn')) {
       e.preventDefault();
-      window.openBookModal(window.activeDomain || 'performance');
+      window.openBookModal(window.ctcBookDomain || window.activeDomain);
       return;
     }
     if (t.closest('#book-close-btn')) { e.preventDefault(); hideModal('book-modal'); return; }
