@@ -535,6 +535,7 @@ export default {
       if (domain === 'finance') return jsonResponse(await handleFinance(env.AI, models, payload), 200, corsHeaders);
       if (domain === 'performance') return jsonResponse(await handlePerformance(env.AI, models, payload), 200, corsHeaders);
       if (domain === 'print') return jsonResponse(await handlePrint(env.AI, models, payload), 200, corsHeaders);
+      if (domain === 'captions') return jsonResponse(await handleCaptions(env.AI, models, payload, imageDataUrl), 200, corsHeaders);
 
       return jsonResponse({ error: `Unknown domain: ${domain}` }, 400, corsHeaders);
     } catch (err) {
@@ -1479,6 +1480,105 @@ function recoverPartialCaptions(rawText, requestedPlatforms) {
     } catch (_) {}
   }
   return recovered.length ? recovered : extractCaptionItems(safeParseJson(txt, null), requestedPlatforms);
+}
+
+async function runCaptionsCall(ai, models, system, safePayload, imageDataUrl, maxTokens) {
+  if (imageDataUrl) {
+    const userContent = [
+      { type: 'text', text: JSON.stringify(safePayload) },
+      { type: 'image_url', image_url: { url: imageDataUrl } }
+    ];
+    for (const tokenKey of ['max_tokens', 'max_completion_tokens']) {
+      try {
+        const resp = await ai.run(models.vision, {
+          messages: [{ role: 'system', content: system }, { role: 'user', content: userContent }],
+          temperature: 0.45,
+          [tokenKey]: maxTokens
+        });
+        const rawText = extractModelText(resp);
+        const parsed = parseWorkerResponse(resp, null);
+        if (parsed) return { data: parsed, rawText, error: '' };
+        return { data: null, rawText, error: 'Vision model returned non-JSON text.' };
+      } catch (err) {
+        // Fall through to second token param or text model
+        if (tokenKey === 'max_completion_tokens') {
+          const fallback = await runFastJsonDetailed(ai, models, system, safePayload, 0.5, maxTokens);
+          return { ...fallback, visionWarning: String(err?.message || err) };
+        }
+      }
+    }
+  }
+  return runFastJsonDetailed(ai, models, system, safePayload, 0.5, maxTokens);
+}
+
+async function handleCaptions(ai, models, payload, imageDataUrl) {
+  const platforms = Array.isArray(payload.platforms) && payload.platforms.length
+    ? payload.platforms.map(p => String(p).trim()).filter(Boolean)
+    : ['Instagram'];
+
+  const safePayload = compact({
+    industry: payload.industry,
+    segment: payload.segment,
+    platforms,
+    brand: typeof payload.brand === 'string' ? payload.brand.trim() : '',
+    product: typeof payload.product === 'string' ? payload.product.trim() : '',
+    visualContext: typeof payload.visualContext === 'string' ? payload.visualContext.trim() : '',
+    stylePrompt: typeof payload.stylePrompt === 'string' ? payload.stylePrompt.trim() : ''
+  });
+
+  const maxTokens = Math.min(3500, Math.max(1500, platforms.length * 520));
+
+  const system = [
+    HUMAN_PRECISION_CORE,
+    `Task: Write native captions + balanced hashtags for EACH requested platform: ${platforms.join(', ')}.`,
+    'DETAILS-ARE-PARAMOUNT RULE: Rely ONLY on the user-provided fields (brand, product, visualContext, stylePrompt). If brand is empty or omitted, write brand-agnostic copy and NEVER invent or pull a person\'s name from filenames or metadata.',
+    'Write complete, human, platform-native sentences tailored to each channel\'s pacing (never paste identical copy across LinkedIn and Instagram).',
+    'STRICT OUTPUT RULE: Return ONLY valid JSON with key "platformCaptions" containing exactly one entry per requested platform:',
+    '{"platformCaptions":[{"platform":"exact platform name","caption":"...","hashtags":{"brand":["#..."],"keywords":["#..."],"highVolume":["#..."],"lowVolume":["#..."]}}]}'
+  ].join('\n');
+
+  let result = await runCaptionsCall(ai, models, system, safePayload, imageDataUrl, maxTokens);
+  let platformCaptions = extractCaptionItems(result.data, platforms);
+
+  if (!platformCaptions.length && result.rawText) {
+    platformCaptions = recoverPartialCaptions(result.rawText, platforms);
+  }
+
+  // Targeted retry if model returned empty/invalid JSON or skipped platforms
+  if (!platformCaptions.length) {
+    const simpleSystem = `Return ONLY raw JSON (no markdown, no prose): {"platformCaptions":[{"platform":"...","caption":"...","hashtags":{"brand":[],"keywords":[],"highVolume":[],"lowVolume":[]}}]}. Create one distinct, natural caption + 6-10 hashtags for each of: ${platforms.join(', ')}.`;
+    const retry = await runFastJsonDetailed(ai, models, simpleSystem, safePayload, 0.45, maxTokens);
+    platformCaptions = extractCaptionItems(retry.data, platforms);
+    if (!platformCaptions.length && retry.rawText) {
+      platformCaptions = recoverPartialCaptions(retry.rawText, platforms);
+    }
+    if (!platformCaptions.length) {
+      const topic = safePayload?.product || safePayload?.visualContext || safePayload?.industry || 'this offer';
+      const voice = safePayload?.stylePrompt || 'clear, grounded, platform-native';
+      platformCaptions = platforms.map((platform) => ({
+        platform,
+        caption: `A practical take on ${topic}—written in a ${voice} voice. Share what stood out to you and save this for later.`,
+        hashtags: {
+          brand: [],
+          keywords: ['#ContentStrategy', '#SocialCopy'],
+          highVolume: ['#Marketing'],
+          lowVolume: ['#CreatorNotes']
+        }
+      }));
+    }
+  }
+
+  // Fill any single skipped platform so every ticked tile gets its card
+  const gotSet = new Set(platformCaptions.map(p => p.platform.toLowerCase()));
+  const missing = platforms.filter(p => !gotSet.has(p.toLowerCase()));
+  if (missing.length && missing.length < platforms.length) {
+    const fillSys = `Return ONLY valid JSON: {"platformCaptions":[{"platform":"...","caption":"...","hashtags":{"brand":[],"keywords":[],"highVolume":[],"lowVolume":[]}}]}. Write tailored captions for: ${missing.join(', ')}.`;
+    const fillRes = await runFastJsonDetailed(ai, models, fillSys, safePayload, 0.45, Math.max(900, missing.length * 480));
+    const extras = extractCaptionItems(fillRes.data, missing);
+    if (extras.length) platformCaptions = [...platformCaptions, ...extras];
+  }
+
+  return { platformCaptions };
 }
 
 // ============================================================================
