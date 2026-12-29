@@ -6595,7 +6595,8 @@
 (() => {
   const STATE = (window.__waCaptionsCorrection = window.__waCaptionsCorrection || {
     active: false,
-    text: ""
+    text: "",
+    initialDescription: ""
   });
 
   function isCaptionsView() {
@@ -6644,7 +6645,7 @@
 
       const box = document.createElement("textarea");
       box.id = "waCaptionsCorrectionBox";
-      box.placeholder = "Need to correct description — e.g. It's a tablecloth staged on a bed, not a quilt.";
+      box.placeholder = "Need to correct description — e.g. organizer (keeps non-conflicting craft adjectives).";
       box.addEventListener("input", () => {
         STATE.text = box.value.trim();
         STATE.active = Boolean(STATE.text);
@@ -6661,7 +6662,6 @@
     }
   }
 
-  // Re-uploading a file clears stale corrections so the fresh attachment starts clean
   document.addEventListener(
     "change",
     (e) => {
@@ -6670,6 +6670,7 @@
       if (!isCaptionsView()) return;
       STATE.active = false;
       STATE.text = "";
+      STATE.initialDescription = "";
       const box = document.getElementById("waCaptionsCorrectionBox");
       if (box) box.value = "";
     },
@@ -6681,9 +6682,11 @@
     const url = typeof input === "string" ? input : (input && input.url) || "";
     if (init && typeof init.body === "string" && /captions/i.test(url) && !/\/captions\/describe/i.test(url)) {
       try {
+        const leftTa = findLeftTextarea();
         const box = document.getElementById("waCaptionsCorrectionBox");
         const correctionText = (box ? box.value : STATE.text || "").trim();
         const parsed = JSON.parse(init.body);
+        parsed.initialDescription = STATE.initialDescription || (leftTa ? String(leftTa.value || "").trim() : "");
         parsed.correctionActive = Boolean(correctionText);
         parsed.correctionText = correctionText;
         if (parsed.correctionActive) {
@@ -6694,7 +6697,15 @@
         init = { ...init, body: JSON.stringify(parsed) };
       } catch {}
     }
-    return origFetch(input, init);
+    const resp = await origFetch(input, init);
+    if (/\/captions\/describe/i.test(url) && resp.ok) {
+      resp.clone().json().then((d) => {
+        if (d && d.ok && d.description) {
+          STATE.initialDescription = String(d.description).trim();
+        }
+      }).catch(() => {});
+    }
+    return resp;
   };
 
   ensureCorrectionBox();
@@ -6704,6 +6715,7 @@
 })();
 </script>
 <!-- CAPTIONS_OPTION_B_CORRECTION_END -->
+
 
 </body>
 </html>

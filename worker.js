@@ -590,9 +590,33 @@ const OPTION_B_CAPTION_VOICE_ANCHORS = [
   "Anchor every platform caption in concrete sensory details, clear pacing, natural line breaks, and a grounded CTA."
 ].join(" ");
 
+function tokenizeDiffWords(text) {
+  return String(text || "")
+    .toLowerCase()
+    .replace(/[^a-z0-9\s-]/g, " ")
+    .split(/\s+/)
+    .filter((w) => w.length >= 3);
+}
+
+function computeDescriptionDiff(initialDesc, correctionText) {
+  const base = String(initialDesc || "").trim();
+  const correction = String(correctionText || "").trim();
+  if (!correction) {
+    return { changed: false, base, correction: "", removedTerms: [], addedTerms: [] };
+  }
+  const baseSet = new Set(tokenizeDiffWords(base));
+  const corrSet = new Set(tokenizeDiffWords(correction));
+  const removedTerms = [...baseSet].filter((w) => !corrSet.has(w)).slice(0, 18);
+  const addedTerms = [...corrSet].filter((w) => !baseSet.has(w)).slice(0, 18);
+  return { changed: true, base, correction, removedTerms, addedTerms };
+}
+
 function applyCaptionsCorrectionOptionB(systemPrompt, payload, imageDataUrl) {
   const correction = String(
     (payload && (payload.correctionText || payload.correctDescription || payload.authoritativePrompt)) || ""
+  ).trim();
+  const initialDesc = String(
+    (payload && (payload.initialDescription || payload.baseDescription || payload.prompt)) || ""
   ).trim();
   const hasCorrection = Boolean(payload && payload.correctionActive && correction);
   const baseSystem = String(systemPrompt || "");
@@ -605,6 +629,7 @@ function applyCaptionsCorrectionOptionB(systemPrompt, payload, imageDataUrl) {
     };
   }
 
+  const diff = computeDescriptionDiff(initialDesc, correction);
   const domainHint = String((payload && (payload.domain || payload.industry)) || "").toLowerCase();
   const voiceRef =
     typeof optionBBuildSystemPrompt === "function"
@@ -612,24 +637,37 @@ function applyCaptionsCorrectionOptionB(systemPrompt, payload, imageDataUrl) {
           /med|health|well/i.test(domainHint) ? "medicine" : /fash|apparel|textile/i.test(domainHint) ? "fashion" : "finance",
           "hooks",
           payload,
-          { seed: 101, temp: 0.55, angle: "editorial correction" }
+          { seed: 101, temp: 0.55, angle: "editorial modifier" }
         ).slice(0, 1200)
       : OPTION_B_CAPTION_VOICE_ANCHORS;
 
-  const overrideBlock = [
-    "\nCORRECTION AUTHORITY (OPTION B VOICE):",
-    `The user corrected the attachment description to: "${correction}".`,
-    "Treat this correction as the sole ground truth for item identity, category, staging, and hashtags—ignore conflicting visual guesses from the image.",
-    `Apply these voice anchors while keeping copy natural and vivid: ${voiceRef}`
-  ].join(" ");
+  const diffBlock = [
+    "\nCORRECTION DIFF MODIFIER (OPTION B VOICE):",
+    `Initial draft description: "${diff.base || "(none)"}".`,
+    `User correction modifier: "${diff.correction}".`,
+    diff.removedTerms.length ? `Potentially superseded terms from draft: ${diff.removedTerms.join(", ")}.` : "",
+    diff.addedTerms.length ? `Target terms introduced by correction: ${diff.addedTerms.join(", ")}.` : "",
+    "Diff rule: Replace any subject, category, or hashtag claims from the initial draft that conflict with the user correction, " +
+      "while preserving non-conflicting sensory adjectives, lighting, mood, and craft details.",
+    "Propagate the resolved subject across both platform captions and hashtags so stale labels do not remain.",
+    `Voice anchors: ${voiceRef}`
+  ]
+    .filter(Boolean)
+    .join(" ");
+
+  if (payload && typeof payload === "object") {
+    payload.resolvedSubject = diff.correction;
+    payload.imageDataUrl = null;
+  }
 
   return {
-    systemPrompt: `${baseSystem}${overrideBlock}`,
+    systemPrompt: `${baseSystem}${diffBlock}`,
     imageDataUrl: null,
     correctionActive: true
   };
 }
 // --- CAPTIONS_OPTION_B_CORRECTION_END ---
+
 
 export default {
   async fetch(request, env, ctx) {
