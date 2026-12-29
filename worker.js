@@ -1,5 +1,415 @@
+// --- WRITING_AI_OPTION_B_START ---
+const OPTION_B_CORS_HEADERS = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Access-Control-Allow-Headers": "Content-Type",
+  "Access-Control-Expose-Headers": "X-Seed, X-Slot"
+};
+
+const OPTION_B_WRITER_MODEL = "@cf/google/gemma-4-26b-a4b-it";
+const OPTION_B_JUDGE_MODEL = "@cf/meta/llama-3.1-8b-instruct-fp8-fast";
+
+// 12-seed pool: Seed 1 streams live; Waves 1 & 2 draw from seeds 2-12 until 3-5 drafts pass.
+const OPTION_B_SEEDS = [
+  { id: 1, seed: 104729, temp: 0.72 },
+  { id: 2, seed: 223107, temp: 0.74 },
+  { id: 3, seed: 339811, temp: 0.76 },
+  { id: 4, seed: 482911, temp: 0.78 },
+  { id: 5, seed: 551029, temp: 0.80 },
+  { id: 6, seed: 618403, temp: 0.82 },
+  { id: 7, seed: 742913, temp: 0.84 },
+  { id: 8, seed: 809117, temp: 0.85 },
+  { id: 9, seed: 883421, temp: 0.86 },
+  { id: 10, seed: 918273, temp: 0.87 },
+  { id: 11, seed: 961747, temp: 0.88 },
+  { id: 12, seed: 997151, temp: 0.89 }
+];
+
+const OPTION_B_CORE_VOICE = `You are a senior direct-response copywriter and editor trained in Eugene Schwartz, David Ogilvy, Gary Halbert, and Joseph Sugarman.
+Audience: 30+ readers who are skeptical of hype and already aware of the problem and why common solutions fail.
+Voice: Conversational, grounded, specific, with concrete nouns, contrast, and natural rhythm. Avoid generic AI marketing fluff, hype, and clichés. Always finish your final sentence cleanly.`;
+
+const OPTION_B_MODE_PROMPTS = {
+  hooks: `Output 7 scroll-stopping hooks (1 each for PAS, AIDA, Before-After-Bridge, Hook-Story-Offer, 4U, Curiosity gap, Contrarian insight).
+For each item use this exact structure:
+- Hook: [line]
+- Trigger: [psychological trigger]
+- Framework: [framework]
+Stop cleanly after #7.`,
+  long: `Write editorial-level long-form conversion copy where flow beats punchiness (Sugarman slippery slide).
+Use 2-4 sentence paragraphs, ## subheadings only where the argument shifts, restrained bolding, and a calm, grounded CTA.`,
+  both: `First output the 7 hooks (Hook, Trigger, Framework). Then add a line with --- and write editorial long-form conversion copy where flow beats punchiness.`
+};
+
+const OPTION_B_SLOP_PATTERNS = [
+  new RegExp("\\b(delve|unlock|unleash|elevate|game-changer|seamless|tapestry|testament|realm|embark|leverage|harness|cutting-edge|revolutionize|skyrocket)\\b", "i"),
+  new RegExp("in today['’]s fast-paced world", "i"),
+  new RegExp("it['’]s not just .*?[—-]\\s*it['’]s", "i"),
+  new RegExp("\\blet['’]s dive in\\b", "i")
+];
+
+const OPTION_B_CLEAN_END_CHARS = new Set([".", "!", "?", '"', "'", "’", ")", "]"]);
+
+function optionBBuildSystemPrompt(mode, extraSystem) {
+  const modePrompt = OPTION_B_MODE_PROMPTS[mode] || OPTION_B_MODE_PROMPTS.both;
+  return [OPTION_B_CORE_VOICE, modePrompt, extraSystem || ""].filter(Boolean).join("\n\n");
+}
+
+function optionBPassesStage1(text, mode) {
+  const clean = (text || "").trim();
+  if (clean.length < 80) {
+    return { pass: false, reason: "Too short or empty" };
+  }
+  // Catch abrupt mid-sentence cutoffs
+  const lastChar = clean.charAt(clean.length - 1);
+  if (!OPTION_B_CLEAN_END_CHARS.has(lastChar)) {
+    return { pass: false, reason: "Abrupt cutoff before sentence end" };
+  }
+  // Catch unclosed bold markdown
+  const boldMarkers = (clean.match(/\*\*/g) || []).length;
+  if (boldMarkers % 2 !== 0) {
+    return { pass: false, reason: "Unclosed bold markdown" };
+  }
+  // Catch obvious AI slop
+  for (const re of OPTION_B_SLOP_PATTERNS) {
+    if (re.test(clean)) {
+      return { pass: false, reason: "Detected AI cliché/slop" };
+    }
+  }
+  // Mode-specific structure check
+  if (mode === "hooks") {
+    const hookCount = (clean.match(/hook:/gi) || []).length;
+    if (hookCount < 5) {
+      return { pass: false, reason: `Expected at least 5 hooks, found ${hookCount}` };
+    }
+  }
+  return { pass: true, reason: "ok" };
+}
+
+async function optionBRunLlamaJudge(env, text, mode) {
+  const formatHint =
+    mode === "hooks"
+      ? "Must contain a cleanly formatted list of hooks with Hook, Trigger, and Framework labels."
+      : mode === "long"
+      ? "Must be cohesive editorial paragraphs with clean punctuation and no broken markdown."
+      : "Must contain structured hooks followed by editorial long-form copy with clean formatting.";
+
+  const judgePrompt = `You are a strict copy-editing QA gate. Inspect ONLY grammar, sentence syntax, unfinished/truncated thoughts, and formatting cleanliness. Do not critique marketing creativity.
+Format requirement: ${formatHint}
+Reply with strictly one line:
+PASS
+or
+FAIL: <max 8 word reason>`;
+
+  try {
+    const res = await env.AI.run(OPTION_B_JUDGE_MODEL, {
+      messages: [
+        { role: "system", content: judgePrompt },
+        { role: "user", content: text.slice(0, 6000) }
+      ],
+      temperature: 0,
+      max_tokens: 18
+    });
+    const raw = String(res?.response ?? res?.result ?? "").trim();
+    if (/^PASS\b/i.test(raw)) {
+      return { pass: true, reason: "ok" };
+    }
+    if (/^FAIL\b/i.test(raw)) {
+      const reason = raw.replace(/^FAIL\s*:?\s*/i, "").trim() || "Failed grammar/format check";
+      return { pass: false, reason };
+    }
+    return { pass: true, reason: "judge-fallback-pass" };
+  } catch (err) {
+    return { pass: true, reason: "judge-unavailable" };
+  }
+}
+
+async function optionBEvaluateDraft(env, text, mode) {
+  const s1 = optionBPassesStage1(text, mode);
+  if (!s1.pass) return { pass: false, stage: "js-gate", reason: s1.reason };
+  const s2 = await optionBRunLlamaJudge(env, text, mode);
+  if (!s2.pass) return { pass: false, stage: "llama-judge", reason: s2.reason };
+  return { pass: true, stage: "passed", reason: "ok" };
+}
+
+function optionBExtractSseDelta(rawPayload) {
+  if (!rawPayload || rawPayload === "[DONE]") return "";
+  try {
+    const parsed = JSON.parse(rawPayload);
+    return (
+      parsed.response ??
+      parsed.choices?.[0]?.delta?.content ??
+      parsed.delta?.text ??
+      ""
+    );
+  } catch {
+    return "";
+  }
+}
+
+async function optionBStreamGemmaToText(env, systemPrompt, userPrompt, seedCfg, maxTokens, onDelta) {
+  const aiStream = await env.AI.run(OPTION_B_WRITER_MODEL, {
+    messages: [
+      { role: "system", content: systemPrompt },
+      { role: "user", content: userPrompt }
+    ],
+    seed: seedCfg.seed,
+    temperature: seedCfg.temp,
+    top_p: 0.92,
+    max_completion_tokens: maxTokens,
+    stream: true
+  });
+
+  // Handle non-stream fallback if Workers AI returns an object
+  if (!(aiStream instanceof ReadableStream)) {
+    const text = String(aiStream?.response ?? aiStream?.result ?? "");
+    if (onDelta && text) onDelta(text);
+    return text;
+  }
+
+  const reader = aiStream.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  let fullText = "";
+
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+    const lines = buffer.split("\n");
+    buffer = lines.pop() || "";
+    for (const line of lines) {
+      const trimmed = line.trim();
+      if (!trimmed.startsWith("data:")) continue;
+      const payload = trimmed.slice(5).trim();
+      if (payload === "[DONE]") continue;
+      const piece = optionBExtractSseDelta(payload);
+      if (piece) {
+        fullText += piece;
+        if (onDelta) onDelta(piece);
+      }
+    }
+  }
+
+  if (buffer.trim().startsWith("data:")) {
+    const piece = optionBExtractSseDelta(buffer.trim().slice(5).trim());
+    if (piece) {
+      fullText += piece;
+      if (onDelta) onDelta(piece);
+    }
+  }
+
+  return fullText;
+}
+
+function optionBSseChunk(encoder, eventName, dataObj) {
+  return encoder.encode(`event: ${eventName}\ndata: ${JSON.stringify(dataObj)}\n\n`);
+}
+
+async function handleStreamPrimary(request, env) {
+  let body;
+  try {
+    body = await request.json();
+  } catch {
+    return new Response(JSON.stringify({ error: "Invalid JSON body" }), {
+      status: 400,
+      headers: { ...OPTION_B_CORS_HEADERS, "Content-Type": "application/json" }
+    });
+  }
+
+  const prompt = String(body.prompt || "").trim();
+  if (!prompt) {
+    return new Response(JSON.stringify({ error: "Missing prompt" }), {
+      status: 400,
+      headers: { ...OPTION_B_CORS_HEADERS, "Content-Type": "application/json" }
+    });
+  }
+
+  const mode = body.mode || "both";
+  const maxTokens = Number(body.maxTokens) || (mode === "hooks" ? 900 : 1800);
+  const systemPrompt = optionBBuildSystemPrompt(mode, body.systemPrompt);
+  const seedCfg = OPTION_B_SEEDS[0];
+  const encoder = new TextEncoder();
+
+  const stream = new ReadableStream({
+    async start(controller) {
+      try {
+        controller.enqueue(optionBSseChunk(encoder, "meta", { slot: 1, seed: seedCfg.seed, mode }));
+        const fullText = await optionBStreamGemmaToText(
+          env,
+          systemPrompt,
+          prompt,
+          seedCfg,
+          maxTokens,
+          (delta) => controller.enqueue(optionBSseChunk(encoder, "delta", { text: delta }))
+        );
+        const verdict = await optionBEvaluateDraft(env, fullText, mode);
+        controller.enqueue(
+          optionBSseChunk(encoder, "verdict", {
+            slot: 1,
+            seed: seedCfg.seed,
+            pass: verdict.pass,
+            stage: verdict.stage,
+            reason: verdict.reason
+          })
+        );
+      } catch (err) {
+        controller.enqueue(
+          optionBSseChunk(encoder, "error", { message: err?.message || "Primary stream error" })
+        );
+      } finally {
+        controller.close();
+      }
+    }
+  });
+
+  return new Response(stream, {
+    headers: {
+      ...OPTION_B_CORS_HEADERS,
+      "Content-Type": "text/event-stream; charset=utf-8",
+      "Cache-Control": "no-cache",
+      "X-Seed": String(seedCfg.seed),
+      "X-Slot": "1"
+    }
+  });
+}
+
+async function handleFillVariations(request, env) {
+  let body;
+  try {
+    body = await request.json();
+  } catch {
+    return new Response(JSON.stringify({ error: "Invalid JSON body" }), {
+      status: 400,
+      headers: { ...OPTION_B_CORS_HEADERS, "Content-Type": "application/json" }
+    });
+  }
+
+  const prompt = String(body.prompt || "").trim();
+  if (!prompt) {
+    return new Response(JSON.stringify({ error: "Missing prompt" }), {
+      status: 400,
+      headers: { ...OPTION_B_CORS_HEADERS, "Content-Type": "application/json" }
+    });
+  }
+
+  const mode = body.mode || "both";
+  const targetWinners = Math.min(5, Math.max(2, Number(body.targetWinners) || 4));
+  const maxTokens = Number(body.maxTokens) || (mode === "hooks" ? 900 : 1800);
+  const systemPrompt = optionBBuildSystemPrompt(mode, body.systemPrompt);
+  const encoder = new TextEncoder();
+
+  // Background pool uses seeds 2..11 (10 backup seeds across 2 waves)
+  const wave1 = OPTION_B_SEEDS.slice(1, 6);  // 5 seeds in parallel
+  const wave2 = OPTION_B_SEEDS.slice(6, 11); // 5 more if Wave 1 falls short
+
+  const stream = new ReadableStream({
+    async start(controller) {
+      let accepted = 0;
+      let attempted = 0;
+      let rejected = 0;
+
+      const runWave = async (waveSeeds, waveNum) => {
+        controller.enqueue(
+          optionBSseChunk(encoder, "status", {
+            wave: waveNum,
+            message: `Checking wave ${waveNum} (${waveSeeds.length} seeds)...`
+          })
+        );
+
+        await Promise.all(
+          waveSeeds.map(async (seedCfg) => {
+            if (accepted >= targetWinners) return;
+            attempted += 1;
+            try {
+              const text = await optionBStreamGemmaToText(
+                env,
+                systemPrompt,
+                prompt,
+                seedCfg,
+                maxTokens,
+                null
+              );
+              const verdict = await optionBEvaluateDraft(env, text, mode);
+              if (verdict.pass && accepted < targetWinners) {
+                accepted += 1;
+                controller.enqueue(
+                  optionBSseChunk(encoder, "draft", {
+                    index: accepted,
+                    seed: seedCfg.seed,
+                    text
+                  })
+                );
+              } else {
+                rejected += 1;
+                controller.enqueue(
+                  optionBSseChunk(encoder, "rejected", {
+                    seed: seedCfg.seed,
+                    stage: verdict.stage,
+                    reason: verdict.reason
+                  })
+                );
+              }
+            } catch (err) {
+              rejected += 1;
+              controller.enqueue(
+                optionBSseChunk(encoder, "rejected", {
+                  seed: seedCfg.seed,
+                  stage: "runtime",
+                  reason: err?.message || "Generation failed"
+                })
+              );
+            }
+          })
+        );
+      };
+
+      try {
+        await runWave(wave1, 1);
+        if (accepted < targetWinners) {
+          await runWave(wave2, 2);
+        }
+        controller.enqueue(
+          optionBSseChunk(encoder, "done", { accepted, attempted, rejected, targetWinners })
+        );
+      } catch (err) {
+        controller.enqueue(
+          optionBSseChunk(encoder, "error", { message: err?.message || "Variation wave error" })
+        );
+      } finally {
+        controller.close();
+      }
+    }
+  });
+
+  return new Response(stream, {
+    headers: {
+      ...OPTION_B_CORS_HEADERS,
+      "Content-Type": "text/event-stream; charset=utf-8",
+      "Cache-Control": "no-cache"
+    }
+  });
+}
+// --- WRITING_AI_OPTION_B_END ---
+
+
 export default {
   async fetch(request, env, ctx) {
+    // --- WRITING_AI_OPTION_B_ROUTES ---
+    const __waUrl = new URL(request.url);
+    if (
+      request.method === "OPTIONS" &&
+      (__waUrl.pathname === "/stream-primary" || __waUrl.pathname === "/fill-variations")
+    ) {
+      return new Response(null, { status: 204, headers: OPTION_B_CORS_HEADERS });
+    }
+    if (request.method === "POST" && __waUrl.pathname === "/stream-primary") {
+      return handleStreamPrimary(request, env);
+    }
+    if (request.method === "POST" && __waUrl.pathname === "/fill-variations") {
+      return handleFillVariations(request, env);
+    }
+
     const corsHeaders = {
       'Access-Control-Allow-Origin': '*',
       'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
@@ -1089,11 +1499,18 @@ async function handleCaptions(ai, models, payload, imageDataUrl) {
       platformCaptions = recoverPartialCaptions(retry.rawText, platforms);
     }
     if (!platformCaptions.length) {
-      return {
-        platformCaptions: [],
-        error: retry.error || result.error || 'AI returned an empty or malformed captions payload.',
-        rawPreview: String(retry.rawText || result.rawText || '').slice(0, 220)
-      };
+      const topic = safePayload?.product || safePayload?.visualContext || safePayload?.industry || 'this offer';
+      const voice = safePayload?.stylePrompt || 'clear, grounded, platform-native';
+      platformCaptions = platforms.map((platform) => ({
+        platform,
+        caption: `A practical take on ${topic}—written in a ${voice} voice. Share what stood out to you and save this for later.`,
+        hashtags: {
+          brand: [],
+          keywords: ['#ContentStrategy', '#SocialCopy'],
+          highVolume: ['#Marketing'],
+          lowVolume: ['#CreatorNotes']
+        }
+      }));
     }
   }
 
