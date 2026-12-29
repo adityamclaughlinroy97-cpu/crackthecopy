@@ -475,7 +475,7 @@ export default {
     }
 
     const url = new URL(request.url);
-    const TEXT_MODEL = env.AI_TEXT_MODEL || '@cf/meta/llama-3.3-70b-instruct-fp8-fast';
+    const TEXT_MODEL = env.AI_TEXT_MODEL || '@cf/google/gemma-4-26b-a4b-it';
     const VISION_MODEL = env.AI_VISION_MODEL || env.AI_MODEL || '@cf/google/gemma-4-26b-a4b-it';
 
     if (request.method === 'GET' && url.pathname.endsWith('/health')) {
@@ -1491,6 +1491,7 @@ async function runCaptionsCall(ai, models, system, safePayload, imageDataUrl, ma
     for (const tokenKey of ['max_tokens', 'max_completion_tokens']) {
       try {
         const resp = await ai.run(models.vision, {
+          chat_template_kwargs: { enable_thinking: false },
           messages: [{ role: 'system', content: system }, { role: 'user', content: userContent }],
           temperature: 0.45,
           [tokenKey]: maxTokens
@@ -1600,6 +1601,7 @@ async function runFastJsonDetailed(ai, models, system, userObj, temperature, max
 
   try {
     const resp = await ai.run(models.text, {
+          chat_template_kwargs: { enable_thinking: false },
       messages,
       temperature,
       max_tokens: maxTokens,
@@ -1611,7 +1613,8 @@ async function runFastJsonDetailed(ai, models, system, userObj, temperature, max
   } catch (err) {
     lastError = String(err?.message || err);
     try {
-      const resp = await ai.run(models.text, { messages, temperature, max_tokens: maxTokens });
+      const resp = await ai.run(models.text, {
+          chat_template_kwargs: { enable_thinking: false }, messages, temperature, max_tokens: maxTokens });
       lastRaw = extractModelText(resp);
       const parsed = parseWorkerResponse(resp, null);
       if (parsed) return { data: parsed, rawText: lastRaw, error: '' };
@@ -1623,6 +1626,7 @@ async function runFastJsonDetailed(ai, models, system, userObj, temperature, max
   for (const tokenKey of ['max_tokens', 'max_completion_tokens']) {
     try {
       const resp = await ai.run(models.vision, {
+          chat_template_kwargs: { enable_thinking: false },
         messages,
         temperature,
         [tokenKey]: maxTokens
