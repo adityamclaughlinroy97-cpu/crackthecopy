@@ -449,28 +449,65 @@
 <!-- CAPTIONS_AUTHORITY_START -->
 <script id="captionsAuthorityClient">
 (() => {
-  let userEdited = false;
-  let applyingProgrammatically = false;
+  window.__waCaptionsAuthority = window.__waCaptionsAuthority || {
+    userEdited: false,
+    applyingProgrammatically: false,
+    lastUploadKey: "",
+    resetForNewUpload(key) {
+      this.userEdited = false;
+      this.lastUploadKey = key || String(Date.now());
+    }
+  };
 
   function findLeftBox() {
-    const tas = Array.from(document.querySelectorAll("textarea")).filter((t) => !t.closest("[data-wa-hidden='collateral-traits']"));
-    return tas.find((t) => /tonality|writing style|voice direction/i.test(`${t.placeholder || ""} ${(t.closest("div")?.textContent || "").slice(0, 140)}`)) || tas[0] || null;
+    const tas = Array.from(document.querySelectorAll("textarea")).filter(
+      (t) => !t.closest("[data-wa-hidden='collateral-traits']")
+    );
+    return (
+      tas.find((t) =>
+        /tonality|writing style|voice direction/i.test(
+          `${t.placeholder || ""} ${(t.closest("div")?.textContent || "").slice(0, 140)}`
+        )
+      ) ||
+      tas[0] ||
+      null
+    );
   }
 
-  document.addEventListener("input", (e) => {
-    const box = findLeftBox();
-    if (box && e.target === box && !applyingProgrammatically) userEdited = true;
-  }, true);
+  document.addEventListener(
+    "input",
+    (e) => {
+      const box = findLeftBox();
+      if (box && e.target === box && !window.__waCaptionsAuthority.applyingProgrammatically) {
+        window.__waCaptionsAuthority.userEdited = true;
+      }
+    },
+    true
+  );
+
+  // On any new file selection in Captions, clear the edit lock so the new image overwrites the textbox
+  document.addEventListener(
+    "change",
+    (e) => {
+      const input = e.target;
+      if (!input || input.tagName !== "INPUT" || input.type !== "file") return;
+      const file = input.files && input.files[0];
+      if (!file) return;
+      window.__waCaptionsAuthority.resetForNewUpload(`${file.name}:${file.size}:${file.lastModified}:${Date.now()}`);
+    },
+    true
+  );
 
   const origFetch = window.fetch.bind(window);
   window.fetch = async (input, init = {}) => {
     const url = typeof input === "string" ? input : (input && input.url) || "";
+    const auth = window.__waCaptionsAuthority;
     if (init && typeof init.body === "string" && /captions/i.test(url) && !/\/captions\/describe/i.test(url)) {
       try {
         const parsed = JSON.parse(init.body);
         const box = findLeftBox();
         const text = box ? String(box.value || "").trim() : "";
-        parsed.userEditedPrompt = Boolean(userEdited && text);
+        parsed.userEditedPrompt = Boolean(auth.userEdited && text);
         if (parsed.userEditedPrompt) {
           parsed.authoritativePrompt = text;
           parsed.imageDataUrl = null;
@@ -483,11 +520,12 @@
       const clone = resp.clone();
       clone.json().then((d) => {
         const box = findLeftBox();
-        if (d && d.ok && d.description && box && !userEdited) {
-          applyingProgrammatically = true;
+        if (d && d.ok && d.description && box) {
+          auth.applyingProgrammatically = true;
           box.value = String(d.description).trim();
           box.dispatchEvent(new Event("input", { bubbles: true }));
-          setTimeout(() => { applyingProgrammatically = false; }, 50);
+          auth.userEdited = false;
+          setTimeout(() => { auth.applyingProgrammatically = false; }, 50);
         }
       }).catch(() => {});
     }
@@ -6354,9 +6392,7 @@
 
   async function handleFileUpload(file) {
     if (!file || !isCaptionsActive()) return;
-    const key = `${file.name}:${file.size}:${file.lastModified}`;
-    if (key === lastProcessedKey) return;
-    lastProcessedKey = key;
+    lastProcessedKey = `${file.name}:${file.size}:${file.lastModified}:${Date.now()}`;
 
     hideTraitsCard();
     setTimeout(clearRightCollateralFields, 30);
@@ -6365,9 +6401,8 @@
     const leftTa = findLeftPromptTextarea();
     if (!leftTa) return;
 
-    const priorNote = (leftTa.value || "").trim();
     const identifyingMsg = `Identifying attachment (${file.name})...`;
-    setLeftBoxValue(leftTa, priorNote ? `${identifyingMsg}\n\n${priorNote}` : identifyingMsg);
+    setLeftBoxValue(leftTa, identifyingMsg);
 
     if (inFlightCtrl) {
       try { inFlightCtrl.abort(); } catch {}
@@ -6395,7 +6430,7 @@
 
       clearRightCollateralFields();
       if (desc) {
-        setLeftBoxValue(leftTa, priorNote ? `${desc}\n\n${priorNote}` : desc);
+        setLeftBoxValue(leftTa, desc);
       } else {
         setLeftBoxValue(leftTa, priorNote || `Attachment: ${file.name}`);
       }
