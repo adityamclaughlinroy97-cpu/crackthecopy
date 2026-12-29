@@ -6284,16 +6284,40 @@
   if (window.__ctcCaptionsCleanWorkflowMounted) return;
   window.__ctcCaptionsCleanWorkflowMounted = true;
 
-  const FALLBACK_WORKER_URL = "https://crackthecopy-proxy.your-subdomain.workers.dev";
+  const FALLBACK_WORKER_URL = "https://crackthecopy-proxy.aditya-mclaughlin-roy-97.workers.dev";
+
+  function normalizeWorkerUrl(u) {
+    if (!u || typeof u !== "string") return "";
+    const trimmed = u.trim().replace(/\/(health|captions\/?.*)$/i, "").replace(/\/+$/, "");
+    if (!/^https?:\/\//i.test(trimmed)) return "";
+    if (/your-|example|subdomain|my-worker|placeholder|username/i.test(trimmed)) return "";
+    return trimmed;
+  }
 
   function resolveWorkerUrl() {
-    return (
-      window.WORKER_URL ||
-      window.CRACKTHECOPY_WORKER_URL ||
-      window.__CTC_WORKER_URL ||
-      document.querySelector("meta[name='worker-url']")?.content ||
-      FALLBACK_WORKER_URL
-    );
+    const candidates = [
+      window.__ctcLastWorkerUrl,
+      window.WORKER_URL,
+      window.CRACKTHECOPY_WORKER_URL,
+      window.__CTC_WORKER_URL,
+      document.querySelector("meta[name='worker-url']")?.content
+    ];
+    try {
+      for (let i = 0; i < window.localStorage.length; i++) {
+        const k = window.localStorage.key(i);
+        const v = k ? window.localStorage.getItem(k) : "";
+        if (v && /workers\.dev/i.test(v)) {
+          const m = v.match(/https:\/\/[a-z0-9-]+\.[a-z0-9-]+\.workers\.dev/i);
+          if (m) candidates.push(m[0]);
+        }
+      }
+    } catch {}
+    candidates.push(FALLBACK_WORKER_URL);
+    for (const c of candidates) {
+      const ok = normalizeWorkerUrl(c);
+      if (ok) return ok;
+    }
+    return FALLBACK_WORKER_URL;
   }
 
   function findGenerateCaptionsButton() {
@@ -6628,6 +6652,7 @@
       const workerUrl = resolveWorkerUrl();
       const res = await fetch(workerUrl, {
         method: "POST",
+        mode: "cors",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           domain: "captions_describe",
@@ -6636,9 +6661,15 @@
         })
       });
 
-      const data = await res.json().catch(() => ({}));
+      const rawText = await res.text();
+      let data = {};
+      try {
+        data = JSON.parse(rawText);
+      } catch {}
+
       if (!res.ok || !data.summary) {
-        throw new Error(data.error || `Worker returned HTTP ${res.status}`);
+        const detail = data.error || rawText.slice(0, 140) || `Worker returned HTTP ${res.status}`;
+        throw new Error(detail);
       }
 
       primaryTa.value = String(data.summary).trim();
@@ -6646,9 +6677,10 @@
       primaryTa.dispatchEvent(new Event("change", { bubbles: true }));
       setStatus(statusEl, `Attachment summarized from "${name}".`, "done");
     } catch (err) {
+      const target = resolveWorkerUrl();
       setStatus(
         statusEl,
-        `Scan failed for "${name}": ${err?.message || "check Worker connection"}.`,
+        `Scan failed for "${name}": ${err?.message || "check Worker connection"} (${target}).`,
         "error"
       );
     }
@@ -6763,6 +6795,11 @@
     const origFetch = window.fetch.bind(window);
     window.fetch = function (resource, init) {
       try {
+        const reqUrl = typeof resource === "string" ? resource : resource?.url || "";
+        if (/workers\.dev/i.test(reqUrl)) {
+          const norm = normalizeWorkerUrl(reqUrl);
+          if (norm) window.__ctcLastWorkerUrl = norm;
+        }
         if (init && typeof init.body === "string" && init.body.includes('"captions"')) {
           const parsed = JSON.parse(init.body);
           if (parsed && parsed.domain === "captions") {
@@ -6811,6 +6848,7 @@
 })();
 </script>
 <!-- CTC_CAPTIONS_CLEAN_WORKFLOW_END -->
+
 
 
 </body>

@@ -536,6 +536,7 @@ export default {
       if (domain === 'performance') return jsonResponse(await handlePerformance(env.AI, models, payload), 200, corsHeaders);
       if (domain === 'print') return jsonResponse(await handlePrint(env.AI, models, payload), 200, corsHeaders);
       
+      
       // --- CTC_CAPTIONS_DESCRIBE_ROUTE_START ---
       if (domain === 'captions_describe') return jsonResponse(await handleCaptionsDescribe(env.AI, models, payload, imageDataUrl), 200, corsHeaders);
       // --- CTC_CAPTIONS_DESCRIBE_ROUTE_END ---
@@ -1564,26 +1565,48 @@ async function handleCaptionsDescribe(ai, models, payload, imageDataUrl) {
     return { ok: false, error: "No readable image or text content provided." };
   }
 
-  const resp = await ai.run(visionModel, {
-    messages,
-    temperature: 0.25,
-    max_completion_tokens: 320,
-    stream: false,
-    chat_template_kwargs: { enable_thinking: false }
-  });
+  const attempts = [
+    {
+      messages,
+      temperature: 0.25,
+      max_tokens: 320,
+      stream: false,
+      chat_template_kwargs: { enable_thinking: false }
+    },
+    {
+      messages,
+      temperature: 0.25,
+      max_completion_tokens: 320,
+      stream: false
+    },
+    {
+      messages,
+      temperature: 0.25,
+      max_tokens: 320
+    }
+  ];
 
-  const raw =
-    typeof extractModelText === "function"
-      ? extractModelText(resp)
-      : String(resp?.response ?? resp?.choices?.[0]?.message?.content ?? "");
-  const summary = String(raw || "")
-    .replace(/^```[a-z]*\s*|\s*```$/gi, "")
-    .trim();
-
-  if (!summary) {
-    return { ok: false, error: "Model returned an empty summary." };
+  let lastErr = "";
+  for (const params of attempts) {
+    try {
+      const resp = await ai.run(visionModel, params);
+      const raw =
+        typeof extractModelText === "function"
+          ? extractModelText(resp)
+          : String(resp?.response ?? resp?.choices?.[0]?.message?.content ?? "");
+      const summary = String(raw || "")
+        .replace(/^```[a-z]*\s*|\s*```$/gi, "")
+        .trim();
+      if (summary) {
+        return { ok: true, summary };
+      }
+      lastErr = "Model returned an empty summary.";
+    } catch (err) {
+      lastErr = String(err?.message || err);
+    }
   }
-  return { ok: true, summary };
+
+  return { ok: false, error: lastErr || "Vision summary call failed." };
 }
 
 function ctcApplyCaptionsClarification(systemPrompt, safePayload, rawPayload) {
@@ -1615,6 +1638,7 @@ function ctcApplyCaptionsClarification(systemPrompt, safePayload, rawPayload) {
 // --- CTC_CAPTIONS_CLEAN_HELPER_END ---
 
 
+
 async function handleCaptions(ai, models, payload, imageDataUrl) {
   const platforms = Array.isArray(payload.platforms) && payload.platforms.length
     ? payload.platforms.map(p => String(p).trim()).filter(Boolean)
@@ -1641,6 +1665,7 @@ async function handleCaptions(ai, models, payload, imageDataUrl) {
     '{"platformCaptions":[{"platform":"exact platform name","caption":"...","hashtags":{"brand":["#..."],"keywords":["#..."],"highVolume":["#..."],"lowVolume":["#..."]}}]}'
   ].join('\n');
 
+  
   
   
   // --- CTC_CAPTIONS_MODIFIER_HOOK_START ---
