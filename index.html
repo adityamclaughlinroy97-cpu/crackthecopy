@@ -7583,5 +7583,45 @@ document.addEventListener('click', function (e) {
 })();
 </script>
 
+<!-- CTC_SETTINGS_FIX -->
+<script>
+(function () {
+  function ctcSetSettingsOpen(open) {
+    const modal = document.getElementById('settings-modal');
+    if (!modal) return;
+    if (open) {
+      modal.classList.remove('hidden');
+      modal.style.display = 'flex';
+      modal.style.zIndex = '9999';
+      const w = document.getElementById('set-worker-url');
+      const s = document.getElementById('set-sheet-url');
+      if (w && !w.value) w.value = localStorage.getItem('ctc_worker_url') || '';
+      if (s && !s.value) s.value = localStorage.getItem('ctc_sheet_url') || '';
+    } else {
+      modal.classList.add('hidden');
+      modal.style.display = 'none';
+    }
+  }
+  window.openSettingsModal = () => ctcSetSettingsOpen(true);
+  window.closeSettingsModal = () => ctcSetSettingsOpen(false);
+
+  document.addEventListener('click', (e) => {
+    const t = e.target && e.target.closest ? e.target : null;
+    if (!t) return;
+    if (t.closest('#settings-open-btn')) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      ctcSetSettingsOpen(true);
+    } else if (t.closest('#settings-close-btn')) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      ctcSetSettingsOpen(false);
+    } else if (e.target && e.target.id === 'settings-modal') {
+      ctcSetSettingsOpen(false);
+    }
+  }, true);
+})();
+</script>
+
 </body>
 </html>
