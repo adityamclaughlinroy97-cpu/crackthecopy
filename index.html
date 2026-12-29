@@ -798,7 +798,7 @@
           </div>
           <div style="display:flex;gap:0.45rem;align-items:center;flex-wrap:wrap;">
             <input id="perf-brief-input" type="file" accept=".md,.txt,.markdown,.pdf,application/pdf" style="max-width:240px;" />
-            <button id="perf-sync-brief-btn" type="button" class="btn btn-outline btn-sm">Activate Branding brief</button>
+            <button id="perf-sync-brief-btn" type="button" class="btn btn-outline btn-sm">Use Active Branding Brief</button>
             <button id="perf-clear-brief-btn" type="button" class="btn btn-outline btn-sm hidden">Clear Brief</button>
           </div>
         </div>
@@ -807,12 +807,18 @@
 
       <div class="grid-2">
         <div>
-          <label class="fl" for="perf-platform">Platform (Dynamically Loaded)</label>
-          <select id="perf-platform"></select>
+          <label class="fl" for="perf-platform">Platform</label>
+          <select id="perf-platform">
+            <option value="Meta Primary Text" data-lim="125">Meta Primary Text (125 chars)</option>
+            <option value="Google Search Headline" data-lim="30">Google Search Headline (30 chars)</option>
+            <option value="LinkedIn Ad Intro" data-lim="150">LinkedIn Ad Intro (150 chars)</option>
+            <option value="YouTube / Reels Hook" data-lim="90">YouTube / Reels Hook (90 chars)</option>
+            <option value="X / Twitter Ad" data-lim="180">X / Twitter Ad (180 chars)</option>
+          </select>
         </div>
         <div>
           <label class="fl" for="perf-limit">Strict Character Cap</label>
-          <input id="perf-limit" type="number" min="10" value="125" />
+          <input id="perf-limit" type="number" min="20" max="300" value="125" />
         </div>
       </div>
 
@@ -832,8 +838,8 @@
 
       <div class="grid-2">
         <div>
-          <label class="fl" for="perf-draft">Messaging and Tone</label>
-          <textarea id="perf-draft" class="editorial-box" rows="4" placeholder="Messaging and tone are loaded from your brief automatically, or paste/edit your angle here..."></textarea>
+          <label class="fl" for="perf-draft">Original Ad Copy / Draft</label>
+          <textarea id="perf-draft" class="editorial-box" rows="4" placeholder="Paste your current ad copy or offer description..."></textarea>
         </div>
         <div>
           <div class="field-row" style="margin-bottom:0.3rem;">
@@ -855,17 +861,14 @@
         <textarea id="perf-modifier-input" class="editorial-box" rows="2" placeholder="Optional: fix a claim, shift tone/length, add stats, or override any detail from the draft above..."></textarea>
       </div>
 
-            <div class="field-row">
+      <div class="field-row">
         <button id="perf-run-btn" type="button" class="btn btn-primary">Run AI Refine</button>
         <button id="perf-clear-btn" type="button" class="btn btn-outline btn-sm">Clear</button>
       </div>
 
-      <div id="perf-hooks-wrap" class="hidden" style="display:flex;flex-direction:column;gap:0.9rem;">
-        <div class="field-row">
-          <div id="perf-hooks-heading" class="fl" style="margin:0;color:var(--accent);">7 Hook Frameworks × Variations (Copy any variation)</div>
-          <button id="perf-copy-all-frameworks-btn" type="button" class="btn btn-outline btn-sm">Copy All Frameworks</button>
-        </div>
-        <div id="perf-hooks-grid" style="display:flex;flex-direction:column;gap:0.9rem;"></div>
+      <div id="perf-hooks-wrap" class="hidden" style="display:flex;flex-direction:column;gap:0.75rem;">
+        <div class="fl" style="color:var(--accent);">3 Generated Hooks (Click "Use Hook" to populate &amp; copy)</div>
+        <div id="perf-hooks-grid" class="grid-3"></div>
         <div class="subcard" style="border-color:var(--accent);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0.75rem;">
           <div>
             <div class="fl" style="margin:0;color:var(--accent);">Detected Target Audience</div>
@@ -2672,231 +2675,111 @@
       });
 
       // ============================================================
-      // PERFORMANCE (DYNAMIC REPO + 7 FRAMEWORKS x UNLIMITED VARIANTS)
+      // PERFORMANCE
       // ============================================================
-      const PERF_FRAMEWORKS = [
-        'PAS (Problem-Agitate-Solve)',
-        'AIDA (Attention-Interest-Desire-Action)',
-        'Before-After-Bridge (BAB)',
-        'Hook-Story-Offer (HSO)',
-        '4U (Useful-Urgent-Unique-Ultra-specific)',
-        'Curiosity Gap',
-        'Contrarian Insight'
-      ];
-
-      let perfFormatRepo = [
-        { platform: 'Meta Primary Text', limit: 125 },
-        { platform: 'Google Search Headline', limit: 30 },
-        { platform: 'LinkedIn Ad Intro', limit: 150 },
-        { platform: 'YouTube / Reels Hook', limit: 90 },
-        { platform: 'X / Twitter Ad', limit: 180 }
-      ];
-
-      const BRIEF_TO_PERF_MAP = {
-        'Meta': 'Meta Primary Text',
-        'Meta Primary Text': 'Meta Primary Text',
-        'Google Search': 'Google Search Headline',
-        'Google Search Headline': 'Google Search Headline',
-        'LinkedIn': 'LinkedIn Ad Intro',
-        'LinkedIn Ad Intro': 'LinkedIn Ad Intro',
-        'YouTube / Reels': 'YouTube / Reels Hook',
-        'YouTube / Reels Hook': 'YouTube / Reels Hook',
-        'X': 'X / Twitter Ad',
-        'X / Twitter Ad': 'X / Twitter Ad'
-      };
-
-      let recommendedPerfPlatform = '';
-      let loadedPerfBrief = null;
-      let lastPerfFrameworkGroups = [];
-
-      function getPerfCharLimitsArray() {
-        return perfFormatRepo.map(item => Number(item.limit) || 125);
-      }
-
-      function rebuildPerfPlatformSelect(preferredPlatform) {
-        const sel = document.getElementById('perf-platform');
-        if (!sel) return;
-        const allowed = getAllowedPerfPlatformsFromBrief();
-        const items = allowed
-          ? perfFormatRepo.filter(r => allowed.includes(r.platform))
-          : perfFormatRepo;
-        const effective = items.length ? items : perfFormatRepo;
-        sel.innerHTML = effective
-          .map(r => `<option value="${esc(r.platform)}" data-lim="${Number(r.limit) || 125}">${esc(r.platform)} (${Number(r.limit) || 125} chars)</option>`)
-          .join('');
-        if (preferredPlatform && effective.some(r => r.platform === preferredPlatform)) {
-          sel.value = preferredPlatform;
-        }
-        const limEl = document.getElementById('perf-limit');
-        if (limEl) limEl.value = sel.selectedOptions[0]?.dataset.lim || 125;
-      }
-
-      function syncPerfRepoFromBriefText(rawText) {
-        const text = String(rawText || '');
-        if (!text) return;
-        const repoMap = new Map(perfFormatRepo.map(r => [r.platform, { ...r }]));
-        const lineRe = /(Meta(?:\s+Primary\s+Text)?|Google\s+Search(?:\s+Headline)?|LinkedIn(?:\s+Ad\s+Intro)?|YouTube(?:\s*\/\s*Reels)?(?:\s+Hook)?|X(?:\s*\/\s*Twitter)?(?:\s+Ad)?)\s*[:\-–—|]\s*(\d{2,3})\s*(?:chars?|characters?)?/gi;
-        let m;
-        let updated = false;
-        while ((m = lineRe.exec(text)) !== null) {
-          const norm = BRIEF_TO_PERF_MAP[m[1].replace(/\s+/g, ' ').trim()] || m[1].trim();
-          const cap = Number(m[2]);
-          if (cap >= 15 && cap <= 500) {
-            repoMap.set(norm, { platform: norm, limit: cap });
-            updated = true;
-          }
-        }
-        if (updated) {
-          perfFormatRepo = [...repoMap.values()];
-          rebuildPerfPlatformSelect(document.getElementById('perf-platform')?.value);
-        }
-      }
-
-      function extractMessagingFromBrief(brief, rawText) {
-        const parts = [];
-        if (brief?.tagline) parts.push(`Tagline: ${brief.tagline}`);
-        if (brief?.proposition || brief?.positioning) {
-          parts.push(`Positioning: ${brief.proposition || brief.positioning}`);
-        }
-        if (brief?.bio) parts.push(`Bio: ${brief.bio}`);
-        if (brief?.tone) parts.push(`Tone: ${brief.tone}`);
-
-        if (rawText) {
-          const platLines = String(rawText)
-            .split(/\r?\n/)
-            .map(l => l.trim())
-            .filter(l => /^(meta|google search|linkedin|youtube|reels|x\/twitter|twitter|facebook|instagram)\b.*[:\-–—]/i.test(l))
-            .slice(0, 6);
-          if (platLines.length) parts.push(`Platform Messaging:\n${platLines.join('\n')}`);
-        }
-        return parts.join('\n').trim();
-      }
-
       document.getElementById('perf-platform').addEventListener('change', (e) => {
-        document.getElementById('perf-limit').value = e.target.selectedOptions[0]?.dataset.lim || 125;
+        document.getElementById('perf-limit').value = e.target.selectedOptions[0].dataset.lim || 125;
         auditPerformance();
       });
 
-      function resetPerfBriefStateBeforeLoad() {
-        loadedPerfBrief = null;
-        document.getElementById('perf-brief-summary')?.classList.add('hidden');
-        document.getElementById('perf-clear-brief-btn')?.classList.add('hidden');
+      let recommendedPerfPlatform = '';
+      let loadedPerfBrief = null;
+      const BRIEF_TO_PERF_MAP = {
+        'Meta': 'Meta Primary Text',
+        'Google Search': 'Google Search Headline',
+        'LinkedIn': 'LinkedIn Ad Intro',
+        'YouTube / Reels': 'YouTube / Reels Hook',
+        'X': 'X / Twitter Ad'
+      };
+
+      function getAllowedPerfPlatformsFromBrief() {
+        if (!loadedPerfBrief || !Array.isArray(loadedPerfBrief.targetPlatforms) || !loadedPerfBrief.targetPlatforms.length) return null;
+        const mapped = [...new Set(loadedPerfBrief.targetPlatforms.map(p => BRIEF_TO_PERF_MAP[p] || p).filter(Boolean))];
+        return mapped.length ? mapped : null;
       }
 
-      function readLiveBrandingBriefSnapshot() {
-        const live = buildCurrentBrandingBriefObject();
-        const brandName = (document.getElementById('brand-name')?.value || '').trim();
-        const industry = (document.getElementById('brand-industry')?.value || '').trim();
-        const idea = (document.getElementById('brand-idea')?.value || '').trim();
-        const conv = (document.getElementById('brand-conv-prompt')?.value || '').trim();
-        const pos = getReadonlyBox('brand-pos-out');
-        const tag = getReadonlyBox('brand-tag-out');
-        const bio = getReadonlyBox('brand-bio-out');
-        const platforms = getSelectedBrandTargetPlatforms();
-
-        const rawText = [
-          `Brand Name: ${brandName || live.title || industry}`,
-          `Industry: ${industry}`,
-          platforms.length ? `Target Platforms: ${platforms.join(', ')}` : '',
-          idea ? `Brand Idea: ${idea}` : '',
-          conv ? `Direction Notes: ${conv}` : '',
-          pos ? `Positioning: ${pos}` : '',
-          tag ? `Tagline: ${tag}` : '',
-          bio ? `Bio: ${bio}` : '',
-          live.tone ? `Tone: ${live.tone}` : '',
-          (live.weSay && live.weSay.length) ? `We Say: ${live.weSay.join(', ')}` : '',
-          (live.weNeverSay && live.weNeverSay.length) ? `We Never Say: ${live.weNeverSay.join(', ')}` : ''
-        ].filter(Boolean).join('\n');
-
-        return {
-          title: brandName || live.title || industry || 'Active Branding Brief',
-          rawText,
-          briefObj: { ...live, targetPlatforms: platforms }
-        };
-      }
-
-      async function parseBriefWithGemma4(rawText, sourceLabel, briefObj) {
-        const baseUrl = String(workerUrl || '').replace(/\/+$/, '');
-        if (!baseUrl) return null;
-        try {
-          const resp = await fetch(`${baseUrl}/optionb/performance-brief`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ rawText, sourceLabel, brief: briefObj || null })
-          });
-          if (!resp.ok) return null;
-          const data = await resp.json();
-          if (data && data.ok && data.parsedBrief) return data.parsedBrief;
-        } catch (_) {}
-        return null;
-      }
-
-      async function activateBriefIntoPerformance(brief, sourceLabel, rawText, overwriteMessaging) {
-        resetPerfBriefStateBeforeLoad();
-        const aiParsed = await parseBriefWithGemma4(rawText || '', sourceLabel || brief?.title || 'Brief', brief || null);
-
-        const merged = {
-          ...(brief || {}),
-          title: aiParsed?.title || brief?.title || sourceLabel || 'Brand Brief',
-          tone: aiParsed?.tone || brief?.tone || '',
-          targetPlatforms: (aiParsed?.targetPlatforms && aiParsed.targetPlatforms.length)
-            ? aiParsed.targetPlatforms
-            : (brief?.targetPlatforms || [])
-        };
-        loadedPerfBrief = merged;
-
-        if (aiParsed?.platformLimits && aiParsed.platformLimits.length) {
-          const repoMap = new Map(perfFormatRepo.map(r => [r.platform, { ...r }]));
-          aiParsed.platformLimits.forEach(item => {
-            const norm = BRIEF_TO_PERF_MAP[item.platform] || item.platform;
-            repoMap.set(norm, { platform: norm, limit: Number(item.limit) || 125 });
-          });
-          perfFormatRepo = [...repoMap.values()];
-        } else if (rawText) {
-          syncPerfRepoFromBriefText(rawText);
-        }
-
+      function applyBrandBriefToPerformance(brief, sourceLabel) {
+        loadedPerfBrief = brief;
         const allowed = getAllowedPerfPlatformsFromBrief();
-        rebuildPerfPlatformSelect(document.getElementById('perf-platform')?.value);
-        const limitsArr = getPerfCharLimitsArray();
-
-        if (aiParsed?.detectedProduct) {
-          document.getElementById('perf-detect-prod').textContent = `Product: ${aiParsed.detectedProduct}`;
-        }
-        if (aiParsed?.targetAudience) {
-          document.getElementById('perf-detect-aud').textContent = `Target Audience: ${aiParsed.targetAudience}`;
-          document.getElementById('perf-aud-callout').textContent = aiParsed.targetAudience;
-        }
-
         const sum = document.getElementById('perf-brief-summary');
         sum.innerHTML = `
           <span class="badge badge-keep">Brand Brief Active</span>
-          <strong>${esc(merged.title)}</strong>
-          ${merged.tone ? `<span class="badge">Tone: ${esc(merged.tone.slice(0, 42))}</span>` : ''}
-          <span class="badge">Caps: [${esc(limitsArr.join(', '))}]</span>
-          ${allowed ? `<span class="badge badge-rec">Allowed Platforms: ${esc(allowed.join(', '))}</span>` : ''}
+          <strong>${esc(brief.title)}</strong>
+          ${brief.tone ? `<span class="badge">Tone: ${esc(brief.tone.slice(0, 42))}</span>` : ''}
+          ${allowed ? `<span class="badge badge-rec">Allowed Platforms: ${esc(brief.targetPlatforms.join(', '))}</span>` : ''}
         `;
         sum.classList.remove('hidden');
         document.getElementById('perf-clear-brief-btn').classList.remove('hidden');
-
-        const draftEl = document.getElementById('perf-draft');
-        const nextMessaging = (aiParsed?.messagingAndTone || extractMessagingFromBrief(merged, rawText || '')).trim();
-        if (draftEl && nextMessaging && (overwriteMessaging || !draftEl.value.trim())) {
-          draftEl.value = nextMessaging;
-          draftEl.dispatchEvent(new Event('input', { bubbles: true }));
+        if (allowed && !allowed.includes(document.getElementById('perf-platform').value)) {
+          const sel = document.getElementById('perf-platform');
+          sel.value = allowed[0];
+          document.getElementById('perf-limit').value = sel.selectedOptions[0]?.dataset.lim || 125;
         }
 
-        setStatusStrip(
-          'perf-status-strip',
-          `<strong>Gemma 4 activated brief (${esc(sourceLabel || merged.title)}):</strong> Platforms, caps, and Messaging &amp; Tone populated.`,
-          'live'
-        );
+        const draftEl = document.getElementById('perf-draft');
+        if (draftEl && !draftEl.value.trim()) {
+          const briefMsg = [
+            brief.tagline ? `Tagline: ${brief.tagline}` : '',
+            brief.proposition || brief.positioning ? `Positioning: ${brief.proposition || brief.positioning}` : '',
+            brief.bio ? `Bio: ${brief.bio}` : ''
+          ].filter(Boolean).join('\n');
+          if (briefMsg) {
+            draftEl.value = briefMsg;
+            draftEl.dispatchEvent(new Event('input', { bubbles: true }));
+          }
+        }
+
+        setStatusStrip('perf-status-strip', `<strong>Brand Brief loaded (${esc(sourceLabel || brief.title)}):</strong> Recommendations restricted to brief channels.`, 'live');
         recommendPerfFormatLive();
         auditPerformance();
       }
 
-      function applyBrandBriefToPerformance(brief, sourceLabel, rawText) {
-        activateBriefIntoPerformance(brief, sourceLabel, rawText, false);
+      async function extractTextFromPdfFile(file) {
+        const buf = await file.arrayBuffer();
+        const bytes = new Uint8Array(buf);
+        const latin1 = new TextDecoder('latin1').decode(bytes);
+        const chunks = [];
+
+        const collectLiterals = (str) => {
+          const re = /\(([^()\\]*(?:\\.[^()\\]*)*)\)/g;
+          let m;
+          while ((m = re.exec(str)) !== null) {
+            const cleaned = m[1]
+              .replace(/\\n/g, '\n')
+              .replace(/\\r/g, '\n')
+              .replace(/\\t/g, ' ')
+              .replace(/\\\(/g, '(')
+              .replace(/\\\)/g, ')')
+              .replace(/\\\\/g, '\\')
+              .replace(/[^\x20-\x7E\n]+/g, ' ')
+              .trim();
+            if (cleaned.length >= 2 && /[A-Za-z0-9]/.test(cleaned)) chunks.push(cleaned);
+          }
+        };
+
+        // 1. Decompress FlateDecode streams when supported by the browser
+        if (typeof DecompressionStream !== 'undefined') {
+          const streamRe = /stream\r?\n([\s\S]*?)\r?\nendstream/g;
+          let sm;
+          while ((sm = streamRe.exec(latin1)) !== null) {
+            const start = sm.index + sm[0].indexOf(sm[1]);
+            const slice = bytes.slice(start, start + sm[1].length);
+            for (const fmt of ['deflate', 'deflate-raw']) {
+              try {
+                const ds = new DecompressionStream(fmt);
+                const out = await new Response(new Blob([slice]).stream().pipeThrough(ds)).text();
+                if (out && /[A-Za-z]{3,}/.test(out)) {
+                  collectLiterals(out);
+                  break;
+                }
+              } catch (_) {}
+            }
+          }
+        }
+
+        // 2. Fallback to uncompressed literal text objects
+        if (!chunks.length) collectLiterals(latin1);
+        return chunks.join('\n').trim();
       }
 
       document.getElementById('perf-brief-input').addEventListener('change', async (e) => {
@@ -2909,304 +2792,28 @@
             showToast('Could not extract text from PDF (may be scanned/image-only).');
             return;
           }
-          applyBrandBriefToPerformance(parseBrandBriefText(rawText, file.name), file.name, rawText);
+          applyBrandBriefToPerformance(parseBrandBriefText(rawText, file.name), file.name);
           showToast(`Loaded Brand Brief "${file.name}" into Performance.`);
         } catch (_) { showToast('Could not parse brief file.'); }
       });
-      document.getElementById('perf-sync-brief-btn').addEventListener('click', async () => {
-        const snap = readLiveBrandingBriefSnapshot();
-        await activateBriefIntoPerformance(snap.briefObj, snap.title, snap.rawText, true);
-        showToast('Activated live Branding brief with Gemma 4.');
+      document.getElementById('perf-sync-brief-btn').addEventListener('click', () => {
+        applyBrandBriefToPerformance(buildCurrentBrandingBriefObject(), 'Active Branding Tab');
+        showToast('Synced active Branding brief into Performance.');
       });
-      document.getElementById('perf-clear-brief-btn').addEventListener('click', () => {
-        loadedPerfBrief = null;
-        rebuildPerfPlatformSelect('Meta Primary Text');
-        document.getElementById('perf-brief-input').value = '';
-        document.getElementById('perf-brief-summary').classList.add('hidden');
-        document.getElementById('perf-clear-brief-btn').classList.add('hidden');
-        recommendPerfFormatLive();
-        showToast('Cleared Brand Brief from Performance.');
-      });
-
-      function showPerfFormatRec(fmtLabel, platformVal, why) {
-        const banner = document.getElementById('perf-format-rec');
-        const allowed = getAllowedPerfPlatformsFromBrief();
-        let finalPlat = platformVal || '';
-        let finalLabel = fmtLabel || finalPlat;
-        let finalWhy = why || '';
-        if (allowed && finalPlat && !allowed.includes(finalPlat)) {
-          finalPlat = allowed[0];
-          finalLabel = `${finalPlat} (Brief Channel)`;
-          finalWhy = `Adjusted to match your Brand Brief's active platforms (${loadedPerfBrief.targetPlatforms.join(', ')}).`;
-        }
-        if (!finalLabel && !finalPlat) { banner.classList.add('hidden'); return; }
-        recommendedPerfPlatform = finalPlat;
-        document.getElementById('perf-rec-fmt-name').textContent = finalLabel;
-        document.getElementById('perf-rec-fmt-why').textContent = finalWhy ? `— ${finalWhy}` : '';
-        document.getElementById('perf-apply-rec-fmt').classList.toggle('hidden', !recommendedPerfPlatform);
-        banner.classList.remove('hidden');
-      }
-
-      function recommendPerfFormatLive() {
-        const txt = document.getElementById('perf-draft').value.trim();
-        const wc = txt.split(/\s+/).filter(Boolean).length;
-        if (wc < 3) { showPerfFormatRec('', '', ''); return; }
-        const allowed = getAllowedPerfPlatformsFromBrief();
-        const isAllowed = (p) => !allowed || allowed.includes(p);
-        if (isAllowed('LinkedIn Ad Intro') && /\b(b2b|enterprise|cfo|cto|founder|demo|pipeline|saas|roi|workflow|team|whitepaper|audit|agency)\b/i.test(txt)) {
-          showPerfFormatRec('LinkedIn B2B Document / Lead Ad', 'LinkedIn Ad Intro', 'B2B buyer and workflow cues convert strongest in LinkedIn feed ads.');
-        } else if (isAllowed('Google Search Headline') && /\b(buy|price|near me|service|software|compare|best|template|calculator|free trial|pricing)\b/i.test(txt) && wc <= 14) {
-          showPerfFormatRec('Google High-Intent Search Ad', 'Google Search Headline', 'Concise high-intent phrasing fits Search headline capture.');
-        } else if (isAllowed('YouTube / Reels Hook') && /\b(watch|reel|shorts|unbox|pov|tutorial|demo video|seconds|clip|story)\b/i.test(txt)) {
-          showPerfFormatRec('YouTube / Reels Short-Form Video', 'YouTube / Reels Hook', 'Visual demonstration cues favor a fast short-form video hook.');
-        } else if (isAllowed('X / Twitter Ad') && /\b(thread|hot take|unpopular|opinion|mistake|lesson|why most)\b/i.test(txt)) {
-          showPerfFormatRec('X Punchy Text / Thread Ad', 'X / Twitter Ad', 'Contrarian or insight-led phrasing works best as punchy text on X.');
-        } else if (isAllowed('Meta Primary Text')) {
-          showPerfFormatRec('Meta Static / Carousel Ad', 'Meta Primary Text', 'Balanced consumer value framing fits Meta static/carousel ads.');
-        } else if (allowed && allowed.length) {
-          showPerfFormatRec(allowed[0], allowed[0], `Matched to your Brand Brief's active channels (${loadedPerfBrief.targetPlatforms.join(', ')}).`);
-        }
-      }
-
-      document.getElementById('perf-apply-rec-fmt').addEventListener('click', () => {
-        if (!recommendedPerfPlatform) return;
-        const sel = document.getElementById('perf-platform');
-        sel.value = recommendedPerfPlatform;
-        document.getElementById('perf-limit').value = sel.selectedOptions[0]?.dataset.lim || 125;
-        auditPerformance();
-        showToast(`Platform switched to ${recommendedPerfPlatform}.`);
-      });
-
-      function auditPerformance() {
-        const lim = Number(document.getElementById('perf-limit').value) || 125;
-        const minTarget = lim <= 40 ? Math.max(18, Math.round(lim * 0.72)) : Math.round(lim * 0.75);
-        const hook = getReadonlyBox('perf-new-hook');
-        const active = hook || document.getElementById('perf-draft').value.trim();
-        const cc = document.getElementById('perf-char-count');
-        cc.textContent = `${hook.length} / ${lim} (target ${minTarget}–${lim})`;
-        cc.style.color = !hook ? 'var(--ink-muted)' : hook.length > lim ? 'var(--crimson)' : hook.length < minTarget ? 'var(--amber)' : 'var(--emerald)';
-        const sents = active.split(/[.!?]+/).filter(s => s.trim()).length;
-        const hasProof = /\d|%|\?|stop|without|before|why|instead|never/i.test(active);
-        const hasOutcome = /\b(save|cut|double|grow|build|skip|keep|get|unlock|win|hours?|minutes?|days?|warm|hot|close|deals?|sales?|leads?)\b/i.test(active);
-        const filler = /^(check out|we launched|introducing|welcome to|click here)/i.test(active);
-
-        renderAudit('audit-performance', 'perf-score-pill', 'performance', [
-          {
-            id: 'lim',
-            name: hook ? `Uses ${lim}-Char Limit` : `Draft vs ${lim} Chars`,
-            pass: active.length >= minTarget && active.length <= lim,
-            detail: `${active.length}/${lim} chars (target ${minTarget}–${lim})`
-          },
-          { id: 'spec', name: 'Proof / Tension Cue', pass: hasProof, detail: hasProof ? 'Scroll-stopper active' : 'Add number, ? or tension' },
-          { id: 'fluff', name: 'Zero Filler Openers', pass: active.length > 0 && !filler, detail: filler ? 'Weak opener' : 'Direct lead' },
-          { id: 'pay', name: 'Clear Outcome Payoff', pass: hasOutcome, detail: hasOutcome ? 'Concrete benefit' : 'Name tangible payoff' },
-          { id: 'punch', name: 'Punchy (≤ 2 Sentences)', pass: sents >= 1 && sents <= 2, detail: `${sents} sentence(s)` }
-        ]);
-      }
-
-      function renderPerformanceFrameworkSections(groups, charLimit) {
-        lastPerfFrameworkGroups = groups;
-        const grid = document.getElementById('perf-hooks-grid');
-        const minTarget = charLimit <= 40 ? Math.max(18, Math.round(charLimit * 0.72)) : Math.round(charLimit * 0.75);
-        const totalVars = groups.reduce((acc, g) => acc + (g.variants?.length || 0), 0);
-        const heading = document.getElementById('perf-hooks-heading');
-        if (heading) {
-          heading.textContent = `${groups.length} Hook Frameworks · ${totalVars} Total Variations (Copy any variation)`;
-        }
-
-        grid.innerHTML = groups.map((grp, gi) => {
-          const vars = Array.isArray(grp.variants) ? grp.variants : [];
-          return `
-            <div class="subcard" style="display:flex;flex-direction:column;gap:0.65rem;">
-              <div class="field-row">
-                <div style="display:flex;align-items:center;gap:0.45rem;flex-wrap:wrap;">
-                  <span class="badge badge-rec">${esc(grp.framework || PERF_FRAMEWORKS[gi] || 'Framework')}</span>
-                  <span class="mono" style="font-size:0.75rem;color:var(--ink-muted);">${vars.length} variation(s)</span>
-                </div>
-                <button type="button" class="btn btn-outline btn-sm perf-copy-fw-btn" data-gi="${gi}">Copy Framework</button>
-              </div>
-              <div class="grid-3">
-                ${vars.map((v, vi) => {
-                  const txt = String(v.text || '');
-                  const col = txt.length > charLimit ? 'var(--crimson)' : txt.length < minTarget ? 'var(--amber)' : 'var(--emerald)';
-                  return `
-                    <div class="subcard" style="background:var(--surface);display:flex;flex-direction:column;justify-content:space-between;gap:0.55rem;">
-                      <div>
-                        <span class="badge">V${vi + 1}${v.seed ? ' · Seed ' + esc(v.seed) : ''}</span>
-                        <p style="margin:0.45rem 0 0;font-size:0.94rem;font-weight:700;line-height:1.42;">${esc(txt)}</p>
-                      </div>
-                      <div class="field-row">
-                        <span class="mono" style="font-size:0.72rem;color:${col};">${txt.length}/${charLimit}</span>
-                        <div style="display:flex;gap:0.35rem;">
-                          <button type="button" class="btn btn-outline btn-sm perf-copy-var-btn" data-gi="${gi}" data-vi="${vi}">Copy</button>
-                          <button type="button" class="btn btn-ink btn-sm perf-use-var-btn" data-gi="${gi}" data-vi="${vi}">Use Hook</button>
-                        </div>
-                      </div>
-                    </div>
-                  `;
-                }).join('')}
-              </div>
-            </div>
-          `;
-        }).join('');
-
-        grid.querySelectorAll('.perf-copy-var-btn').forEach(btn => {
-          btn.addEventListener('click', () => {
-            const v = lastPerfFrameworkGroups[Number(btn.dataset.gi)]?.variants?.[Number(btn.dataset.vi)];
-            copyText(v?.text || '', btn);
-          });
-        });
-        grid.querySelectorAll('.perf-use-var-btn').forEach(btn => {
-          btn.addEventListener('click', () => {
-            const v = lastPerfFrameworkGroups[Number(btn.dataset.gi)]?.variants?.[Number(btn.dataset.vi)];
-            if (!v?.text) return;
-            setReadonlyBox('perf-new-hook', v.text);
-            auditPerformance();
-            showToast('Loaded into "Your brand new hook" — click box to copy.');
-          });
-        });
-        grid.querySelectorAll('.perf-copy-fw-btn').forEach(btn => {
-          btn.addEventListener('click', () => {
-            const grp = lastPerfFrameworkGroups[Number(btn.dataset.gi)];
-            if (!grp) return;
-            const body = (grp.variants || []).map((v, i) => `${i + 1}. ${v.text}`).join('\n');
-            copyText(`=== ${grp.framework} ===\n${body}`, btn);
-          });
-        });
-        document.getElementById('perf-hooks-wrap').classList.remove('hidden');
-      }
-
-      document.getElementById('perf-copy-all-frameworks-btn')?.addEventListener('click', (e) => {
-        if (!lastPerfFrameworkGroups.length) return;
-        const full = lastPerfFrameworkGroups
-          .map(grp => `=== ${grp.framework} ===\n${(grp.variants || []).map((v, i) => `${i + 1}. ${v.text}`).join('\n')}`)
-          .join('\n\n');
-        copyText(full, e.target);
-      });
-
-      document.getElementById('perf-draft').addEventListener('input', () => { recommendPerfFormatLive(); auditPerformance(); });
-      document.getElementById('perf-limit').addEventListener('input', auditPerformance);
-      document.getElementById('perf-waiting-btn').addEventListener('click', () => openBookModal('performance'));
-
-      document.getElementById('perf-run-btn').addEventListener('click', async () => {
-        const draft = document.getElementById('perf-draft').value.trim();
-        const modifier = (document.getElementById('perf-modifier-input')?.value || '').trim();
-        if (!draft && !modifier) { showToast('Enter messaging or a modifier first.'); return; }
-        const wasAllMet = domainAllMet.performance;
-        const platform = document.getElementById('perf-platform').value;
-        const charLimit = Math.max(10, Number(document.getElementById('perf-limit').value) || 125);
-        const variantsPerFramework = Math.max(1, Math.floor(Number(document.getElementById('perf-variants-count')?.value) || 1));
-
-        const perfPayload = {
-          draft,
-          platform,
-          charLimit,
-          charLimits: getPerfCharLimitsArray(),
-          variantsPerFramework,
-          frameworks: PERF_FRAMEWORKS,
-          ...(modifier ? { clarification: modifier, modifier } : {})
-        };
-        if (loadedPerfBrief) {
-          perfPayload.brandBrief = {
-            title: loadedPerfBrief.title,
-            positioning: loadedPerfBrief.positioning,
-            tone: loadedPerfBrief.tone,
-            weSay: loadedPerfBrief.weSay,
-            weNeverSay: loadedPerfBrief.weNeverSay,
-            targetPlatforms: loadedPerfBrief.targetPlatforms || []
-          };
-        }
-
-        let res = null;
-        const runBtn = document.getElementById('perf-run-btn');
-        const baseUrl = String(workerUrl || '').replace(/\/+$/, '');
-        if (baseUrl) {
-          const origTxt = runBtn.textContent;
-          runBtn.disabled = true;
-          runBtn.textContent = `Generating 7×${variantsPerFramework}…`;
-          try {
-            const resp = await fetch(`${baseUrl}/optionb/performance-hooks`, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                payload: perfPayload,
-                frameworks: PERF_FRAMEWORKS,
-                variantsPerFramework
-              })
-            });
-            if (resp.ok) {
-              const json = await resp.json();
-              if (json && json.ok && Array.isArray(json.frameworkGroups) && json.frameworkGroups.length) {
-                res = json;
-                setStatusStrip(
-                  'perf-status-strip',
-                  `<strong>Generated ${json.frameworkGroups.length} frameworks × ${variantsPerFramework} variant(s)</strong> (${json.meta?.passedCount || 0}/${json.meta?.totalCount || 0} passed QA).`,
-                  'live'
-                );
-                if (Array.isArray(res.suggestions) && res.suggestions.length) {
-                  showAISuggestionsFloat('performance', res.verdict, res.suggestions, '', res.factCorrection || '', [], res.copyApproach || '');
-                }
-              }
-            }
-          } catch (_) {
-            // Fall back to standard worker call below
-          } finally {
-            runBtn.disabled = false;
-            runBtn.textContent = origTxt;
-          }
-        }
-
-        if (!res) {
-          res = await callWorker('performance', perfPayload, runBtn, 'perf-status-strip');
-        }
-        if (!res) return;
-
-        setBoostBanner('perf-boost-box', wasAllMet || res.verdict === 'KEEP');
-        setVerdictBadge('perf-verdict-badge', res.verdict);
-        if (res.recommendedFormat || res.recommendedPlatform) {
-          showPerfFormatRec(res.recommendedFormat, res.recommendedPlatform, res.formatReason || 'AI-recommended ad format for this copy idea.');
-        }
-        if (res.detectedProduct) document.getElementById('perf-detect-prod').textContent = `Product: ${res.detectedProduct}`;
-        if (res.targetAudience) {
-          document.getElementById('perf-detect-aud').textContent = `Target Audience: ${res.targetAudience}`;
-          document.getElementById('perf-aud-callout').textContent = res.targetAudience;
-        }
-
-        if (Array.isArray(res.frameworkGroups) && res.frameworkGroups.length) {
-          renderPerformanceFrameworkSections(res.frameworkGroups, charLimit);
-        } else if (Array.isArray(res.hooks) && res.hooks.length) {
-          const fallbackGroups = PERF_FRAMEWORKS.map((fw, i) => ({
-            framework: fw,
-            variants: [res.hooks[i % res.hooks.length]]
-          }));
-          renderPerformanceFrameworkSections(fallbackGroups, charLimit);
-        }
-        auditPerformance();
-      });
-
-      rebuildPerfPlatformSelect('Meta Primary Text');
-
       function clearPerformanceSession(silent) {
         loadedPerfBrief = null;
-        lastPerfFrameworkGroups = [];
-        perfFormatRepo = [
-          { platform: 'Meta Primary Text', limit: 125 },
-          { platform: 'Google Search Headline', limit: 30 },
-          { platform: 'LinkedIn Ad Intro', limit: 150 },
-          { platform: 'YouTube / Reels Hook', limit: 90 },
-          { platform: 'X / Twitter Ad', limit: 180 }
-        ];
-        rebuildPerfPlatformSelect('Meta Primary Text');
         const briefInput = document.getElementById('perf-brief-input');
         if (briefInput) briefInput.value = '';
         document.getElementById('perf-brief-summary')?.classList.add('hidden');
         document.getElementById('perf-clear-brief-btn')?.classList.add('hidden');
+        const platSel = document.getElementById('perf-platform');
+        if (platSel) platSel.value = 'Meta Primary Text';
+        const limEl = document.getElementById('perf-limit');
+        if (limEl) limEl.value = '125';
         const draftEl = document.getElementById('perf-draft');
         if (draftEl) draftEl.value = '';
         const modEl = document.getElementById('perf-modifier-input');
         if (modEl) modEl.value = '';
-        const varEl = document.getElementById('perf-variants-count');
-        if (varEl) varEl.value = '1';
         setReadonlyBox('perf-new-hook', '');
         const prodEl = document.getElementById('perf-detect-prod');
         if (prodEl) prodEl.textContent = 'Product: Waiting for draft';
@@ -3220,7 +2827,7 @@
         document.getElementById('perf-format-rec')?.classList.add('hidden');
         setBoostBanner('perf-boost-box', false);
         setVerdictBadge('perf-verdict-badge', 'Ready');
-        setStatusStrip('perf-status-strip', 'Paste your ad draft, set platform limits, and click Run AI to generate 7-framework hooks.');
+        setStatusStrip('perf-status-strip', 'Paste your ad draft, set platform limits, and click Run AI to generate 3 bounded hooks.');
         try {
           const snap = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null');
           if (snap && typeof snap === 'object' && 'performance' in snap) {
@@ -7357,26 +6964,6 @@
         if (/workers\.dev/i.test(reqUrl)) {
           const norm = normalizeWorkerUrl(reqUrl);
           if (norm) window.__ctcLastWorkerUrl = norm;
-        }
-        if (init && typeof init.body === "string" && init.body.includes('"performance"')) {
-          try {
-            const parsedPerf = JSON.parse(init.body);
-            if (parsedPerf && parsedPerf.domain === "performance") {
-              parsedPerf.payload = parsedPerf.payload && typeof parsedPerf.payload === "object" ? parsedPerf.payload : {};
-              const perfDraftEl = document.getElementById("perf-draft");
-              if (perfDraftEl && String(perfDraftEl.value || "").trim()) {
-                parsedPerf.payload.draft = String(perfDraftEl.value || "").trim();
-              }
-              const perfModEl = document.getElementById("perf-modifier-input");
-              const perfMod = perfModEl ? String(perfModEl.value || "").trim() : "";
-              if (perfMod) {
-                parsedPerf.payload.clarification = perfMod;
-                parsedPerf.payload.modifier = perfMod;
-              }
-              const nextPerfInit = Object.assign({}, init, { body: JSON.stringify(parsedPerf) });
-              return origFetch(resource, nextPerfInit);
-            }
-          } catch (_) {}
         }
         if (init && typeof init.body === "string" && init.body.includes('"performance"')) {
           try {
