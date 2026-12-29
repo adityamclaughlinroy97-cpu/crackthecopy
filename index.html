@@ -459,6 +459,20 @@
     .pv2-var-card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 0.75rem; display: flex; flex-direction: column; justify-content: space-between; gap: 0.55rem; }
     .pv2-var-text { margin: 0; font-size: 0.94rem; font-weight: 700; line-height: 1.45; }
     .pv2-var-reason { font-size: 0.75rem; color: var(--amber); line-height: 1.35; }
+      /* Suite v2 (Branding 4-Box, UX v2, Print Smart Templates) */
+    .uxv2-var-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 0.5rem; margin-top: 0.25rem; }
+    .uxv2-var-pill { text-align: left; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 0.55rem 0.7rem; cursor: pointer; display: flex; flex-direction: column; gap: 0.22rem; color: var(--ink); transition: border-color 0.15s ease, background 0.15s ease; }
+    .uxv2-var-pill:hover { border-color: var(--accent); }
+    .uxv2-var-pill.active { border-color: var(--accent); background: var(--surface-alt); box-shadow: 0 0 0 1px var(--accent); }
+    .uxv2-var-angle { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--accent); }
+    .uxv2-var-copy { font-size: 0.88rem; font-weight: 600; line-height: 1.35; }
+    .prv2-layout { display: grid; grid-template-columns: minmax(300px, 1fr) minmax(320px, 1.15fr); gap: 1rem; align-items: start; }
+    @media (max-width: 920px) { .prv2-layout { grid-template-columns: 1fr; } }
+    .prv2-canvas-shell { position: sticky; top: 4.5rem; display: flex; flex-direction: column; gap: 0.65rem; }
+    .prv2-poster { width: 100%; border-radius: 6px; box-shadow: 0 10px 28px rgba(0,0,0,0.08); }
+    .prv2-swatch-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.5rem; }
+    .prv2-swatch { display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.74rem; color: var(--ink-muted); }
+    .prv2-swatch input[type="color"] { width: 100%; height: 34px; padding: 2px; border-radius: 6px; cursor: pointer; }
   </style>
 </head>
 <body>
@@ -797,11 +811,11 @@
     <!-- ==================== PERFORMANCE ==================== -->
     <section id="tab-performance" class="card domain-panel hidden">
       <div class="field-row">
-        <div style="font-size:0.84rem;color:var(--ink-muted);">Import a brief (.pdf, .docx, .md, .txt) or sync from Branding. Gemma 4 extracts 4 editable boxes, then generates 7 frameworks &times; 1&ndash;3 variations tailored per platform with regex + Llama QA.</div>
+        <div style="font-size:0.84rem;color:var(--ink-muted);">Import a brief (.pdf, .docx, .md, .txt) or plug in your 4-Box Brand Brief from Branding. Gemma 4 extracts 4 editable boxes, then generates 7 frameworks &times; 1&ndash;3 variations tailored per platform with regex + Llama QA.</div>
         <span id="pv2-verdict-badge" class="badge">Ready</span>
       </div>
 
-      <div id="pv2-status-strip" class="status-strip">Upload a brief (.pdf, .docx, .md, .txt) or click Activate Branding brief to populate all 4 boxes.</div>
+      <div id="pv2-status-strip" class="status-strip">Upload a brief (.pdf, .docx, .md, .txt) or plug one in directly from the Branding tab.</div>
 
       <div class="subcard" style="display:flex;flex-direction:column;gap:0.55rem;">
         <div class="field-row">
@@ -811,8 +825,7 @@
           </div>
           <div style="display:flex;gap:0.45rem;align-items:center;flex-wrap:wrap;">
             <input id="pv2-brief-input" type="file" accept=".pdf,.docx,.md,.txt,.markdown,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" style="max-width:265px;" />
-            <button id="pv2-sync-brief-btn" type="button" class="btn btn-outline btn-sm">Activate Branding brief</button>
-            <button id="pv2-clear-btn" type="button" class="btn btn-outline btn-sm">Clear All</button>
+<button id="pv2-clear-btn" type="button" class="btn btn-outline btn-sm">Clear All</button>
           </div>
         </div>
         <div id="pv2-brief-summary" class="hidden" style="display:flex;flex-wrap:wrap;align-items:center;gap:0.45rem;font-size:0.82rem;"></div>
@@ -925,6 +938,81 @@
 
     <!-- ==================== UX ==================== -->
     <section id="tab-ux" class="card domain-panel hidden">
+      <div id="uxv2-root" style="display:flex;flex-direction:column;gap:0.9rem;">
+        <div class="field-row">
+          <div style="font-size:0.84rem;color:var(--ink-muted);">Import a brand brief (.pdf, .docx, .md, .txt) to auto-fill Industry Vertical, Voice Flavour, and the 3 UX brief boxes. Paste or upload a wireframe to dynamically create slot fields and export enhanced copy in the original wireframe format.</div>
+          <span id="uxv2-wf-format-badge" class="badge">No wireframe loaded</span>
+        </div>
+
+        <div id="uxv2-status" class="status-strip">Upload a brief (.pdf, .docx, .md, .txt) or paste a wireframe below to get started.</div>
+
+        <div class="subcard" style="display:flex;flex-direction:column;gap:0.6rem;">
+          <div class="field-row">
+            <span class="fl" style="margin:0;color:var(--accent);">Import Brand Brief (.pdf &middot; .docx &middot; .md &middot; .txt)</span>
+            <input id="uxv2-brief-input" type="file" accept=".pdf,.docx,.md,.txt,.markdown,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" style="max-width:280px;" />
+          </div>
+          <div class="grid-2" style="gap:0.65rem;">
+            <div>
+              <label class="fl" for="uxv2-vertical">Industry Vertical (Auto-Fed From Brief)</label>
+              <input id="uxv2-vertical" type="text" placeholder="e.g. WealthTech, Specialty Coffee, B2B SaaS" />
+            </div>
+            <div>
+              <label class="fl" for="uxv2-voice">Voice Flavour (Auto-Fed From Brief)</label>
+              <input id="uxv2-voice" type="text" placeholder="e.g. Calm, plain-English, zero jargon" />
+            </div>
+          </div>
+        </div>
+
+        <div class="grid-3" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:0.75rem;">
+          <div class="pv2-box">
+            <label class="fl" for="uxv2-product-idea" style="margin:0;color:var(--accent);">1. Product Idea</label>
+            <textarea id="uxv2-product-idea" class="editorial-box" rows="4" placeholder="What the product does, user flow, and key screen goal..."></textarea>
+          </div>
+          <div class="pv2-box">
+            <label class="fl" for="uxv2-messaging-idea" style="margin:0;color:var(--accent);">2. Messaging Idea</label>
+            <textarea id="uxv2-messaging-idea" class="editorial-box" rows="4" placeholder="Core value angle, trust cues, terms to use or avoid..."></textarea>
+          </div>
+          <div class="pv2-box">
+            <label class="fl" for="uxv2-variations-needed" style="margin:0;color:var(--accent);">3. Variations Needed</label>
+            <textarea id="uxv2-variations-needed" class="editorial-box" rows="4" placeholder="e.g. 3 variations: ultra-concise, warm reassuring, benefit-led">3 variants: crisp action-led, warm reassuring, benefit-first</textarea>
+          </div>
+        </div>
+
+        <div class="pv2-box">
+          <div class="field-row">
+            <div>
+              <span class="fl" style="margin:0;color:var(--accent);">Wireframe Input (HTML &middot; SVG &middot; JSON &middot; Markdown &middot; ASCII Text)</span>
+              <div style="font-size:0.78rem;color:var(--ink-muted);">Fields are dynamically created from every copy slot in your wireframe, and exported back in the exact same format.</div>
+            </div>
+            <div style="display:flex;gap:0.45rem;align-items:center;flex-wrap:wrap;">
+              <input id="uxv2-wf-file" type="file" accept=".html,.htm,.svg,.json,.md,.txt" style="max-width:230px;" />
+              <button id="uxv2-sample-wf-btn" type="button" class="btn btn-outline btn-sm">Load Sample Wireframe</button>
+              <button id="uxv2-parse-wf-btn" type="button" class="btn btn-outline btn-sm">Extract Wireframe Fields</button>
+            </div>
+          </div>
+          <textarea id="uxv2-wf-raw" class="mono" rows="5" placeholder="Paste HTML, SVG, JSON, Markdown, or ASCII wireframe here..."></textarea>
+          <div class="field-row">
+            <button id="uxv2-gen-btn" type="button" class="btn btn-primary">Generate UX Copy Variations</button>
+            <span style="font-size:0.78rem;color:var(--ink-muted);">Click any generated variation pill below to swap it directly into your wireframe.</span>
+          </div>
+        </div>
+
+        <div id="uxv2-slots-wrap" style="display:flex;flex-direction:column;gap:0.65rem;"></div>
+
+        <div id="uxv2-export-wrap" class="pv2-box hidden">
+          <div class="field-row">
+            <span class="fl" style="margin:0;color:var(--emerald);">Enhanced Wireframe Export (Original Format Preserved)</span>
+            <div style="display:flex;gap:0.45rem;flex-wrap:wrap;">
+              <button id="uxv2-copy-wf-btn" type="button" class="btn btn-outline btn-sm">Copy Enhanced Wireframe</button>
+              <button id="uxv2-export-wf-btn" type="button" class="btn btn-primary btn-sm">Export Wireframe (Original Format)</button>
+              <button id="uxv2-export-md-btn" type="button" class="btn btn-outline btn-sm">Export All Variants (.md)</button>
+            </div>
+          </div>
+          <textarea id="uxv2-enhanced-code" class="mono" rows="7" readonly></textarea>
+          <iframe id="uxv2-visual-preview" class="hidden" sandbox="allow-same-origin" style="width:100%;height:340px;border:1px solid var(--border);border-radius:8px;background:#fff;"></iframe>
+        </div>
+      </div>
+      <div hidden style="display:none!important;" aria-hidden="true" data-ctc-legacy="ux">
       <div class="field-row">
         <div>
           <div style="font-size:0.82rem;color:var(--ink-muted);">Industry-recommended voice, AIDA + Flywheel anti-repetition hierarchy, one-by-one band refinement, and full-doc Refine All.</div>
@@ -1069,10 +1157,122 @@
       </div>
 
       <div id="audit-ux" class="audit-grid"></div>
+    </div>
     </section>
 
     <!-- ==================== PRINT ==================== -->
     <section id="tab-print" class="card domain-panel hidden">
+      <div id="prv2-root" style="display:flex;flex-direction:column;gap:0.9rem;">
+        <div class="field-row">
+          <div style="font-size:0.84rem;color:var(--ink-muted);">Upload a creative brief (.pdf, .docx, .md, .txt). Gemma 4 chooses the best smart template, recommends 3 intelligent font pairings from a 28-font library, and writes bespoke print copy for your brand.</div>
+          <span class="badge badge-rec">Smart Template Engine</span>
+        </div>
+
+        <div id="prv2-status" class="status-strip">Upload a creative brief (or plug one in from Branding) and click Generate Smart Print Ad.</div>
+
+        <div class="subcard" style="display:flex;flex-direction:column;gap:0.6rem;">
+          <div class="field-row">
+            <span class="fl" style="margin:0;color:var(--accent);">Upload Creative Brief (.pdf &middot; .docx &middot; .md &middot; .txt)</span>
+            <input id="prv2-brief-file" type="file" accept=".pdf,.docx,.md,.txt,.markdown,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" style="max-width:280px;" />
+          </div>
+          <textarea id="prv2-brief-text" class="editorial-box" rows="3" placeholder="Brief text appears here after upload — or paste your brief directly (e.g. a specialty coffee shop launch vs. an EV car showroom)..."></textarea>
+          <div class="field-row" style="gap:0.6rem;flex-wrap:wrap;">
+            <input id="prv2-modifier" type="text" style="flex:1;min-width:220px;" placeholder="Optional direction note (e.g. emphasize monsoon single-estate beans / highlight 0–100 in 3.2s)..." />
+            <button id="prv2-gen-btn" type="button" class="btn btn-primary">Generate Smart Print Ad</button>
+          </div>
+        </div>
+
+        <div class="prv2-layout">
+          <div style="display:flex;flex-direction:column;gap:0.75rem;">
+            <div class="pv2-box">
+              <span class="fl" style="margin:0;color:var(--accent);">1. Smart Template &amp; Print Format</span>
+              <div class="grid-2" style="gap:0.55rem;">
+                <div>
+                  <label class="fl" for="prv2-tpl-select">Template (Gemma 4 Auto-Selects)</label>
+                  <select id="prv2-tpl-select"></select>
+                </div>
+                <div>
+                  <label class="fl" for="prv2-aspect-select">Print Aspect Ratio</label>
+                  <select id="prv2-aspect-select">
+                    <option value="3:4">A4 Magazine (3:4)</option>
+                    <option value="2:3">Poster (2:3)</option>
+                    <option value="1:1">Square Print (1:1)</option>
+                    <option value="4:3">Half-Page Landscape (4:3)</option>
+                  </select>
+                </div>
+              </div>
+              <div id="prv2-tpl-rationale" style="font-size:0.8rem;color:var(--ink-muted);line-height:1.4;"></div>
+            </div>
+
+            <div class="pv2-box">
+              <span class="fl" style="margin:0;color:var(--accent);">2. Intelligent Font Choices (28-Font Library)</span>
+              <div id="prv2-pairings-wrap" class="uxv2-var-row"></div>
+              <div class="grid-3" style="display:grid;grid-template-columns:repeat(3,1fr);gap:0.5rem;">
+                <div>
+                  <label class="fl" for="prv2-font-display">Display Font</label>
+                  <select id="prv2-font-display"></select>
+                </div>
+                <div>
+                  <label class="fl" for="prv2-font-body">Body Font</label>
+                  <select id="prv2-font-body"></select>
+                </div>
+                <div>
+                  <label class="fl" for="prv2-font-accent">Meta / Accent Font</label>
+                  <select id="prv2-font-accent"></select>
+                </div>
+              </div>
+            </div>
+
+            <div class="pv2-box">
+              <div class="field-row">
+                <span class="fl" style="margin:0;color:var(--accent);">3. Brand Colours</span>
+                <label style="display:inline-flex;align-items:center;gap:0.35rem;font-size:0.8rem;cursor:pointer;">
+                  <input id="prv2-lock-colors" type="checkbox" style="width:auto;" /> Lock my brand colours
+                </label>
+              </div>
+              <div class="prv2-swatch-grid">
+                <label class="prv2-swatch">Paper / BG<input id="prv2-col-bg" type="color" value="#F7F3EB" /></label>
+                <label class="prv2-swatch">Primary Ink<input id="prv2-col-ink" type="color" value="#1F1B16" /></label>
+                <label class="prv2-swatch">Brand Accent<input id="prv2-col-accent" type="color" value="#8C4A27" /></label>
+                <label class="prv2-swatch">Panel Surface<input id="prv2-col-surface" type="color" value="#EFE7D8" /></label>
+              </div>
+            </div>
+
+            <div class="pv2-box">
+              <span class="fl" style="margin:0;color:var(--accent);">4. Live Editable Ad Copy</span>
+              <div class="grid-2" style="gap:0.5rem;">
+                <div><label class="fl" for="prv2-brand">Brand Name</label><input id="prv2-brand" type="text" /></div>
+                <div><label class="fl" for="prv2-kicker">Kicker / Eyebrow</label><input id="prv2-kicker" type="text" /></div>
+              </div>
+              <div><label class="fl" for="prv2-headline">Headline</label><input id="prv2-headline" type="text" /></div>
+              <div><label class="fl" for="prv2-subhead">Subhead</label><input id="prv2-subhead" type="text" /></div>
+              <div><label class="fl" for="prv2-body">Body Copy</label><textarea id="prv2-body" rows="2"></textarea></div>
+              <div class="grid-2" style="gap:0.5rem;">
+                <div><label class="fl" for="prv2-specs">Spec Strip (Label: Value, 1/line)</label><textarea id="prv2-specs" rows="3"></textarea></div>
+                <div><label class="fl" for="prv2-bullets">Key Points (1/line)</label><textarea id="prv2-bullets" rows="3"></textarea></div>
+              </div>
+              <div class="grid-2" style="gap:0.5rem;">
+                <div><label class="fl" for="prv2-badge">Offer / Callout Badge</label><input id="prv2-badge" type="text" /></div>
+                <div><label class="fl" for="prv2-cta">Call to Action</label><input id="prv2-cta" type="text" /></div>
+              </div>
+              <div><label class="fl" for="prv2-footer">Footer / Location / URL</label><input id="prv2-footer" type="text" /></div>
+            </div>
+          </div>
+
+          <div class="prv2-canvas-shell">
+            <div class="field-row">
+              <span class="fl" style="margin:0;color:var(--emerald);">Live Print Ad Preview</span>
+              <div style="display:flex;gap:0.4rem;flex-wrap:wrap;">
+                <button id="prv2-export-svg-btn" type="button" class="btn btn-primary btn-sm">Export SVG</button>
+                <button id="prv2-print-pdf-btn" type="button" class="btn btn-outline btn-sm">Print / Save PDF</button>
+                <button id="prv2-copy-md-btn" type="button" class="btn btn-outline btn-sm">Copy .md</button>
+              </div>
+            </div>
+            <div id="prv2-canvas"></div>
+          </div>
+        </div>
+      </div>
+      <div hidden style="display:none!important;" aria-hidden="true" data-ctc-legacy="print">
       <div class="field-row">
         <div>
           <div style="font-size:0.82rem;color:var(--ink-muted);">Grid-theory format recommendations, 3 colourways per format, and clean single-font proofs.</div>
@@ -1174,6 +1374,7 @@
       </div>
 
       <div id="audit-print" class="audit-grid"></div>
+    </div>
     </section>
 
     <!-- ==================== BRANDING (3-STEP FLOW + LEFT CRITERIA RAIL + BOTTOM BRIEF) ==================== -->
@@ -1470,6 +1671,96 @@
                 </div>
               </div>
             </div>
+          </div>
+        </div>
+      </div>
+    
+      <div id="bv2-root" class="subcard" style="margin-top:1.1rem;border-color:var(--accent);display:flex;flex-direction:column;gap:0.85rem;">
+        <div class="field-row">
+          <div>
+            <span class="fl" style="margin:0;color:var(--accent);">Gemma 4 Brand Brief &mdash; 4-Box Framework (Plugs Into Performance, UX &amp; Print)</span>
+            <div style="font-size:0.8rem;color:var(--ink-muted);">Structured identically to the Performance tab's 4 boxes so your brand brief plugs straight in without retyping.</div>
+          </div>
+          <div style="display:flex;gap:0.45rem;flex-wrap:wrap;">
+            <button id="bv2-gen-btn" type="button" class="btn btn-primary btn-sm">Generate 4-Box Brand Brief</button>
+            <button id="bv2-export-md-btn" type="button" class="btn btn-outline btn-sm">Export Brief (.md)</button>
+          </div>
+        </div>
+
+        <div id="bv2-status" class="status-strip">Fill your brand details above (plus any benchmark insights) and click Generate 4-Box Brand Brief.</div>
+
+        <div class="grid-2" style="align-items:start;">
+          <div class="pv2-box">
+            <span class="fl" style="margin:0;color:var(--accent);">1. Product Idea &amp; Verticals</span>
+            <div>
+              <label class="fl" for="bv2-product-idea">Product / Offer Idea</label>
+              <textarea id="bv2-product-idea" class="editorial-box" rows="3" placeholder="Core offer, mechanism, and differentiator..."></textarea>
+            </div>
+            <div class="grid-2" style="gap:0.6rem;">
+              <div>
+                <label class="fl" for="bv2-verticals">Industry / Verticals</label>
+                <input id="bv2-verticals" type="text" placeholder="e.g. Specialty Coffee, WealthTech, Automotive" />
+              </div>
+              <div>
+                <label class="fl" for="bv2-audience">Target Audience</label>
+                <input id="bv2-audience" type="text" placeholder="Primary buyer &amp; reader profile" />
+              </div>
+            </div>
+          </div>
+
+          <div class="pv2-box">
+            <span class="fl" style="margin:0;color:var(--accent);">2. Messaging Strategy</span>
+            <div>
+              <label class="fl" for="bv2-strategy">Positioning, Core Claims &amp; Angles</label>
+              <textarea id="bv2-strategy" class="editorial-box" rows="3" placeholder="Strategic thesis, proof points, and angles..."></textarea>
+            </div>
+            <div class="grid-2" style="gap:0.6rem;">
+              <div>
+                <label class="fl" for="bv2-tone">Voice &amp; Tone</label>
+                <input id="bv2-tone" type="text" placeholder="e.g. Calm, direct, concrete" />
+              </div>
+              <div>
+                <label class="fl" for="bv2-tagline">Tagline</label>
+                <input id="bv2-tagline" type="text" placeholder="Short ownable line" />
+              </div>
+            </div>
+            <div>
+              <label class="fl" for="bv2-bio">Short Brand Bio</label>
+              <input id="bv2-bio" type="text" placeholder="1–2 sentence brand summary" />
+            </div>
+            <div class="grid-2" style="gap:0.6rem;">
+              <div>
+                <label class="fl" for="bv2-we-say">We Say (1 per line)</label>
+                <textarea id="bv2-we-say" rows="2"></textarea>
+              </div>
+              <div>
+                <label class="fl" for="bv2-never-say">Never Say (1 per line)</label>
+                <textarea id="bv2-never-say" rows="2"></textarea>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid-2" style="align-items:start;">
+          <div class="pv2-box">
+            <div class="field-row">
+              <span class="fl" style="margin:0;color:var(--accent);">3. Messaging Platforms</span>
+              <select id="bv2-add-platform" style="width:auto;padding:0.3rem 0.6rem;font-size:0.8rem;"></select>
+            </div>
+            <div id="bv2-platforms-chips" class="bench-chips-wrap"></div>
+          </div>
+          <div class="pv2-box">
+            <span class="fl" style="margin:0;color:var(--accent);">4. Character Counts &amp; Format Variants</span>
+            <div id="bv2-limits-list" style="display:flex;flex-direction:column;gap:0.55rem;"></div>
+          </div>
+        </div>
+
+        <div class="field-row" style="padding-top:0.25rem;border-top:1px solid var(--border);">
+          <span style="font-size:0.82rem;color:var(--ink-muted);">Send this 4-Box Brand Brief straight into your downstream tabs:</span>
+          <div style="display:flex;gap:0.45rem;flex-wrap:wrap;">
+            <button id="bv2-plug-perf-btn" type="button" class="btn btn-primary btn-sm">Plug into Performance &rarr;</button>
+            <button id="bv2-plug-ux-btn" type="button" class="btn btn-outline btn-sm">Plug into UX &rarr;</button>
+            <button id="bv2-plug-print-btn" type="button" class="btn btn-outline btn-sm">Plug into Print Ad &rarr;</button>
           </div>
         </div>
       </div>
@@ -6724,6 +7015,7 @@
 
 
 
-<script src="./performance.js?v=2" defer></script>
+<script src="./performance.js?v=3" defer></script>
+<script src="./suite-v2.js?v=1" defer></script>
 </body>
 </html>
