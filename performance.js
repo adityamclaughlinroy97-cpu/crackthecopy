@@ -110,15 +110,60 @@
     b.className = `badge ${cls || ""}`.trim();
   }
 
-  function copyToClipboard(text, btn) {
-    if (!text) return;
-    navigator.clipboard?.writeText(text);
+  function fallbackCopyText(text) {
+    const field = document.createElement("textarea");
+    field.value = text;
+    field.setAttribute("readonly", "");
+    field.style.position = "fixed";
+    field.style.left = "-9999px";
+    field.style.top = "0";
+    document.body.appendChild(field);
+    field.focus();
+    field.select();
+    field.setSelectionRange(0, field.value.length);
+    let copied = false;
+    try {
+      copied = document.execCommand("copy");
+    } finally {
+      field.remove();
+    }
+    return copied;
+  }
+
+  async function copyToClipboard(text, btn) {
+    const value = String(text || "");
+    if (!value) {
+      toast("Nothing to copy.");
+      return false;
+    }
+
+    try {
+      if (navigator.clipboard?.writeText && window.isSecureContext) {
+        await navigator.clipboard.writeText(value);
+      } else if (!fallbackCopyText(value)) {
+        throw new Error("Clipboard access is unavailable.");
+      }
+    } catch (err) {
+      let fallbackSucceeded = false;
+      try {
+        fallbackSucceeded = fallbackCopyText(value);
+      } catch (fallbackError) {
+        console.error("Clipboard fallback failed:", fallbackError);
+      }
+      if (!fallbackSucceeded) {
+        console.error("Clipboard write failed:", err);
+        toast("Copy failed. Check browser clipboard permissions.");
+        return false;
+      }
+    }
+
     toast("Copied to clipboard!");
     if (btn) {
       const orig = btn.textContent;
       btn.textContent = "Copied ✓";
       setTimeout(() => { btn.textContent = orig; }, 1300);
     }
+    return true;
   }
 
   function splitLines(raw) {
@@ -735,9 +780,21 @@
     });
 
     $("pv2-variants").addEventListener("input", updateRunCountLabel);
-    $("pv2-modifier-clear").addEventListener("click", () => {
-      $("pv2-modifier").value = "";
-      $("pv2-modifier").focus();
+    // Delegate this click so the clear control still works if the panel is re-rendered.
+    // preventDefault also stops an untyped button inside a form from submitting it.
+    document.addEventListener("click", (e) => {
+      const clearButton = e.target?.closest?.("#pv2-modifier-clear");
+      if (!clearButton) return;
+      e.preventDefault();
+      const modifierField = $("pv2-modifier");
+      if (!modifierField) {
+        console.error('Missing element: #pv2-modifier');
+        toast("Modifier field was not found.");
+        return;
+      }
+      modifierField.value = "";
+      modifierField.dispatchEvent(new Event("input", { bubbles: true }));
+      modifierField.focus();
     });
     $("pv2-run-btn").addEventListener("click", runGeneration);
     $("pv2-stop-btn").addEventListener("click", () => state.abortCtrl?.abort());
