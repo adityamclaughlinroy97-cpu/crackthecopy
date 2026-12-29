@@ -818,6 +818,23 @@ async function handleCaptionsRefineOutput(request, env) {
 }
 // --- CTC_CAPTIONS_REFINE_OUTPUT_END ---
 
+
+// --- CTC_CAPTIONS_GEMMA4_REFINE_START ---
+function mergeCaptionsRefineWithGemma4Input(safePayload) {
+  const p = safePayload && typeof safePayload === "object" ? safePayload : {};
+  const sourceText = String(p.initialDescription || p.prompt || "").trim();
+  const refineNote = String(p.refineNote || "").trim();
+  p.correctionActive = false;
+  p.correctionText = "";
+  if (refineNote) {
+    const combined = sourceText ? `${sourceText}\nRefinement: ${refineNote}` : refineNote;
+    p.mergedBrief = combined;
+    p.prompt = combined;
+  }
+  return p;
+}
+// --- CTC_CAPTIONS_GEMMA4_REFINE_END ---
+
 export default {
   async fetch(request, env, ctx) {
     // --- CAPTIONS_VISION_DESCRIBE_ROUTE_START ---

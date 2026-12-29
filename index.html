@@ -7287,5 +7287,156 @@
 </script>
 <!-- CTC_CAPTIONS_REFINE_OUTPUT_PRINT_END -->
 
+
+<!-- CTC_CAPTIONS_GEMMA4_REFINE_PRINT_START -->
+<style id="ctcCaptionsGemma4RefineStyle">
+  /* Larger Print display for newspapers, flyers, and magazines */
+  [data-tab="print"] .preview-pane,
+  [data-tab="print"] .print-preview,
+  [data-tab="print"] .output-card,
+  [data-tab="print"] .canvas-frame,
+  .ctc-print-stage,
+  #printPreview,
+  #printOutput {
+    min-height: 760px !important;
+    max-width: 100% !important;
+    width: 100% !important;
+    padding: 32px !important;
+    font-size: 16px !important;
+    line-height: 1.65 !important;
+  }
+
+  /* Remove the old correction box */
+  #waCaptionsCorrectionWrap,
+  #waCaptionsCorrectionBox {
+    display: none !important;
+  }
+
+  /* Secondary RefineAI input box (no textbox-mutating button) */
+  #ctcRefineBoxWrap {
+    margin: 12px 0;
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1px solid rgba(100, 116, 139, 0.35);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  #ctcRefineBoxLabel {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  #ctcRefineOutputInput {
+    width: 100%;
+    padding: 8px 10px;
+    border-radius: 8px;
+    border: 1px solid rgba(100, 116, 139, 0.35);
+    font: inherit;
+    font-size: 13px;
+    box-sizing: border-box;
+  }
+  #ctcRefineBoxHint {
+    font-size: 12px;
+    opacity: 0.8;
+  }
+</style>
+<script id="ctcCaptionsGemma4RefineClient">
+(() => {
+  function isCaptionsActive() {
+    const active = document.querySelector(
+      "button.active, [role='tab'][aria-selected='true'], [aria-pressed='true'], .tab-btn.active, .nav-pill.active"
+    );
+    if (active && /^captions$/i.test((active.textContent || "").trim())) return true;
+    return Array.from(document.querySelectorAll("button")).some(
+      (b) => /Generate Platform Captions/i.test(b.textContent || "") && b.getBoundingClientRect().height > 0
+    );
+  }
+
+  function removeLegacyCorrectionBox() {
+    const wrap = document.getElementById("waCaptionsCorrectionWrap");
+    if (wrap) wrap.remove();
+    const box = document.getElementById("waCaptionsCorrectionBox");
+    if (box) box.remove();
+  }
+
+  function findCaptionsOutputAnchor() {
+    return (
+      document.querySelector("#captionsOutput, .captions-output, [data-captions-output]") ||
+      Array.from(document.querySelectorAll("section, div")).find((el) =>
+        /DEDICATED PLATFORM CAPTIONS/i.test((el.textContent || "").slice(0, 120))
+      ) ||
+      null
+    );
+  }
+
+  function findLeftSourceBrief() {
+    const tas = Array.from(document.querySelectorAll("textarea")).filter(
+      (t) => t.id !== "ctcRefineOutputInput" && !t.closest("#ctcRefineBoxWrap")
+    );
+    return tas[0] ? String(tas[0].value || "").trim() : "";
+  }
+
+  function ensureRefineBox() {
+    if (!isCaptionsActive()) return;
+    removeLegacyCorrectionBox();
+
+    const anchor = findCaptionsOutputAnchor();
+    if (!anchor) return;
+
+    if (!document.getElementById("ctcRefineBoxWrap")) {
+      const wrap = document.createElement("div");
+      wrap.id = "ctcRefineBoxWrap";
+
+      const label = document.createElement("label");
+      label.id = "ctcRefineBoxLabel";
+      label.htmlFor = "ctcRefineOutputInput";
+      label.textContent = "RefineAI (Secondary Box)";
+
+      const input = document.createElement("input");
+      input.type = "text";
+      input.id = "ctcRefineOutputInput";
+      input.placeholder = "Add refinement note — combined with source text by Gemma 4 on generate";
+
+      const hint = document.createElement("div");
+      hint.id = "ctcRefineBoxHint";
+      hint.textContent = "Leaves the source box untouched; both strings merge inside Gemma 4.";
+
+      wrap.appendChild(label);
+      wrap.appendChild(input);
+      wrap.appendChild(hint);
+      anchor.insertAdjacentElement("beforebegin", wrap);
+    }
+  }
+
+  const origFetch = window.fetch.bind(window);
+  window.fetch = async (input, init = {}) => {
+    const url = typeof input === "string" ? input : (input && input.url) || "";
+    if (init && typeof init.body === "string" && /captions/i.test(url) && !/\/captions\/describe/i.test(url)) {
+      try {
+        const parsed = JSON.parse(init.body);
+        const refineText = String(document.getElementById("ctcRefineOutputInput")?.value || "").trim();
+        const sourceText = String(parsed.prompt || parsed.initialDescription || findLeftSourceBrief() || "").trim();
+        parsed.correctionActive = false;
+        parsed.correctionText = "";
+        if (refineText) {
+          parsed.refineNote = refineText;
+          parsed.mergedBrief = sourceText ? `${sourceText}\nRefinement: ${refineText}` : refineText;
+          parsed.prompt = parsed.mergedBrief;
+        }
+        init = { ...init, body: JSON.stringify(parsed) };
+      } catch {}
+    }
+    return origFetch(input, init);
+  };
+
+  ensureRefineBox();
+  const obs = new MutationObserver(() => requestAnimationFrame(ensureRefineBox));
+  obs.observe(document.body, { childList: true, subtree: true });
+})();
+</script>
+<!-- CTC_CAPTIONS_GEMMA4_REFINE_PRINT_END -->
+
 </body>
 </html>
