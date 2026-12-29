@@ -1817,42 +1817,33 @@
           const bodyPayload = { ...payload, allCriteriaMet: Boolean(domainAllMet[baseDom]) };
           const imageDataUrl = bodyPayload.imageDataUrl || '';
           delete bodyPayload.imageDataUrl;
-                // Option B: stream Slot 1 + fill vetted variations in the background for text requests
-      if (window.writingAiOptionB && !imageDataUrl) {
+      // --- WRITING_AI_OPTION_B_CALLWORKER_START ---
+      // Option B v2: ONLY intercept copywriting verticals (never Benchmark AI or full Brand Brief)
+      const __waDomainKey = String(domain || '').toLowerCase();
+      const __waSeededDomains = new Set(['finance', 'medicine', 'fashion', 'performance']);
+      if (window.writingAiOptionB && !imageDataUrl && __waSeededDomains.has(__waDomainKey)) {
         try {
-          const promptText =
-            typeof bodyPayload === 'string'
-              ? bodyPayload
-              : JSON.stringify(bodyPayload);
-
-          let latestText = '';
-          const mode = domain === 'hooks' || domain === 'performance' ? 'hooks' : 'both';
-
-          await window.writingAiOptionB.run({
+          const __waModeEl = document.getElementById('waOptBMode');
+          const __waSelectedMode = __waModeEl ? __waModeEl.value : 'both';
+          const __waPrimaryData = await window.writingAiOptionB.run({
             workerBaseUrl: String(workerUrl || '').replace(/\/+$/, ''),
-            prompt: promptText,
-            mode,
-            onRender: (text, meta) => {
-              latestText = text;
+            domain: __waDomainKey,
+            payload: bodyPayload,
+            mode: __waSelectedMode,
+            onStatus: (msg) => {
               if (typeof setStatusStrip === 'function') {
-                setStatusStrip(
-                  stripId,
-                  meta && meta.streaming
-                    ? 'Streaming Draft 1 & filtering variations…'
-                    : 'Draft ready · checking variations…',
-                  'info'
-                );
+                setStatusStrip(stripId, msg, 'info');
               }
             }
           });
-
-          if (latestText) {
-            return { copy: latestText };
+          if (__waPrimaryData && (__waPrimaryData.copy || (__waPrimaryData.hooks && __waPrimaryData.hooks.length))) {
+            return __waPrimaryData;
           }
         } catch (optBErr) {
-          console.warn('Option B fallback to standard fetch:', optBErr);
+          console.warn('Option B v2 fallback to standard fetch:', optBErr);
         }
       }
+      // --- WRITING_AI_OPTION_B_CALLWORKER_END ---
 
           const res = await fetch(workerUrl, {
             method: 'POST',
@@ -5347,24 +5338,27 @@
     padding: 0 var(--wa-container-pad, 16px);
     box-sizing: border-box;
   }
-  .wa-optb-bar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px;
-    padding: 8px 12px;
+  .wa-optb-shell {
     border-radius: 14px;
-    background: var(--wa-surface, rgba(255, 255, 255, 0.85));
+    background: var(--wa-surface, rgba(255, 255, 255, 0.92));
     border: 1px solid var(--wa-border, rgba(128, 128, 128, 0.22));
     color: var(--wa-text, inherit);
     font-family: inherit;
     font-size: 13px;
     box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04);
+    overflow: hidden;
+  }
+  .wa-optb-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 12px;
   }
   .wa-optb-bar select#waOptBMode {
     width: auto !important;
     min-width: 0 !important;
-    max-width: 210px !important;
+    max-width: 215px !important;
     flex: 0 0 auto !important;
     margin: 0 !important;
     padding: 6px 28px 6px 12px !important;
@@ -5379,14 +5373,16 @@
     cursor: pointer;
     height: auto !important;
   }
-  #waOptBSlots {
+  #waOptBSlots,
+  .wa-bm-slots {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 6px;
   }
   .wa-optb-slot-btn,
-  .wa-optb-copy-btn {
+  .wa-optb-copy-btn,
+  .wa-bm-btn {
     width: auto !important;
     margin: 0 !important;
     padding: 6px 13px !important;
@@ -5401,84 +5397,148 @@
     cursor: pointer;
     transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
   }
-  .wa-optb-slot-btn.active {
+  .wa-optb-slot-btn.active,
+  .wa-bm-btn.active,
+  .wa-bm-gen-btn {
     background: var(--wa-active-bg, #6b1d28) !important;
     border-color: var(--wa-active-bg, #6b1d28) !important;
     color: var(--wa-active-text, #ffffff) !important;
     font-weight: 600 !important;
   }
   .wa-optb-slot-btn:disabled,
-  .wa-optb-copy-btn:disabled {
+  .wa-optb-copy-btn:disabled,
+  .wa-bm-btn:disabled {
     opacity: 0.45;
     cursor: not-allowed;
   }
-  .wa-optb-status {
+  .wa-optb-status,
+  .wa-bm-status {
     margin-left: auto;
-    color: var(--wa-muted, inherit);
-    opacity: 0.82;
+    color: var(--wa-text, inherit);
+    opacity: 0.8;
     font-size: 12px;
     white-space: nowrap;
   }
-  #waOptBFallbackPreview {
+  /* Sleek live progress bar */
+  .wa-progress-track {
+    width: 100%;
+    height: 4px;
+    background: var(--wa-border, rgba(128, 128, 128, 0.16));
+    overflow: hidden;
+    position: relative;
+  }
+  .wa-progress-fill {
+    height: 100%;
+    width: 0%;
+    background: var(--wa-active-bg, #6b1d28);
+    transition: width 0.28s ease;
+  }
+  /* Insights quick drawer synced to active draft */
+  #waOptBInsightsPanel {
     display: none;
-    margin-top: 10px;
-    padding: 16px 18px;
-    border-radius: 14px;
+    padding: 10px 14px;
+    border-top: 1px solid var(--wa-border, rgba(128, 128, 128, 0.18));
+    font-size: 13px;
+    line-height: 1.5;
+  }
+  #waOptBInsightsPanel ul {
+    margin: 6px 0 0 18px;
+    padding: 0;
+  }
+  #waOptBInsightsPanel li {
+    margin: 4px 0;
+  }
+  /* Inline Branding Section 3 (Messaging) seeded bar */
+  #waBrandMsgBar {
+    margin: 0 0 12px 0;
+    border-radius: 12px;
     background: var(--wa-surface, rgba(255, 255, 255, 0.92));
     border: 1px solid var(--wa-border, rgba(128, 128, 128, 0.22));
     color: var(--wa-text, inherit);
-    line-height: 1.65;
-    font-size: 15px;
+    overflow: hidden;
   }
-  #waOptBFallbackPreview p {
-    margin: 0 0 12px 0;
-  }
-  #waOptBFallbackPreview p:last-child {
-    margin-bottom: 0;
+  .wa-bm-inner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    font-size: 13px;
   }
   .wa-optb-flash {
     outline: 2px solid var(--wa-active-bg, currentColor) !important;
     outline-offset: 2px;
-    transition: outline-color 0.35s ease;
   }
 </style>
 
 <div id="waOptionBWrap">
-  <div id="waOptionBBar" class="wa-optb-bar">
-    <select id="waOptBMode" aria-label="Copy mode">
-      <option value="both">Both (Hooks + Long)</option>
-      <option value="hooks">Hooks (7 Frameworks)</option>
-      <option value="long">Long-form (Editorial)</option>
-    </select>
-    <div id="waOptBSlots"></div>
-    <button type="button" id="waOptBCopyBtn" class="wa-optb-copy-btn" disabled>Copy Draft</button>
-    <span id="waOptBStatus" class="wa-optb-status">Ready · 3–5 vetted drafts</span>
+  <div class="wa-optb-shell">
+    <div id="waOptionBBar" class="wa-optb-bar">
+      <select id="waOptBMode" aria-label="Copy mode">
+        <option value="both">Both (Hooks + Long)</option>
+        <option value="hooks">Hooks (7 Frameworks)</option>
+        <option value="long">Long-form (Editorial)</option>
+      </select>
+      <div id="waOptBSlots"></div>
+      <button type="button" id="waOptBCopyBtn" class="wa-optb-copy-btn" disabled>Copy Draft</button>
+      <button type="button" id="waOptBInsightsToggle" class="wa-optb-copy-btn" style="display:none;">Insights (0)</button>
+      <span id="waOptBStatus" class="wa-optb-status">Ready · 4 vetted drafts per run</span>
+    </div>
+    <div class="wa-progress-track" aria-hidden="true">
+      <div id="waOptBProgressFill" class="wa-progress-fill"></div>
+    </div>
+    <div id="waOptBInsightsPanel"></div>
   </div>
-  <div id="waOptBFallbackPreview" aria-live="polite"></div>
 </div>
 
 <script id="writingAiOptionBClient">
 (() => {
+  const TARGET_TOTAL_DRAFTS = 4; // 1 primary + 3 background winners (up to 5 max)
   const MAX_VISIBLE_SLOTS = 5;
+  const MAX_POOL_SEEDS = 12;
+  const BG_CONCURRENCY = 2;
+  const SEED_TIMEOUT_MS = 22000;
+  const SEEDED_TABS = new Set(["finance", "medicine", "fashion", "performance"]);
+
   const cache = new Map();
 
   const wrapEl = document.getElementById("waOptionBWrap");
   const modeEl = document.getElementById("waOptBMode");
   const slotsEl = document.getElementById("waOptBSlots");
   const copyBtn = document.getElementById("waOptBCopyBtn");
+  const insightsToggleBtn = document.getElementById("waOptBInsightsToggle");
+  const insightsPanelEl = document.getElementById("waOptBInsightsPanel");
   const statusEl = document.getElementById("waOptBStatus");
-  const fallbackEl = document.getElementById("waOptBFallbackPreview");
-  if (!wrapEl || !modeEl || !slotsEl || !statusEl) return;
+  const progressFillEl = document.getElementById("waOptBProgressFill");
+  if (!wrapEl || !modeEl || !slotsEl || !statusEl || !progressFillEl) return;
 
-  // 1. Move the bar from the bottom of <body> to the TOP right below the header / domain tabs
+  let currentDrafts = [];
+  let activeIndex = 0;
+  let activeDomain = "finance";
+  let activeOutputEl = null;
+  let activeControllers = [];
+  let lastWorkerBaseUrl = "";
+
+  function setProgress(pct, label) {
+    const clamped = Math.max(0, Math.min(100, Math.round(pct)));
+    progressFillEl.style.width = clamped + "%";
+    if (typeof label === "string") statusEl.textContent = label;
+  }
+
+  function abortInFlight() {
+    for (const ctrl of activeControllers) {
+      try { ctrl.abort(); } catch {}
+    }
+    activeControllers = [];
+  }
+
+  // 1. Mount top bar right under the header / domain tabs
   function mountBarAtTop() {
-    const header = document.querySelector("header");
     const nav = document.querySelector("nav, .domain-tabs, .tabs, .tab-bar, [role='tablist']");
+    const header = document.querySelector("header");
     const main = document.querySelector("main, .container, .app-shell, .workspace");
-
     if (nav && nav.parentElement) {
-      const anchor = nav.closest("header") || nav;
-      anchor.insertAdjacentElement("afterend", wrapEl);
+      (nav.closest("header") || nav).insertAdjacentElement("afterend", wrapEl);
     } else if (header && header.parentElement) {
       header.insertAdjacentElement("afterend", wrapEl);
     } else if (main && main.parentElement) {
@@ -5488,112 +5548,97 @@
     }
   }
 
-  // 2. Match the active CrackTheCopy theme dynamically (works for every light & dark theme)
-  function syncThemeFromPage() {
-    const isTransparent = (c) =>
-      !c || c === "transparent" || c === "rgba(0, 0, 0, 0)";
-
-    // Find active & inactive domain tab buttons (Finance, Medicine, etc.)
-    const tabCandidates = Array.from(
-      document.querySelectorAll(
-        "button, [role='tab'], .tab-btn, .domain-btn, .nav-pill"
-      )
-    ).filter((el) => {
+  function getActiveTabName() {
+    const tabs = Array.from(document.querySelectorAll("button, [role='tab'], .tab-btn, .domain-btn, .nav-pill")).filter((el) => {
       if (wrapEl.contains(el)) return false;
-      const txt = (el.textContent || "").trim();
-      return /^(Finance|Medicine|Fashion|Branding|Performance|UX|Print|Captions)$/i.test(txt);
+      return /^(Finance|Medicine|Fashion|Branding|Performance|UX|Print|Captions)$/i.test((el.textContent || "").trim());
     });
-
-    const activeTab =
-      tabCandidates.find((el) =>
+    const active = tabs.find(
+      (el) =>
         el.classList.contains("active") ||
         el.getAttribute("aria-selected") === "true" ||
         el.getAttribute("aria-pressed") === "true"
-      ) || tabCandidates[0];
+    );
+    return active ? active.textContent.trim().toLowerCase() : "finance";
+  }
 
-    const inactiveTab =
-      tabCandidates.find((el) => el !== activeTab) || tabCandidates[1];
+  // 2. Sync active theme colors + hide top bar on Branding (and non-seeded tabs)
+  function syncThemeAndVisibility() {
+    const currentTab = getActiveTabName();
+    wrapEl.style.display = SEEDED_TABS.has(currentTab) ? "" : "none";
 
-    const bodyStyle = getComputedStyle(document.body);
-    const cardCandidate = Array.from(
-      document.querySelectorAll("section, .card, .panel, main > div")
-    ).find((el) => {
+    const isTransparent = (c) => !c || c === "transparent" || c === "rgba(0, 0, 0, 0)";
+    const tabs = Array.from(document.querySelectorAll("button, [role='tab'], .tab-btn, .domain-btn, .nav-pill")).filter((el) => {
+      if (wrapEl.contains(el)) return false;
+      return /^(Finance|Medicine|Fashion|Branding|Performance|UX|Print|Captions)$/i.test((el.textContent || "").trim());
+    });
+    const activeTab = tabs.find(
+      (el) =>
+        el.classList.contains("active") ||
+        el.getAttribute("aria-selected") === "true" ||
+        el.getAttribute("aria-pressed") === "true"
+    ) || tabs[0];
+    const inactiveTab = tabs.find((el) => el !== activeTab) || tabs[1];
+
+    const cardCandidate = Array.from(document.querySelectorAll("section, .card, .panel, main > div")).find((el) => {
       if (wrapEl.contains(el)) return false;
       const r = el.getBoundingClientRect();
       const s = getComputedStyle(el);
       return r.width > 400 && r.height > 80 && !isTransparent(s.backgroundColor);
     });
 
-    const rootStyle = wrapEl.style;
-
-    if (cardCandidate) {
-      const cs = getComputedStyle(cardCandidate);
-      const rect = cardCandidate.getBoundingClientRect();
-      if (!isTransparent(cs.backgroundColor)) rootStyle.setProperty("--wa-surface", cs.backgroundColor);
-      if (!isTransparent(cs.borderTopColor)) rootStyle.setProperty("--wa-border", cs.borderTopColor);
-      if (cs.color) rootStyle.setProperty("--wa-text", cs.color);
-      if (rect.width >= 500 && rect.width <= 1300) {
-        rootStyle.setProperty("--wa-container-max", `${Math.round(rect.width)}px`);
-        rootStyle.setProperty("--wa-container-pad", "0px");
+    const targets = [wrapEl, document.getElementById("waBrandMsgBar")].filter(Boolean);
+    for (const target of targets) {
+      const st = target.style;
+      if (cardCandidate) {
+        const cs = getComputedStyle(cardCandidate);
+        const rect = cardCandidate.getBoundingClientRect();
+        if (!isTransparent(cs.backgroundColor)) st.setProperty("--wa-surface", cs.backgroundColor);
+        if (!isTransparent(cs.borderTopColor)) st.setProperty("--wa-border", cs.borderTopColor);
+        if (cs.color) st.setProperty("--wa-text", cs.color);
+        if (target === wrapEl && rect.width >= 500 && rect.width <= 1300) {
+          st.setProperty("--wa-container-max", `${Math.round(rect.width)}px`);
+          st.setProperty("--wa-container-pad", "0px");
+        }
       }
-    } else {
-      rootStyle.setProperty("--wa-surface", bodyStyle.backgroundColor);
-      rootStyle.setProperty("--wa-text", bodyStyle.color);
-    }
-
-    if (activeTab) {
-      const as = getComputedStyle(activeTab);
-      if (!isTransparent(as.backgroundColor)) rootStyle.setProperty("--wa-active-bg", as.backgroundColor);
-      if (as.color) rootStyle.setProperty("--wa-active-text", as.color);
-    }
-
-    if (inactiveTab) {
-      const is = getComputedStyle(inactiveTab);
-      if (!isTransparent(is.backgroundColor)) rootStyle.setProperty("--wa-pill-bg", is.backgroundColor);
-      if (!isTransparent(is.borderTopColor)) rootStyle.setProperty("--wa-pill-border", is.borderTopColor);
-      if (is.color) rootStyle.setProperty("--wa-pill-text", is.color);
-      if (!cardCandidate && !isTransparent(is.borderTopColor)) {
-        rootStyle.setProperty("--wa-border", is.borderTopColor);
+      if (activeTab) {
+        const as = getComputedStyle(activeTab);
+        if (!isTransparent(as.backgroundColor)) st.setProperty("--wa-active-bg", as.backgroundColor);
+        if (as.color) st.setProperty("--wa-active-text", as.color);
+      }
+      if (inactiveTab) {
+        const is = getComputedStyle(inactiveTab);
+        if (!isTransparent(is.backgroundColor)) st.setProperty("--wa-pill-bg", is.backgroundColor);
+        if (!isTransparent(is.borderTopColor)) st.setProperty("--wa-pill-border", is.borderTopColor);
+        if (is.color) st.setProperty("--wa-pill-text", is.color);
       }
     }
   }
 
-  mountBarAtTop();
-  syncThemeFromPage();
-
-  // Re-sync whenever theme attribute or tab classes change
-  const themeObserver = new MutationObserver(() => {
-    requestAnimationFrame(syncThemeFromPage);
-  });
-  themeObserver.observe(document.documentElement, {
-    attributes: true,
-    attributeFilter: ["data-theme", "class", "style"]
-  });
-  themeObserver.observe(document.body, {
-    attributes: true,
-    attributeFilter: ["data-theme", "class", "style"]
-  });
-  window.addEventListener("resize", () => requestAnimationFrame(syncThemeFromPage));
-  document.addEventListener("click", (e) => {
-    if (e.target && e.target.closest && e.target.closest("button, [role='tab']")) {
-      setTimeout(syncThemeFromPage, 40);
+  // 3. Remove Section 6 ("6. ITERATE WITH CONVERSATIONAL AI" / Ask AI) completely
+  function hideAskAiSection() {
+    const headings = Array.from(document.querySelectorAll("h1, h2, h3, h4, div, p, span"));
+    for (const el of headings) {
+      const txt = (el.textContent || "").trim();
+      if (/^6\.\s*ITERATE WITH CONVERSATIONAL AI$/i.test(txt)) {
+        const card = el.closest("section, .card, .panel, div[class*='card'], div[class*='section']") || el.parentElement;
+        if (card && card !== document.body && card.getBoundingClientRect().height < 700) {
+          card.style.display = "none";
+          card.setAttribute("data-wa-removed", "ask-ai");
+        }
+      }
     }
-  });
+  }
 
-  // 3. Clean lightweight Markdown -> HTML formatter so swapped drafts look identical to rendered copy
+  // 4. Lightweight Markdown -> HTML formatter
   function escapeHtml(str) {
-    return String(str || "")
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;");
+    return String(str || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   }
-
   function formatInline(str) {
     return escapeHtml(str)
       .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
       .replace(/\*(.+?)\*/g, "<em>$1</em>");
   }
-
   function markdownToHtml(md) {
     const blocks = String(md || "").trim().split(/\n{2,}/);
     const out = [];
@@ -5605,16 +5650,12 @@
         continue;
       }
       if (/^#{1,3}\s+/.test(block)) {
-        const text = block.replace(/^#{1,3}\s+/, "");
-        out.push(`<h3 style="margin:14px 0 8px 0;font-size:1.08em;font-weight:700;">${formatInline(text)}</h3>`);
+        out.push(`<h3 style="margin:12px 0 6px 0;font-size:1.06em;font-weight:700;">${formatInline(block.replace(/^#{1,3}\s+/, ""))}</h3>`);
         continue;
       }
       const lines = block.split("\n").map((l) => l.trim()).filter(Boolean);
-      const isList = lines.every((l) => /^[-*•]\s+/.test(l));
-      if (isList) {
-        const items = lines
-          .map((l) => `<li style="margin:4px 0;">${formatInline(l.replace(/^[-*•]\s+/, ""))}</li>`)
-          .join("");
+      if (lines.every((l) => /^[-*•]\s+/.test(l))) {
+        const items = lines.map((l) => `<li style="margin:4px 0;">${formatInline(l.replace(/^[-*•]\s+/, ""))}</li>`).join("");
         out.push(`<ul style="margin:8px 0 12px 18px;padding:0;">${items}</ul>`);
       } else {
         out.push(`<p style="margin:0 0 12px 0;">${lines.map(formatInline).join("<br>")}</p>`);
@@ -5624,38 +5665,29 @@
   }
 
   function plainSnippet(md) {
-    return String(md || "")
-      .replace(/[#*_`>-]+/g, " ")
-      .replace(/\s+/g, " ")
-      .trim();
+    return String(md || "").replace(/[#*_`>-]+/g, " ").replace(/\s+/g, " ").trim();
   }
 
-  // Locate the exact DOM output element where CrackTheCopy rendered Draft 1
+  // Locate output box for Finance / Medicine / Fashion
   function locateOutputElement(referenceText) {
     const norm = plainSnippet(referenceText);
-    if (norm.length < 24) return null;
-    const head = norm.slice(0, 36).toLowerCase();
-    const tail = norm.slice(-32).toLowerCase();
+    if (norm.length < 20) return null;
+    const head = norm.slice(0, 32).toLowerCase();
+    const tail = norm.slice(-28).toLowerCase();
 
-    // First check visible textareas
     for (const ta of document.querySelectorAll("textarea")) {
       if (wrapEl.contains(ta)) continue;
       const r = ta.getBoundingClientRect();
       if (r.width === 0 || r.height === 0) continue;
-      const v = plainSnippet(ta.value).toLowerCase();
-      if (v.includes(head)) return ta;
+      if (plainSnippet(ta.value).toLowerCase().includes(head)) return ta;
     }
 
-    // Find the deepest visible container whose text includes both start and end of Draft 1
     let best = null;
     let bestLen = Infinity;
-    const candidates = document.querySelectorAll("div, article, section, pre");
-    for (const el of candidates) {
-      if (wrapEl.contains(el)) continue;
-      if (el.id === "waOptionBWrap" || el.id === "waOptBFallbackPreview") continue;
+    for (const el of document.querySelectorAll("div, article, section, pre")) {
+      if (wrapEl.contains(el) || el.id === "waOptionBWrap") continue;
       const r = el.getBoundingClientRect();
       if (r.width < 120 || r.height < 30) continue;
-      // Don't accidentally grab an entire tab wrapper that also holds buttons/forms
       if (el.querySelector("form, textarea, input, select")) continue;
       const txt = plainSnippet(el.innerText || el.textContent || "").toLowerCase();
       if (txt.includes(head) && txt.includes(tail) && txt.length < bestLen) {
@@ -5666,99 +5698,186 @@
     return best;
   }
 
-  let currentDrafts = [];
-  let activeIndex = 0;
-  let activeRenderFn = null;
-  let activeOutputEl = null;
-  let activeControllers = [];
+  // Update the 3 Performance hook cards directly when switching drafts
+  function renderPerformanceHooksIntoDom(draft) {
+    if (!draft?.hooks?.length) return false;
+    const labels = ["CONTRARIAN / TENSION", "MECHANISM / CONCRETE VALUE", "COST-OF-INACTION / PAYOFF"];
+    let updated = 0;
 
-  function abortInFlight() {
-    for (const ctrl of activeControllers) {
-      try { ctrl.abort(); } catch {}
+    for (let i = 0; i < Math.min(3, draft.hooks.length); i++) {
+      const hookText = draft.hooks[i].text;
+      const badge = Array.from(document.querySelectorAll("div, span, p")).find(
+        (el) => (el.textContent || "").trim().toUpperCase() === labels[i]
+      );
+      if (!badge) continue;
+      const card = badge.closest("div[class*='card'], div[class*='hook'], article") || badge.parentElement;
+      if (!card) continue;
+
+      // Update main hook paragraph inside card (exclude badge, count, and button)
+      const textNode = Array.from(card.querySelectorAll("p, div")).find((el) => {
+        if (el === badge || el.contains(badge)) return false;
+        if (el.querySelector("button")) return false;
+        const t = (el.textContent || "").trim();
+        if (/^\d+\s*\/\s*\d+$/.test(t)) return false;
+        return t.length >= 15;
+      });
+      if (textNode) {
+        textNode.textContent = hookText;
+        updated += 1;
+      }
+
+      // Update character count indicator (e.g. 113/150)
+      const countNode = Array.from(card.querySelectorAll("span, div, small")).find((el) =>
+        /^\d+\s*\/\s*\d+$/.test((el.textContent || "").trim())
+      );
+      if (countNode) {
+        const capMatch = countNode.textContent.match(/\/\s*(\d+)/);
+        const cap = capMatch ? capMatch[1] : "150";
+        countNode.textContent = `${hookText.length}/${cap}`;
+      }
+
+      // Keep "Use Hook" button synced to this draft's hook
+      const useBtn = Array.from(card.querySelectorAll("button")).find((b) =>
+        /use hook/i.test((b.textContent || "").trim())
+      );
+      if (useBtn) {
+        useBtn.onclick = (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          const hookOut = Array.from(document.querySelectorAll("textarea, div[contenteditable], pre, div")).find((el) => {
+            const p = (el.getAttribute("placeholder") || el.textContent || "");
+            return /click 'use hook'|your brand new hook/i.test(p) || (el.id && /hook/i.test(el.id) && /out|result|box|copy/i.test(el.id));
+          });
+          if (hookOut) {
+            if (hookOut.tagName === "TEXTAREA") hookOut.value = hookText;
+            else hookOut.textContent = hookText;
+          }
+          try { navigator.clipboard.writeText(hookText); } catch {}
+        };
+      }
+      card.classList.add("wa-optb-flash");
+      setTimeout(() => card.classList.remove("wa-optb-flash"), 420);
     }
-    activeControllers = [];
+    return updated > 0;
   }
 
-  function displayDraftInPage(text, flash = false) {
+  function renderDraftInsights(draft) {
+    const items = Array.isArray(draft?.insights) ? draft.insights : [];
+    if (insightsToggleBtn) {
+      insightsToggleBtn.style.display = items.length ? "" : "none";
+      insightsToggleBtn.textContent = `Insights (${items.length})`;
+    }
+    if (insightsPanelEl) {
+      insightsPanelEl.innerHTML = items.length
+        ? `<strong>Editorial Insights — Draft ${activeIndex + 1} (seed ${draft.seed || "—"})</strong><ul>${items
+            .map((it) => `<li>${formatInline(typeof it === "string" ? it : (it.text || it.note || JSON.stringify(it)))}</li>`)
+            .join("")}</ul>`
+        : "";
+    }
+    // Also update the app's floating "AI Editorial Insights (N)" button label if visible
+    const floatBtn = Array.from(document.querySelectorAll("button")).find((b) =>
+      /AI Editorial Insights/i.test(b.textContent || "")
+    );
+    if (floatBtn && items.length) {
+      floatBtn.textContent = `• AI Editorial Insights (${items.length})`;
+    }
+  }
+
+  function displayActiveDraft(flash = false) {
+    const draft = currentDrafts[activeIndex];
+    if (!draft) return;
+
+    renderDraftInsights(draft);
+
+    if (activeDomain === "performance") {
+      renderPerformanceHooksIntoDom(draft);
+      return;
+    }
+
+    if (!activeOutputEl && currentDrafts[0]?.copy) {
+      activeOutputEl = locateOutputElement(currentDrafts[0].copy);
+    }
     if (activeOutputEl && document.body.contains(activeOutputEl)) {
-      if (fallbackEl) fallbackEl.style.display = "none";
       if (activeOutputEl.tagName === "TEXTAREA") {
-        activeOutputEl.value = text;
+        activeOutputEl.value = draft.copy || "";
       } else {
-        activeOutputEl.innerHTML = markdownToHtml(text);
+        activeOutputEl.innerHTML = markdownToHtml(draft.copy || "");
       }
       if (flash) {
         activeOutputEl.classList.add("wa-optb-flash");
-        setTimeout(() => activeOutputEl && activeOutputEl.classList.remove("wa-optb-flash"), 450);
+        setTimeout(() => activeOutputEl && activeOutputEl.classList.remove("wa-optb-flash"), 420);
       }
-      return true;
     }
-    if (fallbackEl) {
-      fallbackEl.innerHTML = markdownToHtml(text);
-      fallbackEl.style.display = "block";
-    }
-    return false;
   }
 
   function renderSlotButtons() {
     slotsEl.innerHTML = "";
-    const count = Math.max(3, Math.min(MAX_VISIBLE_SLOTS, currentDrafts.length || 3));
+    const count = Math.max(TARGET_TOTAL_DRAFTS, Math.min(MAX_VISIBLE_SLOTS, currentDrafts.length || TARGET_TOTAL_DRAFTS));
     for (let i = 0; i < count; i++) {
       const draft = currentDrafts[i];
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "wa-optb-slot-btn" + (i === activeIndex ? " active" : "");
-      btn.disabled = !draft;
-      btn.textContent = draft ? `Draft ${i + 1}` : `Draft ${i + 1}…`;
-      if (draft?.seed) btn.title = `Seed ${draft.seed}${draft.badge ? " · " + draft.badge : ""}`;
+      btn.disabled = !draft || !(draft.copy || (draft.hooks && draft.hooks.length));
+      btn.textContent = draft && (draft.copy || draft.hooks?.length) ? `Draft ${i + 1}` : `Draft ${i + 1}…`;
+      if (draft?.seed) btn.title = `Seed ${draft.seed}`;
       btn.addEventListener("click", () => {
         if (!draft) return;
-        // Re-try locating output box in case it rendered after initial run
-        if (!activeOutputEl && currentDrafts[0]?.text) {
-          activeOutputEl = locateOutputElement(currentDrafts[0].text);
-        }
         activeIndex = i;
         renderSlotButtons();
-        if (activeRenderFn) {
-          activeRenderFn(draft.text, { slot: i + 1, seed: draft.seed, streaming: false });
-        }
-        displayDraftInPage(draft.text, true);
+        displayActiveDraft(true);
         statusEl.textContent = `Showing Draft ${i + 1} (seed ${draft.seed})`;
       });
       slotsEl.appendChild(btn);
     }
     if (copyBtn) {
-      copyBtn.disabled = !(currentDrafts[activeIndex] && currentDrafts[activeIndex].text);
+      const active = currentDrafts[activeIndex];
+      copyBtn.disabled = !(active && (active.copy || active.hooks?.length));
     }
   }
 
   if (copyBtn) {
     copyBtn.addEventListener("click", async () => {
       const active = currentDrafts[activeIndex];
-      if (!active?.text) return;
+      const text = active?.copy || (active?.hooks || []).map((h) => `${h.angle}: ${h.text}`).join("\n\n");
+      if (!text) return;
       try {
-        await navigator.clipboard.writeText(active.text);
+        await navigator.clipboard.writeText(text);
         const orig = copyBtn.textContent;
         copyBtn.textContent = "Copied ✓";
         setTimeout(() => { copyBtn.textContent = orig; }, 1400);
-      } catch {
-        statusEl.textContent = "Clipboard blocked — select text to copy";
-      }
+      } catch {}
     });
+  }
+
+  if (insightsToggleBtn && insightsPanelEl) {
+    insightsToggleBtn.addEventListener("click", () => {
+      const open = insightsPanelEl.style.display === "block";
+      insightsPanelEl.style.display = open ? "none" : "block";
+    });
+  }
+
+  async function fetchWithTimeout(url, options, timeoutMs) {
+    const ctrl = new AbortController();
+    activeControllers.push(ctrl);
+    const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+    try {
+      return await fetch(url, { ...options, signal: ctrl.signal });
+    } finally {
+      clearTimeout(timer);
+    }
   }
 
   async function consumeSse(res, handlers) {
     const reader = res.body.getReader();
     const decoder = new TextDecoder();
     let buffer = "";
-
     while (true) {
       const { done, value } = await reader.read();
       if (done) break;
       buffer += decoder.decode(value, { stream: true });
       const frames = buffer.split("\n\n");
       buffer = frames.pop() || "";
-
       for (const frame of frames) {
         let eventName = "message";
         const dataLines = [];
@@ -5775,161 +5894,458 @@
     }
   }
 
-  function scheduleOutputCapture(referenceText) {
-    const tryCapture = () => {
-      const found = locateOutputElement(referenceText);
-      if (found) {
-        activeOutputEl = found;
-        if (fallbackEl) fallbackEl.style.display = "none";
+  // Background bounded 2-at-a-time seed pool — NEVER stalls Cloudflare Worker
+  async function fillRemainingSeeds({ base, domain, payload, mode, cacheKey, primaryFailed, runToken }) {
+    const seedIndices = [];
+    for (let i = 1; i < MAX_POOL_SEEDS; i++) seedIndices.push(i);
+
+    let cursor = 0;
+    let rejected = 0;
+    let checked = 0;
+    let fallbackReserve = [];
+
+    const updateBgProgress = () => {
+      const ready = currentDrafts.filter(Boolean).length;
+      const pct = Math.min(96, 45 + Math.round((ready / TARGET_TOTAL_DRAFTS) * 45) + Math.min(10, checked * 2));
+      setProgress(pct, `Filtering seeds… ${ready}/${TARGET_TOTAL_DRAFTS} ready (${rejected} filtered)`);
+    };
+
+    const workerLoop = async () => {
+      while (cursor < seedIndices.length) {
+        if (window.__waRunToken !== runToken) return;
+        if (currentDrafts.filter(Boolean).length >= TARGET_TOTAL_DRAFTS) return;
+
+        const seedIndex = seedIndices[cursor++];
+        try {
+          const res = await fetchWithTimeout(
+            `${base}/optionb/generate-seed`,
+            {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ domain, payload, mode, seedIndex })
+            },
+            SEED_TIMEOUT_MS
+          );
+          if (!res.ok) {
+            rejected += 1;
+            checked += 1;
+            updateBgProgress();
+            continue;
+          }
+          const data = await res.json();
+          checked += 1;
+          if (window.__waRunToken !== runToken) return;
+
+          if (data.pass && data.draft) {
+            if (primaryFailed && !currentDrafts[0]) {
+              currentDrafts[0] = data.draft;
+              activeIndex = 0;
+              displayActiveDraft(true);
+            } else if (currentDrafts.filter(Boolean).length < MAX_VISIBLE_SLOTS) {
+              currentDrafts.push(data.draft);
+            }
+            renderSlotButtons();
+          } else {
+            rejected += 1;
+            if (data.draft && (data.draft.copy || data.draft.hooks?.length)) {
+              fallbackReserve.push(data.draft);
+            }
+          }
+          updateBgProgress();
+        } catch {
+          rejected += 1;
+          checked += 1;
+          updateBgProgress();
+        }
       }
     };
-    setTimeout(tryCapture, 80);
-    setTimeout(tryCapture, 300);
-    setTimeout(tryCapture, 750);
+
+    await Promise.all(Array.from({ length: BG_CONCURRENCY }, () => workerLoop()));
+    if (window.__waRunToken !== runToken) return;
+
+    // Guarantee at least 3 drafts if strict filter rejected too many
+    let cleanList = currentDrafts.filter(Boolean);
+    while (cleanList.length < 3 && fallbackReserve.length > 0) {
+      cleanList.push(fallbackReserve.shift());
+    }
+    currentDrafts = cleanList.slice(0, MAX_VISIBLE_SLOTS);
+    if (currentDrafts.length) {
+      cache.set(cacheKey, currentDrafts);
+      if (activeIndex >= currentDrafts.length) activeIndex = 0;
+    }
+    renderSlotButtons();
+    if (primaryFailed && currentDrafts[0]) {
+      displayActiveDraft(true);
+    }
+    setProgress(100, `${currentDrafts.length} verified drafts ready (${rejected} filtered)`);
+  }
+
+  function scheduleOutputCapture(referenceText) {
+    const capture = () => {
+      const found = locateOutputElement(referenceText);
+      if (found) activeOutputEl = found;
+    };
+    setTimeout(capture, 90);
+    setTimeout(capture, 350);
+    setTimeout(capture, 800);
   }
 
   window.writingAiOptionB = {
-    run: async function run({ workerBaseUrl, prompt, mode, systemPrompt = "", onRender }) {
-      const cleanPrompt = String(prompt || "").trim();
-      if (!cleanPrompt) throw new Error("Prompt is empty");
-
-      const selectedMode = mode || modeEl.value || "both";
+    run: async function run({ workerBaseUrl, domain, payload, mode, onStatus }) {
       const base = String(workerBaseUrl || "").replace(/\/+$/, "");
-      const cacheKey = `${selectedMode}::${systemPrompt}::${cleanPrompt}`;
+      lastWorkerBaseUrl = base;
+      const selectedMode = mode || modeEl.value || "both";
+      const cleanDomain = String(domain || "finance").toLowerCase();
+      const cacheKey = `${cleanDomain}::${selectedMode}::${JSON.stringify(payload)}`;
 
       abortInFlight();
-      syncThemeFromPage();
-      activeRenderFn = onRender;
+      const runToken = Date.now() + Math.random();
+      window.__waRunToken = runToken;
+
+      activeDomain = cleanDomain;
       activeOutputEl = null;
-      if (fallbackEl) fallbackEl.style.display = "none";
+      syncThemeAndVisibility();
 
       if (cache.has(cacheKey)) {
         currentDrafts = cache.get(cacheKey);
         activeIndex = 0;
         renderSlotButtons();
+        setProgress(100, `Loaded ${currentDrafts.length} cached drafts`);
         if (currentDrafts[0]) {
-          if (onRender) onRender(currentDrafts[0].text, { slot: 1, seed: currentDrafts[0].seed, streaming: false });
-          scheduleOutputCapture(currentDrafts[0].text);
+          renderDraftInsights(currentDrafts[0]);
+          if (cleanDomain !== "performance") {
+            scheduleOutputCapture(currentDrafts[0].copy);
+          } else {
+            setTimeout(() => renderPerformanceHooksIntoDom(currentDrafts[0]), 120);
+          }
         }
-        statusEl.textContent = `Loaded ${currentDrafts.length} cached drafts`;
-        return currentDrafts;
+        return currentDrafts[0];
       }
 
       currentDrafts = [];
       activeIndex = 0;
       renderSlotButtons();
-      statusEl.textContent = "Streaming Draft 1 & filtering variations…";
+      setProgress(10, "Streaming Draft 1…");
+      if (onStatus) onStatus("Streaming Draft 1 & running QA…");
 
-      let primaryText = "";
-      let primarySeed = null;
-      let primaryFailed = false;
+      let primaryVerdict = null;
+      let streamedChars = 0;
 
-      const ctrlPrimary = new AbortController();
-      const ctrlBg = new AbortController();
-      activeControllers = [ctrlPrimary, ctrlBg];
-
-      const primaryPromise = fetch(`${base}/stream-primary`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ prompt: cleanPrompt, mode: selectedMode, systemPrompt }),
-        signal: ctrlPrimary.signal
-      }).then((res) => {
+      try {
+        const res = await fetchWithTimeout(
+          `${base}/optionb/stream-primary`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ domain: cleanDomain, payload, mode: selectedMode, seedIndex: 0 })
+          },
+          SEED_TIMEOUT_MS + 8000
+        );
         if (!res.ok) throw new Error(`Primary HTTP ${res.status}`);
-        return consumeSse(res, {
-          meta: (m) => {
-            primarySeed = m.seed;
-            currentDrafts[0] = { seed: primarySeed, text: "", badge: "live" };
-            renderSlotButtons();
+
+        await consumeSse(res, {
+          meta: () => {
+            setProgress(18, "Draft 1 streaming…");
           },
           delta: (d) => {
-            primaryText += d.text || "";
-            if (currentDrafts[0]) currentDrafts[0].text = primaryText;
-            if (activeIndex === 0 && !primaryFailed && onRender) {
-              onRender(primaryText, { slot: 1, seed: primarySeed, streaming: true });
-            }
+            streamedChars += (d.text || "").length;
+            const pct = Math.min(38, 18 + Math.round(streamedChars / 45));
+            setProgress(pct, "Draft 1 streaming…");
           },
           verdict: (v) => {
-            if (v.pass) {
-              currentDrafts[0] = { seed: v.seed, text: primaryText, badge: "verified" };
-              statusEl.textContent = "Draft 1 verified · loading more…";
-            } else {
-              primaryFailed = true;
-              if (currentDrafts.length > 1) {
-                currentDrafts.shift();
-                activeIndex = 0;
-                if (onRender) {
-                  onRender(currentDrafts[0].text, {
-                    slot: 1,
-                    seed: currentDrafts[0].seed,
-                    streaming: false,
-                    replacedPrimary: true
-                  });
-                }
-                statusEl.textContent = `Auto-swapped Draft 1 (${v.reason})`;
-              } else {
-                currentDrafts[0] = null;
-                statusEl.textContent = `Draft 1 filtered (${v.reason}) · promoting clean draft…`;
-              }
-            }
-            renderSlotButtons();
+            primaryVerdict = v;
           }
         });
-      });
-
-      const bgPromise = fetch(`${base}/fill-variations`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          prompt: cleanPrompt,
-          mode: selectedMode,
-          systemPrompt,
-          targetWinners: 4
-        }),
-        signal: ctrlBg.signal
-      }).then((res) => {
-        if (!res.ok) throw new Error(`Variations HTTP ${res.status}`);
-        return consumeSse(res, {
-          draft: (d) => {
-            const entry = { seed: d.seed, text: d.text, badge: "verified" };
-            if (primaryFailed && currentDrafts[0] === null) {
-              currentDrafts[0] = entry;
-              activeIndex = 0;
-              if (onRender) onRender(entry.text, { slot: 1, seed: entry.seed, streaming: false });
-              statusEl.textContent = `Clean Draft 1 ready (seed ${entry.seed})`;
-            } else if (currentDrafts.length < MAX_VISIBLE_SLOTS) {
-              currentDrafts.push(entry);
-            }
-            renderSlotButtons();
-          },
-          done: (summary) => {
-            const cleanList = currentDrafts.filter(Boolean);
-            currentDrafts = cleanList;
-            cache.set(cacheKey, cleanList);
-            renderSlotButtons();
-            statusEl.textContent = `${cleanList.length} verified drafts (${summary.rejected} filtered)`;
-          }
-        });
-      });
-
-      await Promise.allSettled([primaryPromise, bgPromise]);
-      const finalDrafts = currentDrafts.filter(Boolean);
-      if (finalDrafts.length) {
-        currentDrafts = finalDrafts;
-        cache.set(cacheKey, finalDrafts);
-        // Capture the output container right after callWorker returns & CrackTheCopy renders Draft 1
-        scheduleOutputCapture(finalDrafts[0].text);
+      } catch (err) {
+        console.warn("Primary stream failed, trying backup seed 2:", err);
       }
+
+      // If primary failed or didn't return a draft, immediately grab seed 2 so Draft 1 is never empty
+      let primaryDraft = primaryVerdict?.draft || null;
+      const primaryPassed = Boolean(primaryVerdict?.pass && primaryDraft);
+
+      if (!primaryPassed) {
+        setProgress(42, `Draft 1 filtered (${primaryVerdict?.reason || "retry"}) · fetching clean Draft 1…`);
+        try {
+          const backupRes = await fetchWithTimeout(
+            `${base}/optionb/generate-seed`,
+            {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ domain: cleanDomain, payload, mode: selectedMode, seedIndex: 1 })
+            },
+            SEED_TIMEOUT_MS
+          );
+          if (backupRes.ok) {
+            const bData = await backupRes.json();
+            if (bData?.draft) primaryDraft = bData.draft;
+          }
+        } catch {}
+      }
+
+      if (!primaryDraft) {
+        setProgress(0, "Stream unavailable — using standard worker");
+        throw new Error("No primary draft produced");
+      }
+
+      currentDrafts = [primaryDraft];
+      activeIndex = 0;
       renderSlotButtons();
-      return currentDrafts;
+      renderDraftInsights(primaryDraft);
+      setProgress(48, "Draft 1 ready · generating Drafts 2–4…");
+
+      if (cleanDomain !== "performance") {
+        scheduleOutputCapture(primaryDraft.copy);
+      } else {
+        setTimeout(() => renderPerformanceHooksIntoDom(primaryDraft), 120);
+        setTimeout(() => renderPerformanceHooksIntoDom(primaryDraft), 450);
+      }
+
+      // Fire background pool WITHOUT blocking callWorker return!
+      fillRemainingSeeds({
+        base,
+        domain: cleanDomain,
+        payload,
+        mode: selectedMode,
+        cacheKey,
+        primaryFailed: false,
+        runToken
+      });
+
+      // Return immediately so CrackTheCopy renders Draft 1 + Insights right away!
+      return primaryDraft;
     },
     getDrafts: () => currentDrafts.slice(),
     clearCache: () => cache.clear()
   };
 
+  // =========================================================================
+  // 5. Dedicated Seeded Messaging Switcher inside Branding Section 3 (3A/3B/3C)
+  // =========================================================================
+  let bmDrafts = [];
+  let bmActive = 0;
+  let bmBusy = false;
+
+  function findBrandingLadderBoxes() {
+    const findCardTextEl = (labelRegex) => {
+      const labelEl = Array.from(document.querySelectorAll("div, span, h3, h4, p")).find((el) =>
+        labelRegex.test((el.textContent || "").trim())
+      );
+      if (!labelEl) return null;
+      const col = labelEl.closest("div[class*='card'], div[class*='col'], section") || labelEl.parentElement?.parentElement;
+      if (!col) return null;
+      const textEl = Array.from(col.querySelectorAll("textarea, div, p")).find((el) => {
+        if (el === labelEl || el.contains(labelEl)) return false;
+        if (el.querySelector("button")) return false;
+        const r = el.getBoundingClientRect();
+        return r.height >= 24 && (el.textContent || el.value || "").trim().length > 0;
+      });
+      return { col, textEl };
+    };
+
+    const pos = findCardTextEl(/^3A\.\s*POSITIONING LINE$/i);
+    const tag = findCardTextEl(/^3B\.\s*TAGLINE/i);
+    const bio = findCardTextEl(/^3C\.\s*BIO\s*\/\s*ABOUT BLURB$/i);
+    if (!pos || !tag || !bio) return null;
+    return { pos, tag, bio, rowContainer: pos.col.parentElement };
+  }
+
+  function readBrandingContextFromDom() {
+    const getVal = (selList) => {
+      for (const s of selList) {
+        const el = document.querySelector(s);
+        if (el && (el.value || "").trim()) return el.value.trim();
+      }
+      return "";
+    };
+    const allInputs = Array.from(document.querySelectorAll("input, textarea, select"));
+    const findByLabel = (rx) => {
+      for (const inp of allInputs) {
+        const id = inp.id || "";
+        const ph = inp.placeholder || "";
+        const parentTxt = (inp.closest("div")?.textContent || "").slice(0, 120);
+        if (rx.test(id) || rx.test(ph) || rx.test(parentTxt)) {
+          if ((inp.value || "").trim()) return inp.value.trim();
+        }
+      }
+      return "";
+    };
+
+    return {
+      industry: findByLabel(/industry/i) || "Consumer Brand",
+      brandName: findByLabel(/brand name/i) || getVal(["input[id*='brandName']"]) || "Brand",
+      benchmarks: findByLabel(/benchmark/i) || "",
+      brandIdea: findByLabel(/brand idea|positioning|what you make/i) || ""
+    };
+  }
+
+  function applyBrandMessagingDraft(idx) {
+    const boxes = findBrandingLadderBoxes();
+    const d = bmDrafts[idx];
+    if (!boxes || !d) return;
+    bmActive = idx;
+    const setVal = (box, val) => {
+      if (!box?.textEl || !val) return;
+      if (box.textEl.tagName === "TEXTAREA") box.textEl.value = val;
+      else box.textEl.textContent = val;
+      box.col.classList.add("wa-optb-flash");
+      setTimeout(() => box.col.classList.remove("wa-optb-flash"), 420);
+    };
+    setVal(boxes.pos, d.positioning);
+    setVal(boxes.tag, d.tagline);
+    setVal(boxes.bio, d.bio);
+  }
+
+  function detectWorkerBaseUrl() {
+    if (lastWorkerBaseUrl) return lastWorkerBaseUrl;
+    for (const k of Object.keys(localStorage)) {
+      const v = localStorage.getItem(k) || "";
+      if (/https:\/\/[a-z0-9.-]+\.workers\.dev/i.test(v)) {
+        const m = v.match(/https:\/\/[a-z0-9.-]+\.workers\.dev/i);
+        if (m) return m[0];
+      }
+    }
+    return "https://crackthecopy-proxy.aditya-mclaughlin-roy-97.workers.dev";
+  }
+
+  function mountBrandingMessagingBar() {
+    const boxes = findBrandingLadderBoxes();
+    if (!boxes || !boxes.rowContainer) return;
+    if (document.getElementById("waBrandMsgBar")) return;
+
+    const bar = document.createElement("div");
+    bar.id = "waBrandMsgBar";
+    bar.innerHTML = `
+      <div class="wa-bm-inner">
+        <button type="button" id="waBmGenBtn" class="wa-bm-btn wa-bm-gen-btn">Generate 4 Seeded Messaging Drafts</button>
+        <div id="waBmSlots" class="wa-bm-slots"></div>
+        <span id="waBmStatus" class="wa-bm-status">Seeded zero-slop Positioning, Tagline & Bio</span>
+      </div>
+      <div class="wa-progress-track"><div id="waBmProgress" class="wa-progress-fill"></div></div>
+    `;
+    boxes.rowContainer.insertAdjacentElement("beforebegin", bar);
+    syncThemeAndVisibility();
+
+    const genBtn = bar.querySelector("#waBmGenBtn");
+    const slotsBox = bar.querySelector("#waBmSlots");
+    const stEl = bar.querySelector("#waBmStatus");
+    const progEl = bar.querySelector("#waBmProgress");
+
+    const renderBmSlots = () => {
+      slotsBox.innerHTML = "";
+      for (let i = 0; i < 4; i++) {
+        const d = bmDrafts[i];
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "wa-bm-btn" + (i === bmActive && d ? " active" : "");
+        b.disabled = !d;
+        b.textContent = d ? `Draft ${i + 1}` : `Draft ${i + 1}…`;
+        if (d?.seed) b.title = `Seed ${d.seed}`;
+        b.addEventListener("click", () => {
+          applyBrandMessagingDraft(i);
+          renderBmSlots();
+          stEl.textContent = `Showing Messaging Draft ${i + 1} (seed ${d.seed})`;
+        });
+        slotsBox.appendChild(b);
+      }
+    };
+
+    renderBmSlots();
+
+    genBtn.addEventListener("click", async () => {
+      if (bmBusy) return;
+      bmBusy = true;
+      genBtn.disabled = true;
+      bmDrafts = [];
+      bmActive = 0;
+      renderBmSlots();
+      progEl.style.width = "12%";
+      stEl.textContent = "Generating & filtering 4 seeded messaging drafts…";
+
+      const base = detectWorkerBaseUrl().replace(/\/+$/, "");
+      const brandCtx = readBrandingContextFromDom();
+      const seedOrder = [0, 1, 2, 3, 4, 5, 6, 7];
+      let cursor = 0;
+      let rejected = 0;
+      const reserve = [];
+
+      const runOne = async () => {
+        while (cursor < seedOrder.length && bmDrafts.length < 4) {
+          const seedIndex = seedOrder[cursor++];
+          try {
+            const res = await fetchWithTimeout(
+              `${base}/optionb/generate-seed`,
+              {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  domain: "branding_messaging",
+                  mode: "long",
+                  payload: brandCtx,
+                  seedIndex
+                })
+              },
+              SEED_TIMEOUT_MS
+            );
+            const data = await res.json();
+            if (data.pass && data.draft) {
+              bmDrafts.push(data.draft);
+              if (bmDrafts.length === 1) applyBrandMessagingDraft(0);
+              renderBmSlots();
+            } else {
+              rejected += 1;
+              if (data.draft?.positioning && data.draft?.tagline) reserve.push(data.draft);
+            }
+          } catch {
+            rejected += 1;
+          }
+          const pct = Math.min(95, 15 + Math.round((bmDrafts.length / 4) * 75));
+          progEl.style.width = pct + "%";
+          stEl.textContent = `${bmDrafts.length}/4 messaging drafts ready (${rejected} clichés filtered)`;
+        }
+      };
+
+      await Promise.all([runOne(), runOne()]);
+      while (bmDrafts.length < 3 && reserve.length) bmDrafts.push(reserve.shift());
+      if (bmDrafts.length) applyBrandMessagingDraft(0);
+      renderBmSlots();
+      progEl.style.width = "100%";
+      stEl.textContent = `${bmDrafts.length} vetted messaging drafts ready (${rejected} filtered)`;
+      genBtn.disabled = false;
+      bmBusy = false;
+    });
+  }
+
+  // Initial mount & live observers
+  mountBarAtTop();
+  hideAskAiSection();
+  mountBrandingMessagingBar();
+  syncThemeAndVisibility();
   renderSlotButtons();
+
+  const obs = new MutationObserver(() => {
+    requestAnimationFrame(() => {
+      syncThemeAndVisibility();
+      hideAskAiSection();
+      mountBrandingMessagingBar();
+    });
+  });
+  obs.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "class", "style"] });
+  obs.observe(document.body, { childList: true, subtree: true });
+  window.addEventListener("resize", () => requestAnimationFrame(syncThemeAndVisibility));
+  document.addEventListener("click", (e) => {
+    if (e.target && e.target.closest && e.target.closest("button, [role='tab']")) {
+      setTimeout(() => {
+        syncThemeAndVisibility();
+        hideAskAiSection();
+        mountBrandingMessagingBar();
+      }, 60);
+    }
+  });
 })();
 </script>
 <!-- WRITING_AI_OPTION_B_UI_END -->
+
 
 
 </body>
