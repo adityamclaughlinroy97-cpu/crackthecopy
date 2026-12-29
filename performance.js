@@ -593,11 +593,11 @@
   }
 
   async function runGeneration() {
-    if (state.isRunning && !state.abortCtrl) { state.isRunning = false;
-      if ($("pv2-run-btn")) $("pv2-run-btn").disabled = false; }
-    if (state.isRunning) { setStatus("<strong>Generation already in progress</strong> (pv2-already-running). Click Stop if stuck.", "error"); return; }
     const formats = getActiveFormats();
-    if (!formats.length) { setStatus("<strong>Blocked:</strong> 0 active formats selected in Box 3/4.", "error"); toast("Enable at least 1 format first."); return; }
+    if (!formats.length) {
+      toast("Add at least 1 platform and enable a format first.");
+      return;
+    }
 
     const variantsPerFramework = Math.min(3, Math.max(1, Math.floor(Number($("pv2-variants").value) || 1)));
     $("pv2-variants").value = String(variantsPerFramework);
@@ -613,7 +613,10 @@
     };
     const modifier = $("pv2-modifier").value.trim();
 
-    if (!brief.productIdea && !brief.messagingStrategy && !modifier) { setStatus("<strong>Blocked:</strong> Product Idea, Messaging Strategy, and Modifier are all empty.", "error"); toast("Add brief copy or a modifier first."); return; }
+    if (!brief.productIdea && !brief.messagingStrategy && !modifier) {
+      toast("Fill Product Idea, Messaging Strategy, or Modifier first.");
+      return;
+    }
 
     state.results = [];
     state.activeResultIdx = 0;
