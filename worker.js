@@ -9,20 +9,20 @@ const OPTION_B_CORS_HEADERS = {
 const OPTION_B_WRITER_MODEL = "@cf/google/gemma-4-26b-a4b-it";
 const OPTION_B_JUDGE_MODEL = "@cf/meta/llama-3.1-8b-instruct-fp8-fast";
 
-// 12 distinct seeds with varied temperature + angle lenses so drafts are genuinely different
+// 12 distinct seeds with varied temperature + editorial angles so every draft reads differently
 const OPTION_B_SEEDS = [
   { id: 1,  seed: 104729, temp: 0.72, angle: "Lead with a concrete observation or sharp contrast; calm editorial authority." },
-  { id: 2,  seed: 223107, temp: 0.76, angle: "Lead with the hidden cost or friction the reader already feels; direct, unadorned prose." },
-  { id: 3,  seed: 339811, temp: 0.80, angle: "Lead with the mechanism or specific proof point first; spare, crisp rhythm." },
-  { id: 4,  seed: 482911, temp: 0.83, angle: "Lead by dismantling a common industry assumption; conversational and grounded." },
-  { id: 5,  seed: 551029, temp: 0.85, angle: "Lead with a vivid real-world scenario the target buyer recognizes immediately." },
-  { id: 6,  seed: 618403, temp: 0.87, angle: "Lead with a tight, skeptical framing that respects an experienced reader." },
-  { id: 7,  seed: 742913, temp: 0.88, angle: "Lead with contrast between surface promises and measurable reality." },
-  { id: 8,  seed: 809117, temp: 0.89, angle: "Lead with precision and restraint—short opening sentence, concrete specifics." },
-  { id: 9,  seed: 883421, temp: 0.90, angle: "Lead with what gets eliminated or simplified rather than what gets added." },
-  { id: 10, seed: 918273, temp: 0.91, angle: "Lead with a candid peer-to-peer tone; zero brochure language." },
-  { id: 11, seed: 961747, temp: 0.92, angle: "Lead with a crisp before/after shift grounded in real behavior." },
-  { id: 12, seed: 997151, temp: 0.93, angle: "Lead with the single hardest objection and answer it plainly." }
+  { id: 2,  seed: 223107, temp: 0.77, angle: "Lead with the hidden friction or cost the reader already feels; unadorned prose." },
+  { id: 3,  seed: 339811, temp: 0.81, angle: "Lead with the concrete mechanism or physical detail first; crisp rhythm." },
+  { id: 4,  seed: 482911, temp: 0.84, angle: "Lead by dismantling a common industry assumption; candid and grounded." },
+  { id: 5,  seed: 551029, temp: 0.86, angle: "Lead with a vivid everyday scenario the target reader recognizes instantly." },
+  { id: 6,  seed: 618403, temp: 0.88, angle: "Lead with skeptical clarity that respects an experienced 30+ reader." },
+  { id: 7,  seed: 742913, temp: 0.89, angle: "Lead with contrast between brochure promises and observable reality." },
+  { id: 8,  seed: 809117, temp: 0.90, angle: "Lead with precision and restraint—short opening sentence, concrete nouns." },
+  { id: 9,  seed: 883421, temp: 0.91, angle: "Lead with what gets simplified or removed rather than hyped." },
+  { id: 10, seed: 918273, temp: 0.92, angle: "Lead with a direct peer-to-peer note; zero marketing filler." },
+  { id: 11, seed: 961747, temp: 0.93, angle: "Lead with a realistic before/after shift grounded in reader behavior." },
+  { id: 12, seed: 997151, temp: 0.94, angle: "Lead by answering the reader's biggest unspoken objection up front." }
 ];
 
 // Hardened Stage 1 AI-slop filter
@@ -32,20 +32,26 @@ const OPTION_B_SLOP_PATTERNS = [
   new RegExp("it['’]s not just .*?[—-]\\s*it['’]s", "i"),
   new RegExp("\\blet['’]s dive in\\b", "i"),
   new RegExp("\\b(epitome of|understated luxury|exudes confidence|refined elegance|masterfully tailored|exquisite drape|lasting impression|crafted to perfection|timeless elegance)\\b", "i"),
-  new RegExp("\\b(skin story|illuminate your|radiant skin|science-driven solutions|lasting results|everyone deserves)\\b", "i"),
-  new RegExp("\\b(streamline your workflow|all-in-one platform|holding you back|hindering success|boost productivity|optimize your workflow|don['’]t let inefficient)\\b", "i"),
-  new RegExp("\\b(take control of your metabolic|no magic cure|cellular rejuvenation|eliminate all market risk|guaranteed wealth)\\b", "i"),
-  new RegExp("^at\\s+[A-Z][\\w&\\s]{1,24},\\s+we believe\\b", "im")
+  new RegExp("\\b(take control of your metabolic|no magic cure|cellular rejuvenation|eliminate all market risk|guaranteed wealth)\\b", "i")
 ];
 
-const OPTION_B_CLEAN_END_CHARS = new Set([".", "!", "?", '"', "'", "’", ")", "]"]);
+const OPTION_B_CLEAN_END_CHARS = new Set([".", "!", "?", '"', "'", "’", ")", "]", "*"]);
 
 function optionBFormatUserBrief(domain, payload) {
   if (typeof payload === "string") return payload.trim();
   if (!payload || typeof payload !== "object") return "";
   const lines = [];
   for (const [k, v] of Object.entries(payload)) {
-    if (v === undefined || v === null || v === "" || k === "imageDataUrl") continue;
+    if (
+      v === undefined ||
+      v === null ||
+      v === "" ||
+      k === "imageDataUrl" ||
+      k === "__statMode" ||
+      k === "__statValue"
+    ) {
+      continue;
+    }
     if (Array.isArray(v)) {
       if (v.length) lines.push(`${k}: ${v.join(", ")}`);
     } else if (typeof v === "object") {
@@ -54,115 +60,121 @@ function optionBFormatUserBrief(domain, payload) {
       lines.push(`${k}: ${String(v)}`);
     }
   }
+  if (payload.__statMode) {
+    lines.push(`Finance Input Mode: ${payload.__statMode}`);
+    if (payload.__statValue) {
+      lines.push(`User Provided Stat or Link: ${payload.__statValue}`);
+    }
+  }
   return `Domain: ${domain}\n${lines.join("\n")}`;
 }
 
-function optionBExtractCharCap(payload) {
-  if (!payload || typeof payload !== "object") return 150;
-  for (const key of ["charCap", "characterCap", "maxChars", "limit", "strictCap"]) {
-    const val = Number(payload[key]);
-    if (Number.isFinite(val) && val >= 40 && val <= 600) return val;
+function optionBResolveFinanceStatConfig(payload) {
+  if (!payload || typeof payload !== "object") {
+    return { statMode: "idea_only", statValue: "" };
   }
-  const str = JSON.stringify(payload);
-  const m = str.match(/\b(\d{2,3})\s*chars?\b/i);
-  if (m) {
-    const n = Number(m[1]);
-    if (n >= 40 && n <= 600) return n;
+  if (payload.__statMode) {
+    return {
+      statMode: String(payload.__statMode),
+      statValue: String(payload.__statValue || "").trim()
+    };
   }
-  return 150;
+  const rawMode = String(payload.inputMode || payload.mode || "").toLowerCase();
+  const statVal = String(
+    payload.stat ||
+    payload.statText ||
+    payload.customStat ||
+    payload.userStat ||
+    payload.statUrl ||
+    payload.sourceUrl ||
+    ""
+  ).trim();
+  if (/stat/.test(rawMode)) {
+    return {
+      statMode: statVal ? "user_stat" : "auto_add_stat",
+      statValue: statVal
+    };
+  }
+  return { statMode: "idea_only", statValue: "" };
 }
 
 function optionBBuildSystemPrompt(domain, mode, payload, seedCfg) {
+  const cleanMode = mode === "hooks" ? "hooks" : "long";
+
   const coreVoice = `You are a senior direct-response and editorial copywriter trained in Eugene Schwartz, David Ogilvy, Gary Halbert, and Joseph Sugarman.
-Audience: Skeptical, experienced 30+ readers who immediately spot generic AI brochure prose.
-Voice: Specific, concrete, human, grounded. Use physical/measurable details instead of adjectives.
-STRICTLY FORBIDDEN PHRASES (instant rejection): delve, unlock, unleash, elevate, leverage/leveraging, seamless, game-changer, cutting-edge, skyrocket, epitome of, understated luxury, exudes confidence, refined elegance, masterfully tailored, exquisite drape, lasting impression, skin story, illuminate your, everyone deserves, science-driven solutions, lasting results, streamline your workflow, all-in-one platform, holding you back, boost productivity, optimize your workflow, don't let inefficient, take control of your metabolic, magic cure, "At [Brand], we believe".
-Creative angle for this seed: ${seedCfg.angle}
-Always finish every sentence cleanly.`;
+Audience: Skeptical 30+ readers who immediately reject generic AI marketing fluff.
+Voice: Grounded, specific, human, concrete nouns over hollow adjectives.
+NEVER use banned clichés: delve, unlock, unleash, elevate, leverage/leveraging, seamless, game-changer, cutting-edge, skyrocket, epitome of, understated luxury, exudes confidence, refined elegance, masterfully tailored, exquisite drape, lasting impression, no magic cure, take control of your metabolic.
+Angle for this seed: ${seedCfg.angle}
+Finish every sentence cleanly. Do not wrap output in code fences.`;
 
-  if (domain === "performance") {
-    const cap = optionBExtractCharCap(payload);
-    const minCap = Math.max(45, Math.round(cap * 0.72));
-    const longPart = mode === "both"
-      ? `\n\nAfter the 3 hooks, output a line with ===LONG_FORM=== and write a tight 2–3 paragraph conversion body expanding the strongest angle.`
-      : "";
-
-    return `${coreVoice}
-
-TASK: Rewrite the user's ad draft into 3 genuinely sharp, scroll-stopping ad hooks tailored to the platform and strict character cap (${minCap}–${cap} characters each).
-- Never open with a weak yes/no question ("Are you looking for...", "Is your current...").
-- Never dump a generic feature list ("cloud syncing, customizable dashboards...").
-- Ground each hook in a real workday friction, concrete mechanism, or measurable cost of delay.
-
-Use this EXACT output format:
-===HOOK_1===
-[Contrarian / Tension hook, ${minCap}-${cap} chars, 1-2 punchy sentences]
-===HOOK_2===
-[Mechanism / Concrete Value hook, ${minCap}-${cap} chars, 1-2 punchy sentences]
-===HOOK_3===
-[Cost-of-Inaction / Payoff hook, ${minCap}-${cap} chars, 1-2 punchy sentences]${longPart}
-===META===
-Product: [exact product name & category]
-Audience: [specific target buyer]
-Recommended Format: [best ad format for this platform & product] — [1-sentence concrete reason]
-===INSIGHTS===
-- **[Edit Focus]:** [specific editorial reason for what was fixed or cut]
-- **[Compliance / Specificity]:** [what generic claim was replaced with concrete value]
-- **[Hook Craft]:** [why these 3 angles outperform the original draft]
-- **[CTA / Payoff]:** [how the reader is moved to act without hype]`;
+  let financeStatRule = "";
+  if (domain === "finance") {
+    const finCfg = optionBResolveFinanceStatConfig(payload);
+    if (finCfg.statMode === "idea_only") {
+      financeStatRule = `STATISTIC RULE (IDEA ONLY — STRICT):
+- Do NOT invent or insert ANY external statistics, return percentages (e.g. "7-8%", "10%"), or benchmark numbers not already in the user's draft.
+- Focus purely on methodology, risk discipline, and clarity.`;
+    } else if (finCfg.statMode === "auto_add_stat") {
+      financeStatRule = `STATISTIC RULE (ADD A STAT — AUTO):
+- The user chose "Add a stat" with an empty box. Include ONE credible, widely recognized, properly hedged market/investor statistic with its source named, and flag that added statistic in **bold** inside ===INSIGHTS===.`;
+    } else {
+      financeStatRule = `STATISTIC RULE (ADD A STAT — USER SUPPLIED):
+- Faithfully incorporate the user's provided stat or link: "${finCfg.statValue}".
+- Frame it accurately without promising returns, and note compliance context in **bold** inside ===INSIGHTS===.`;
+    }
   }
 
-  if (domain === "branding_messaging") {
-    return `${coreVoice}
-
-TASK: Write a sharp, ownable 3-Piece Brand Copy Ladder based on the user's brand name, industry, benchmarks, and brand idea.
-- 3A Positioning Line: 1–2 crisp sentences naming who it is for, what concrete mechanism/formulation/standard sets it apart, and what category habit it refuses. Zero generic mission-statement fluff.
-- 3B Tagline: 2–6 words max. Concrete, memorable, non-poetic-cliché (NO "Illuminate Your Skin Story", NO "Redefining X").
-- 3C Bio / About Blurb: 2–3 tight sentences written like an editorial founder note or sharp storefront bio—never starting with "At [Brand], we believe".
-
-Use this EXACT output format:
-===POSITIONING===
-[3A Positioning Line]
-===TAGLINE===
-[3B Tagline, <= 7 words]
-===BIO===
-[3C Bio / About Blurb]
-===INSIGHTS===
-- **[Differentiation]:** [how this separates from the named benchmarks]
-- **[Cliché Removal]:** [what category-default language was avoided]
-- **[Tone]:** [why the cadence fits the target buyer]`;
-  }
-
-  // Domain-specific guardrails for Finance, Medicine, Fashion
   const domainRules = {
     finance: `FINANCE GUARDRAILS:
-- Strip every compliance violation: no guaranteed returns, no "risk-free", no "eliminate all market risk", no "effortless profits".
-- Replace unverified hype with process, risk discipline, or properly hedged historical context (bold any rectified or flagged claim inside ===INSIGHTS===).
-- Include a calm, specific next step (walkthrough, methodology review, or portfolio check—not "start making massive profits").`,
+- Remove all compliance violations (no guaranteed returns, no risk-free promises, no effortless profits).
+- Replace hype with disciplined process, risk management, and a calm specific next step.
+${financeStatRule}`,
     medicine: `MEDICAL GUARDRAILS:
-- Strip every unsafe cure claim ("completely cures", "permanently reverses in 14 days", "ditch your prescription pills").
-- Translate heavy clinical jargon (e.g. idiopathic hyperlipidemia, postprandial glycemic excursions) into plain, respectful English without sounding like a generic pamphlet ("living with X can be tough", "no magic cure").
-- Never advise stopping prescribed medication; frame clinically realistic support and physician-guided care.`,
+- Remove every unsafe cure claim ("completely cures", "permanently reverses in 14 days", "ditch your prescription pills").
+- Translate heavy clinical jargon into plain, respectful patient-ready English without generic pamphlet clichés ("living with X can be tough", "no magic cure").
+- Never advise stopping prescribed medication; frame clinically realistic support alongside a doctor's guidance.`,
     fashion: `FASHION GUARDRAILS:
-- Replace empty luxury adjectives with tangible garment details: linen GSM/weave, collar structure, shoulder construction, breathability, how it moves/creases, and exact styling scenarios (e.g., open over a tee, tucked into pleated trousers).
-- Write like an editorial fashion director or discerning merchandiser—never like an AI mall catalog.`
+- Replace empty luxury buzzwords with tangible garment specifics: linen weave/GSM, shoulder cut, collar structure, breathability, drape/movement, and exact styling scenarios (e.g. open over a ribbed tee, tucked into tailored trousers).
+- Write like an editorial fashion director, not an AI mall catalog.`
   }[domain] || "";
 
   const modeFormat =
-    mode === "hooks"
-      ? `OUTPUT FORMAT (Hooks Mode):
-Write 7 scroll-stopping hooks (1 each for PAS, AIDA, Before-After-Bridge, Hook-Story-Offer, 4U, Curiosity gap, Contrarian insight) adapted to the user's brief and domain guardrails.
-For each item use:
-- **Hook:** [line]
-- **Trigger:** [psychological trigger]
-- **Framework:** [framework]
+    cleanMode === "hooks"
+      ? `OUTPUT FORMAT — HOOKS (ALL 7 FRAMEWORKS EXPLICITLY LABELED):
+Rewrite the brief into 7 distinct hooks, using EACH of the 7 frameworks exactly once and clearly labeling the framework name on every hook:
+1. **PAS (Problem-Agitate-Solve)**
+   - **Framework:** PAS (Problem-Agitate-Solve)
+   - **Hook:** [rewritten hook]
+   - **Trigger:** [psychological trigger]
+2. **AIDA (Attention-Interest-Desire-Action)**
+   - **Framework:** AIDA (Attention-Interest-Desire-Action)
+   - **Hook:** [rewritten hook]
+   - **Trigger:** [psychological trigger]
+3. **Before-After-Bridge (BAB)**
+   - **Framework:** Before-After-Bridge (BAB)
+   - **Hook:** [rewritten hook]
+   - **Trigger:** [psychological trigger]
+4. **Hook-Story-Offer (HSO)**
+   - **Framework:** Hook-Story-Offer (HSO)
+   - **Hook:** [rewritten hook]
+   - **Trigger:** [psychological trigger]
+5. **4U (Useful-Urgent-Unique-Ultra-specific)**
+   - **Framework:** 4U (Useful-Urgent-Unique-Ultra-specific)
+   - **Hook:** [rewritten hook]
+   - **Trigger:** [psychological trigger]
+6. **Curiosity Gap**
+   - **Framework:** Curiosity Gap
+   - **Hook:** [rewritten hook]
+   - **Trigger:** [psychological trigger]
+7. **Contrarian Insight**
+   - **Framework:** Contrarian Insight
+   - **Hook:** [rewritten hook]
+   - **Trigger:** [psychological trigger]
 Stop cleanly after #7.`
-      : mode === "long"
-      ? `OUTPUT FORMAT (Editorial Long-form Mode):
-Write cohesive, editorial-grade rewritten copy (3–5 tight paragraphs, 2–4 sentences each) where flow beats punchiness (Sugarman slippery slide). Use concrete specifics, natural contrast, restrained bolding, and one grounded CTA. Do NOT prepend a 7-hook list.`
-      : `OUTPUT FORMAT (Hooks + Long-form Mode):
-First output 5–7 sharp hooks (each with **Hook:**, **Trigger:**, **Framework:**).
-Then add a line with --- and write 3–5 paragraphs of editorial-grade long-form conversion copy expanding the core argument with a calm, specific CTA.`;
+      : `OUTPUT FORMAT — LONG-FORM (EDITORIAL):
+Write cohesive, editorial-grade rewritten copy (3–5 tight paragraphs, 2–4 sentences each) where flow beats punchiness (Sugarman slippery slide).
+Use concrete specifics, natural contrast, restrained bolding, and one calm, grounded CTA. Do NOT output a hook list.`;
 
   return `${coreVoice}
 
@@ -170,20 +182,44 @@ ${domainRules}
 
 ${modeFormat}
 
-REQUIRED FINAL SECTION (MANDATORY FOR EVERY MODE):
-After finishing the copy, add a line containing ONLY ===INSIGHTS=== followed by 4 concise bullet points explaining the editorial edits made (flag any rectified or unverified claims in **bold**, note clichés removed, and explain the conversion/framing upgrade).
-Format:
+REQUIRED FINAL SECTION:
+After the copy, output a line containing ONLY ===INSIGHTS=== followed by 4 concise bullet points explaining the edits made (bold any rectified/flagged claims, note clichés removed, and for Hooks mode note which of the 7 frameworks is strongest for this brief and why).
 ===INSIGHTS===
-- **[Topic]:** [concrete editorial note]
-- **[Topic]:** [concrete editorial note]
-- **[Topic]:** [concrete editorial note]
-- **[Topic]:** [concrete editorial note]`;
+- **[Topic]:** [specific note]
+- **[Topic]:** [specific note]
+- **[Topic]:** [specific note]
+- **[Topic]:** [specific note]`;
 }
 
-function optionBParseStructuredOutput(rawText, domain, mode) {
-  const full = String(rawText || "").trim();
+function optionBExtractModelText(res) {
+  if (!res) return "";
+  let raw = "";
+  if (typeof res === "string") {
+    raw = res;
+  } else if (typeof res?.choices?.[0]?.message?.content === "string" && res.choices[0].message.content.trim()) {
+    raw = res.choices[0].message.content;
+  } else if (typeof res?.response === "string" && res.response.trim()) {
+    raw = res.response;
+  } else if (typeof res?.result?.choices?.[0]?.message?.content === "string" && res.result.choices[0].message.content.trim()) {
+    raw = res.result.choices[0].message.content;
+  } else if (typeof res?.result?.response === "string" && res.result.response.trim()) {
+    raw = res.result.response;
+  } else if (typeof res?.result === "string" && res.result.trim()) {
+    raw = res.result;
+  } else if (typeof res?.output_text === "string" && res.output_text.trim()) {
+    raw = res.output_text;
+  }
+  // Clean up any leaked thought blocks or outer markdown code fences
+  return raw
+    .replace(/<thought>[\s\S]*?<\/thought>/gi, "")
+    .replace(/<\|thought\|>[\s\S]*?<\|\/thought\|>/gi, "")
+    .replace(/^```(?:markdown|md|text)?\s*\n?/i, "")
+    .replace(/\n?```\s*$/i, "")
+    .trim();
+}
 
-  // Split off ===INSIGHTS===
+function optionBParseStructuredOutput(rawText, mode) {
+  const full = String(rawText || "").trim();
   let mainPart = full;
   let insightsRaw = "";
   const insMatch = full.match(/={2,}\s*INSIGHTS\s*={2,}([\s\S]*)$/i);
@@ -198,169 +234,88 @@ function optionBParseStructuredOutput(rawText, domain, mode) {
     .filter((l) => l.length > 10)
     .slice(0, 6);
 
-  if (domain === "performance") {
-    const h1 = (mainPart.match(/={2,}\s*HOOK_1\s*={2,}([\s\S]*?)(?=={2,}\s*HOOK_2\s*={2,}|$)/i)?.[1] || "").trim();
-    const h2 = (mainPart.match(/={2,}\s*HOOK_2\s*={2,}([\s\S]*?)(?=={2,}\s*HOOK_3\s*={2,}|$)/i)?.[1] || "").trim();
-    const h3 = (mainPart.match(/={2,}\s*HOOK_3\s*={2,}([\s\S]*?)(?=={2,}\s*(?:LONG_FORM|META)\s*={2,}|$)/i)?.[1] || "").trim();
-    const longForm = (mainPart.match(/={2,}\s*LONG_FORM\s*={2,}([\s\S]*?)(?=={2,}\s*META\s*={2,}|$)/i)?.[1] || "").trim();
-    const metaRaw = (mainPart.match(/={2,}\s*META\s*={2,}([\s\S]*)$/i)?.[1] || "").trim();
-
-    const cleanHook = (s) => s.replace(/^["'“”]+|["'“”]+$/g, "").replace(/\s+/g, " ").trim();
-    const mkHook = (angle, raw) => {
-      const t = cleanHook(raw);
-      return { angle, label: angle, type: angle, text: t, copy: t, hook: t };
-    };
-    const hooks = [
-      mkHook("CONTRARIAN / TENSION", h1),
-      mkHook("MECHANISM / CONCRETE VALUE", h2),
-      mkHook("COST-OF-INACTION / PAYOFF", h3)
-    ].filter((h) => h.text.length > 0);
-
-    const product = (metaRaw.match(/Product\s*:\s*(.+)/i)?.[1] || "").trim();
-    const targetAudience = (metaRaw.match(/Audience\s*:\s*(.+)/i)?.[1] || "").trim();
-    const recLine = (metaRaw.match(/Recommended Format\s*:\s*(.+)/i)?.[1] || "").trim();
-    const recParts = recLine.split(/\s+[—-]\s+/);
-    const recommendedFormat = (recParts[0] || "").trim();
-    const recommendedFormatReason = (recParts.slice(1).join(" — ") || "").trim();
-
-    const combinedCopy = longForm
-      ? `${hooks.map((h) => `**${h.angle}:** ${h.text}`).join("\n\n")}\n\n---\n\n${longForm}`
-      : hooks[0]?.text || mainPart;
-
-    return {
-      copy: combinedCopy,
-      hooks,
-      longForm,
-      product,
-      targetAudience,
-      recommendedFormat,
-      recommendedFormatReason,
-      insights: insights.length
-        ? insights
-        : [
-            "**Hook Structure:** Rebuilt into three distinct performance angles (tension, mechanism, cost-of-inaction).",
-            "**Cliché Removal:** Cut generic yes/no openers and feature-dump phrasing."
-          ]
-    };
-  }
-
-  if (domain === "branding_messaging") {
-    const positioning = (mainPart.match(/={2,}\s*POSITIONING\s*={2,}([\s\S]*?)(?=={2,}\s*TAGLINE\s*={2,}|$)/i)?.[1] || "").trim();
-    const tagline = (mainPart.match(/={2,}\s*TAGLINE\s*={2,}([\s\S]*?)(?=={2,}\s*BIO\s*={2,}|$)/i)?.[1] || "").trim().replace(/^["'“”]+|["'“”]+$/g, "");
-    const bio = (mainPart.match(/={2,}\s*BIO\s*={2,}([\s\S]*)$/i)?.[1] || "").trim();
-
-    return {
-      copy: [positioning, tagline, bio].filter(Boolean).join("\n\n"),
-      positioning,
-      tagline,
-      bio,
-      insights: insights.length
-        ? insights
-        : ["**Brand Differentiation:** Anchored positioning and tagline in concrete refusal of category clichés."]
-    };
-  }
-
   return {
     copy: mainPart,
     insights: insights.length
       ? insights
       : [
           "**Editorial Guardrails:** Stripped generic AI filler and unverified hype claims.",
-          "**Readability & Flow:** Tightened paragraph cadence for skeptical 30+ readers.",
-          "**Mode Formatting:** Structured cleanly for the selected " + mode + " deliverable."
+          "**Readability & Flow:** Tightened phrasing for skeptical 30+ readers.",
+          mode === "hooks"
+            ? "**7-Framework Coverage:** Rewritten across PAS, AIDA, BAB, HSO, 4U, Curiosity Gap, and Contrarian Insight."
+            : "**Editorial Cadence:** Built cohesive long-form flow with a calm, specific next step."
         ]
   };
 }
 
 function optionBPassesStage1(parsed, domain, mode, payload) {
-  const textToScan =
-    domain === "performance"
-      ? (parsed.hooks || []).map((h) => h.text).join(" ") + " " + (parsed.longForm || "")
-      : domain === "branding_messaging"
-      ? [parsed.positioning, parsed.tagline, parsed.bio].join(" ")
-      : parsed.copy || "";
-
-  const clean = textToScan.trim();
-  if (clean.length < 40) {
+  const body = (parsed.copy || "").trim();
+  if (body.length < 80) {
     return { pass: false, reason: "Too short or empty" };
   }
 
-  // Slop check across all domains
   for (const re of OPTION_B_SLOP_PATTERNS) {
-    const m = clean.match(re);
+    const m = body.match(re);
     if (m) {
-      return { pass: false, reason: `Cliché detected ("${m[0].slice(0, 28)}")` };
+      return { pass: false, reason: `Cliché detected ("${m[0].slice(0, 26)}")` };
     }
   }
 
-  if (domain === "performance") {
-    const hooks = parsed.hooks || [];
-    if (hooks.length < 3) {
-      return { pass: false, reason: `Only ${hooks.length}/3 hooks parsed` };
-    }
-    const cap = optionBExtractCharCap(payload);
-    for (let i = 0; i < hooks.length; i++) {
-      const t = hooks[i].text;
-      if (t.length < 25) return { pass: false, reason: `Hook ${i + 1} too short` };
-      if (t.length > cap + 25) return { pass: false, reason: `Hook ${i + 1} exceeded ${cap}-char cap (${t.length})` };
-      if (!OPTION_B_CLEAN_END_CHARS.has(t.charAt(t.length - 1))) {
-        return { pass: false, reason: `Hook ${i + 1} cut off mid-sentence` };
+  // Finance Idea Only gate: block unrequested return percentages
+  if (domain === "finance") {
+    const finCfg = optionBResolveFinanceStatConfig(payload);
+    if (finCfg.statMode === "idea_only") {
+      const origStr = JSON.stringify(payload || "");
+      const pctMatches = body.match(/\b\d+(?:\.\d+)?(?:\s*[-–]\s*\d+(?:\.\d+)?)?\s*%/g) || [];
+      for (const pct of pctMatches) {
+        if (!origStr.includes(pct.replace(/\s+/g, "")) && !origStr.includes(pct)) {
+          return { pass: false, reason: `Unrequested stat (${pct}) in Idea Only mode` };
+        }
       }
     }
-    return { pass: true, reason: "ok" };
   }
 
-  if (domain === "branding_messaging") {
-    if (!parsed.positioning || parsed.positioning.length < 40) {
-      return { pass: false, reason: "Missing positioning line" };
-    }
-    if (!parsed.tagline || parsed.tagline.split(/\s+/).length > 9) {
-      return { pass: false, reason: "Tagline missing or >7 words" };
-    }
-    if (!parsed.bio || parsed.bio.length < 50) {
-      return { pass: false, reason: "Missing brand bio" };
-    }
-    return { pass: true, reason: "ok" };
-  }
-
-  // Finance / Medicine / Fashion checks
-  const body = (parsed.copy || "").trim();
-  if (body.length < 90) return { pass: false, reason: "Copy too short" };
   const lastChar = body.charAt(body.length - 1);
   if (!OPTION_B_CLEAN_END_CHARS.has(lastChar)) {
     return { pass: false, reason: "Abrupt cutoff before sentence end" };
   }
+
   const boldMarkers = (body.match(/\*\*/g) || []).length;
   if (boldMarkers % 2 !== 0) {
     return { pass: false, reason: "Unclosed bold markdown" };
   }
+
   if (mode === "hooks") {
-    const hookCount = (body.match(/hook:/gi) || []).length;
-    if (hookCount < 5) {
-      return { pass: false, reason: `Only ${hookCount} hooks found` };
+    const fwMatches = [
+      /\bPAS\b/i,
+      /\bAIDA\b/i,
+      /Before[-\s]After[-\s]Bridge|\bBAB\b/i,
+      /Hook[-\s]Story[-\s]Offer|\bHSO\b/i,
+      /\b4U\b/i,
+      /Curiosity/i,
+      /Contrarian/i
+    ].filter((rx) => rx.test(body)).length;
+    if (fwMatches < 5) {
+      return { pass: false, reason: `Only ${fwMatches}/7 hook frameworks labeled` };
     }
   }
-  if (mode === "both") {
-    const hookCount = (body.match(/hook:/gi) || []).length;
-    if (hookCount < 4) {
-      return { pass: false, reason: `Missing hooks section in Both mode` };
-    }
-  }
+
   return { pass: true, reason: "ok" };
 }
 
-async function optionBRunLlamaJudge(env, parsed, domain, mode) {
-  const sample =
-    domain === "performance"
-      ? (parsed.hooks || []).map((h, i) => `Hook ${i + 1}: ${h.text}`).join("\n")
-      : domain === "branding_messaging"
-      ? `Positioning: ${parsed.positioning}\nTagline: ${parsed.tagline}\nBio: ${parsed.bio}`
-      : (parsed.copy || "").slice(0, 5000);
+async function optionBRunLlamaJudge(env, parsed, domain, mode, payload) {
+  let extraRule = "";
+  if (domain === "finance") {
+    const finCfg = optionBResolveFinanceStatConfig(payload);
+    if (finCfg.statMode === "idea_only") {
+      extraRule = "\n4) Idea Only mode: FAIL if copy invents external statistics or return percentages.";
+    }
+  }
 
   const judgePrompt = `You are a strict copy QA gate. Inspect ONLY:
-1) Grammar and sentence syntax cleanliness
-2) No unfinished/truncated thoughts or leaked prompt markers (===)
-3) Formatting matches ${domain} (${mode}) and avoids generic AI brochure clichés.
+1) Clean grammar and sentence syntax
+2) No truncated thoughts or leaked === markers
+3) Matches ${domain} (${mode}) without generic AI brochure clichés.${extraRule}
 Reply with strictly ONE line:
 PASS
 or
@@ -370,22 +325,18 @@ FAIL: <max 7 words>`;
     const res = await env.AI.run(OPTION_B_JUDGE_MODEL, {
       messages: [
         { role: "system", content: judgePrompt },
-        { role: "user", content: sample }
+        { role: "user", content: (parsed.copy || "").slice(0, 5000) }
       ],
       temperature: 0,
-      max_tokens: 20
+      max_tokens: 20,
+      stream: false
     });
-    const raw = String(
-      res?.response ??
-      res?.choices?.[0]?.message?.content ??
-      res?.result ??
-      ""
-    ).trim();
+    const raw = optionBExtractModelText(res);
     if (/^PASS\b/i.test(raw)) return { pass: true, reason: "ok" };
     if (/^FAIL\b/i.test(raw)) {
       return {
         pass: false,
-        reason: raw.replace(/^FAIL\s*:?\s*/i, "").trim() || "Failed Llama QA check"
+        reason: raw.replace(/^FAIL\s*:?\s*/i, "").trim() || "Failed Llama QA"
       };
     }
     return { pass: true, reason: "judge-fallback-pass" };
@@ -397,184 +348,9 @@ FAIL: <max 7 words>`;
 async function optionBEvaluateDraft(env, parsed, domain, mode, payload) {
   const s1 = optionBPassesStage1(parsed, domain, mode, payload);
   if (!s1.pass) return { pass: false, stage: "js-gate", reason: s1.reason };
-  const s2 = await optionBRunLlamaJudge(env, parsed, domain, mode);
+  const s2 = await optionBRunLlamaJudge(env, parsed, domain, mode, payload);
   if (!s2.pass) return { pass: false, stage: "llama-judge", reason: s2.reason };
   return { pass: true, stage: "passed", reason: "ok" };
-}
-
-function optionBExtractSseDelta(rawPayload) {
-  if (!rawPayload || rawPayload === "[DONE]") return "";
-  try {
-    const parsed = JSON.parse(rawPayload);
-    // Prioritize actual content tokens; ignore reasoning_content so thinking doesn't leak
-    if (typeof parsed.response === "string" && parsed.response.length > 0) {
-      return parsed.response;
-    }
-    const deltaContent = parsed.choices?.[0]?.delta?.content;
-    if (typeof deltaContent === "string" && deltaContent.length > 0) {
-      return deltaContent;
-    }
-    const msgContent = parsed.choices?.[0]?.message?.content;
-    if (typeof msgContent === "string" && msgContent.length > 0) {
-      return msgContent;
-    }
-    const altText = parsed.delta?.text;
-    if (typeof altText === "string" && altText.length > 0) {
-      return altText;
-    }
-    return "";
-  } catch {
-    return "";
-  }
-}
-
-async function optionBStreamGemmaToText(env, systemPrompt, userPrompt, seedCfg, maxTokens, onDelta) {
-  const aiStream = await env.AI.run(OPTION_B_WRITER_MODEL, {
-    messages: [
-      { role: "system", content: systemPrompt },
-      { role: "user", content: userPrompt }
-    ],
-    seed: seedCfg.seed,
-    temperature: seedCfg.temp,
-    top_p: 0.92,
-    max_completion_tokens: maxTokens,
-    stream: true
-  });
-
-  if (!(aiStream instanceof ReadableStream)) {
-    const text = String(
-      aiStream?.response ??
-      aiStream?.choices?.[0]?.message?.content ??
-      aiStream?.result ??
-      ""
-    );
-    if (onDelta && text) onDelta(text);
-    return text;
-  }
-
-  const reader = aiStream.getReader();
-  const decoder = new TextDecoder();
-  let buffer = "";
-  let fullText = "";
-
-  while (true) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    buffer += decoder.decode(value, { stream: true });
-    const lines = buffer.split("\n");
-    buffer = lines.pop() || "";
-    for (const line of lines) {
-      const trimmed = line.trim();
-      if (!trimmed.startsWith("data:")) continue;
-      const payload = trimmed.slice(5).trim();
-      if (payload === "[DONE]") continue;
-      const piece = optionBExtractSseDelta(payload);
-      if (piece) {
-        fullText += piece;
-        if (onDelta) onDelta(piece);
-      }
-    }
-  }
-
-  const tail = buffer.trim();
-  if (tail.startsWith("data:")) {
-    const piece = optionBExtractSseDelta(tail.slice(5).trim());
-    if (piece) {
-      fullText += piece;
-      if (onDelta) onDelta(piece);
-    }
-  }
-
-  return fullText;
-}
-
-function optionBSseChunk(encoder, eventName, dataObj) {
-  return encoder.encode(`event: ${eventName}\ndata: ${JSON.stringify(dataObj)}\n\n`);
-}
-
-async function handleOptionBStreamPrimary(request, env) {
-  let body;
-  try {
-    body = await request.json();
-  } catch {
-    return new Response(JSON.stringify({ error: "Invalid JSON body" }), {
-      status: 400,
-      headers: { ...OPTION_B_CORS_HEADERS, "Content-Type": "application/json" }
-    });
-  }
-
-  const domain = String(body.domain || "finance").toLowerCase();
-  const mode = String(body.mode || "both").toLowerCase();
-  const payload = body.payload ?? body.prompt ?? "";
-  const userBrief = optionBFormatUserBrief(domain, payload);
-  if (!userBrief) {
-    return new Response(JSON.stringify({ error: "Missing prompt/payload" }), {
-      status: 400,
-      headers: { ...OPTION_B_CORS_HEADERS, "Content-Type": "application/json" }
-    });
-  }
-
-  const seedIdx = Math.max(0, Math.min(OPTION_B_SEEDS.length - 1, Number(body.seedIndex) || 0));
-  const seedCfg = OPTION_B_SEEDS[seedIdx];
-  const maxTokens = Number(body.maxTokens) || (mode === "hooks" ? 1600 : 2400);
-  const systemPrompt = optionBBuildSystemPrompt(domain, mode, payload, seedCfg);
-  const encoder = new TextEncoder();
-
-  const stream = new ReadableStream({
-    async start(controller) {
-      try {
-        controller.enqueue(optionBSseChunk(encoder, "meta", { slot: 1, seed: seedCfg.seed, mode, domain }));
-        let streamedVisible = "";
-        let hitInsights = false;
-        const fullText = await optionBStreamGemmaToText(
-          env,
-          systemPrompt,
-          userBrief,
-          seedCfg,
-          maxTokens,
-          (delta) => {
-            streamedVisible += delta;
-            if (!hitInsights && /={2,}\s*INSIGHTS\s*={2,}/i.test(streamedVisible)) {
-              hitInsights = true;
-            }
-            if (!hitInsights) {
-              controller.enqueue(optionBSseChunk(encoder, "delta", { text: delta }));
-            }
-          }
-        );
-
-        const parsed = optionBParseStructuredOutput(fullText, domain, mode);
-        const verdict = await optionBEvaluateDraft(env, parsed, domain, mode, payload);
-
-        controller.enqueue(
-          optionBSseChunk(encoder, "verdict", {
-            slot: 1,
-            seed: seedCfg.seed,
-            pass: verdict.pass,
-            stage: verdict.stage,
-            reason: verdict.reason,
-            draft: { ...parsed, seed: seedCfg.seed }
-          })
-        );
-      } catch (err) {
-        controller.enqueue(
-          optionBSseChunk(encoder, "error", { message: err?.message || "Primary stream error" })
-        );
-      } finally {
-        controller.close();
-      }
-    }
-  });
-
-  return new Response(stream, {
-    headers: {
-      ...OPTION_B_CORS_HEADERS,
-      "Content-Type": "text/event-stream; charset=utf-8",
-      "Cache-Control": "no-cache",
-      "X-Seed": String(seedCfg.seed),
-      "X-Slot": "1"
-    }
-  });
 }
 
 async function handleOptionBGenerateSeed(request, env) {
@@ -582,38 +358,61 @@ async function handleOptionBGenerateSeed(request, env) {
   try {
     body = await request.json();
   } catch {
-    return new Response(JSON.stringify({ error: "Invalid JSON body" }), {
+    return new Response(JSON.stringify({ ok: false, error: "Invalid JSON body" }), {
       status: 400,
       headers: { ...OPTION_B_CORS_HEADERS, "Content-Type": "application/json" }
     });
   }
 
   const domain = String(body.domain || "finance").toLowerCase();
-  const mode = String(body.mode || "both").toLowerCase();
+  const mode = body.mode === "hooks" ? "hooks" : "long";
   const payload = body.payload ?? body.prompt ?? "";
   const userBrief = optionBFormatUserBrief(domain, payload);
   if (!userBrief) {
-    return new Response(JSON.stringify({ error: "Missing prompt/payload" }), {
+    return new Response(JSON.stringify({ ok: false, error: "Missing prompt/payload" }), {
       status: 400,
       headers: { ...OPTION_B_CORS_HEADERS, "Content-Type": "application/json" }
     });
   }
 
-  const seedIdx = Math.max(0, Math.min(OPTION_B_SEEDS.length - 1, Number(body.seedIndex) || 1));
+  const seedIdx = Math.max(0, Math.min(OPTION_B_SEEDS.length - 1, Number(body.seedIndex) || 0));
   const seedCfg = OPTION_B_SEEDS[seedIdx];
-  const maxTokens = Number(body.maxTokens) || (mode === "hooks" ? 1600 : 2400);
+  const maxTokens = Number(body.maxTokens) || (mode === "hooks" ? 3000 : 3200);
   const systemPrompt = optionBBuildSystemPrompt(domain, mode, payload, seedCfg);
 
   try {
-    const fullText = await optionBStreamGemmaToText(
-      env,
-      systemPrompt,
-      userBrief,
-      seedCfg,
-      maxTokens,
-      null
-    );
-    const parsed = optionBParseStructuredOutput(fullText, domain, mode);
+    // Non-streaming JSON call (`stream: false`) for rock-solid reliability on Workers AI
+    const aiRes = await env.AI.run(OPTION_B_WRITER_MODEL, {
+      messages: [
+        { role: "system", content: systemPrompt },
+        { role: "user", content: userBrief }
+      ],
+      seed: seedCfg.seed,
+      temperature: seedCfg.temp,
+      top_p: 0.92,
+      max_completion_tokens: maxTokens,
+      stream: false
+    });
+
+    const fullText = optionBExtractModelText(aiRes);
+    if (!fullText) {
+      return new Response(
+        JSON.stringify({
+          ok: false,
+          seed: seedCfg.seed,
+          seedIndex: seedIdx,
+          pass: false,
+          stage: "empty-response",
+          reason: "Model returned empty content"
+        }),
+        {
+          status: 200,
+          headers: { ...OPTION_B_CORS_HEADERS, "Content-Type": "application/json" }
+        }
+      );
+    }
+
+    const parsed = optionBParseStructuredOutput(fullText, mode);
     const verdict = await optionBEvaluateDraft(env, parsed, domain, mode, payload);
 
     return new Response(
@@ -624,7 +423,7 @@ async function handleOptionBGenerateSeed(request, env) {
         pass: verdict.pass,
         stage: verdict.stage,
         reason: verdict.reason,
-        draft: { ...parsed, seed: seedCfg.seed }
+        draft: { ...parsed, seed: seedCfg.seed, verified: verdict.pass }
       }),
       {
         headers: {
@@ -655,23 +454,13 @@ async function handleOptionBGenerateSeed(request, env) {
 
 
 
+
 export default {
   async fetch(request, env, ctx) {
     // --- WRITING_AI_OPTION_B_ROUTES ---
     const __waUrl = new URL(request.url);
-    const __waPaths = new Set([
-      "/stream-primary",
-      "/optionb/stream-primary",
-      "/optionb/generate-seed"
-    ]);
-    if (request.method === "OPTIONS" && __waPaths.has(__waUrl.pathname)) {
+    if (request.method === "OPTIONS" && __waUrl.pathname === "/optionb/generate-seed") {
       return new Response(null, { status: 204, headers: OPTION_B_CORS_HEADERS });
-    }
-    if (
-      request.method === "POST" &&
-      (__waUrl.pathname === "/optionb/stream-primary" || __waUrl.pathname === "/stream-primary")
-    ) {
-      return handleOptionBStreamPrimary(request, env);
     }
     if (request.method === "POST" && __waUrl.pathname === "/optionb/generate-seed") {
       return handleOptionBGenerateSeed(request, env);

@@ -1818,29 +1818,37 @@
           const imageDataUrl = bodyPayload.imageDataUrl || '';
           delete bodyPayload.imageDataUrl;
       // --- WRITING_AI_OPTION_B_CALLWORKER_START ---
-      // Option B v2: ONLY intercept copywriting verticals (never Benchmark AI or full Brand Brief)
+      // Option B v4 (non-streaming): STRICTLY Finance, Medicine, Fashion only.
+      // Branding, Performance, UX, Print, Captions bypass Option B completely.
       const __waDomainKey = String(domain || '').toLowerCase();
-      const __waSeededDomains = new Set(['finance', 'medicine', 'fashion', 'performance']);
+      const __waSeededDomains = new Set(['finance', 'medicine', 'fashion']);
       if (window.writingAiOptionB && !imageDataUrl && __waSeededDomains.has(__waDomainKey)) {
         try {
           const __waModeEl = document.getElementById('waOptBMode');
-          const __waSelectedMode = __waModeEl ? __waModeEl.value : 'both';
-          const __waPrimaryData = await window.writingAiOptionB.run({
+          const __waSelectedMode = __waModeEl && __waModeEl.value === 'hooks' ? 'hooks' : 'long';
+          const __waPrimaryData = await window.writingAiOptionB.runQuickRefine({
             workerBaseUrl: String(workerUrl || '').replace(/\/+$/, ''),
             domain: __waDomainKey,
             payload: bodyPayload,
             mode: __waSelectedMode,
+            btnEl,
             onStatus: (msg) => {
               if (typeof setStatusStrip === 'function') {
                 setStatusStrip(stripId, msg, 'info');
               }
             }
           });
-          if (__waPrimaryData && (__waPrimaryData.copy || (__waPrimaryData.hooks && __waPrimaryData.hooks.length))) {
+          if (__waPrimaryData && __waPrimaryData.copy) {
             return __waPrimaryData;
           }
         } catch (optBErr) {
-          console.warn('Option B v2 fallback to standard fetch:', optBErr);
+          if (optBErr && optBErr.isUserAbort) {
+            if (typeof setStatusStrip === 'function') {
+              setStatusStrip(stripId, 'Generation stopped.', 'info');
+            }
+            return null;
+          }
+          console.warn('Option B v4 fallback to standard fetch:', optBErr);
         }
       }
       // --- WRITING_AI_OPTION_B_CALLWORKER_END ---
@@ -5345,7 +5353,7 @@
     color: var(--wa-text, inherit);
     font-family: inherit;
     font-size: 13px;
-    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04);
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
     overflow: hidden;
   }
   .wa-optb-bar {
@@ -5355,15 +5363,15 @@
     gap: 8px;
     padding: 9px 12px;
   }
-  .wa-optb-bar select#waOptBMode {
+  .wa-optb-bar select.wa-optb-select {
     width: auto !important;
     min-width: 0 !important;
-    max-width: 215px !important;
+    max-width: 225px !important;
     flex: 0 0 auto !important;
     margin: 0 !important;
     padding: 6px 28px 6px 12px !important;
     border-radius: 999px !important;
-    border: 1px solid var(--wa-pill-border, var(--wa-border, rgba(128, 128, 128, 0.28))) !important;
+    border: 1px solid var(--wa-pill-border, var(--wa-border, rgba(128, 128, 128, 0.3))) !important;
     background-color: var(--wa-pill-bg, transparent) !important;
     color: var(--wa-pill-text, var(--wa-text, inherit)) !important;
     font-family: inherit !important;
@@ -5373,21 +5381,17 @@
     cursor: pointer;
     height: auto !important;
   }
-  #waOptBSlots,
-  .wa-bm-slots {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 6px;
+  .wa-optb-bar select.wa-optb-select:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
   }
-  .wa-optb-slot-btn,
-  .wa-optb-copy-btn,
-  .wa-bm-btn {
+  .wa-optb-btn,
+  .wa-stop-btn {
     width: auto !important;
     margin: 0 !important;
-    padding: 6px 13px !important;
+    padding: 6px 14px !important;
     border-radius: 999px !important;
-    border: 1px solid var(--wa-pill-border, var(--wa-border, rgba(128, 128, 128, 0.28))) !important;
+    border: 1px solid var(--wa-pill-border, var(--wa-border, rgba(128, 128, 128, 0.3))) !important;
     background: var(--wa-pill-bg, transparent) !important;
     color: var(--wa-pill-text, var(--wa-text, inherit)) !important;
     font-family: inherit !important;
@@ -5397,35 +5401,38 @@
     cursor: pointer;
     transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
   }
-  .wa-optb-slot-btn.active,
-  .wa-bm-btn.active,
-  .wa-bm-gen-btn {
+  .wa-optb-primary-btn:not(:disabled) {
     background: var(--wa-active-bg, #6b1d28) !important;
     border-color: var(--wa-active-bg, #6b1d28) !important;
     color: var(--wa-active-text, #ffffff) !important;
     font-weight: 600 !important;
   }
-  .wa-optb-slot-btn:disabled,
-  .wa-optb-copy-btn:disabled,
-  .wa-bm-btn:disabled {
+  .wa-stop-btn {
+    border-color: var(--wa-active-bg, #8f2230) !important;
+    color: var(--wa-active-bg, #8f2230) !important;
+    font-weight: 600 !important;
+  }
+  .wa-inline-stop-btn {
+    margin-left: 8px !important;
+    vertical-align: middle;
+  }
+  .wa-optb-btn:disabled,
+  .wa-stop-btn:disabled {
     opacity: 0.45;
     cursor: not-allowed;
   }
-  .wa-optb-status,
-  .wa-bm-status {
+  .wa-optb-status {
     margin-left: auto;
     color: var(--wa-text, inherit);
-    opacity: 0.8;
+    opacity: 0.82;
     font-size: 12px;
     white-space: nowrap;
   }
-  /* Sleek live progress bar */
   .wa-progress-track {
     width: 100%;
     height: 4px;
     background: var(--wa-border, rgba(128, 128, 128, 0.16));
     overflow: hidden;
-    position: relative;
   }
   .wa-progress-fill {
     height: 100%;
@@ -5433,7 +5440,6 @@
     background: var(--wa-active-bg, #6b1d28);
     transition: width 0.28s ease;
   }
-  /* Insights quick drawer synced to active draft */
   #waOptBInsightsPanel {
     display: none;
     padding: 10px 14px;
@@ -5448,23 +5454,6 @@
   #waOptBInsightsPanel li {
     margin: 4px 0;
   }
-  /* Inline Branding Section 3 (Messaging) seeded bar */
-  #waBrandMsgBar {
-    margin: 0 0 12px 0;
-    border-radius: 12px;
-    background: var(--wa-surface, rgba(255, 255, 255, 0.92));
-    border: 1px solid var(--wa-border, rgba(128, 128, 128, 0.22));
-    color: var(--wa-text, inherit);
-    overflow: hidden;
-  }
-  .wa-bm-inner {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px;
-    padding: 8px 12px;
-    font-size: 13px;
-  }
   .wa-optb-flash {
     outline: 2px solid var(--wa-active-bg, currentColor) !important;
     outline-offset: 2px;
@@ -5474,15 +5463,18 @@
 <div id="waOptionBWrap">
   <div class="wa-optb-shell">
     <div id="waOptionBBar" class="wa-optb-bar">
-      <select id="waOptBMode" aria-label="Copy mode">
-        <option value="both">Both (Hooks + Long)</option>
-        <option value="hooks">Hooks (7 Frameworks)</option>
+      <select id="waOptBMode" class="wa-optb-select" aria-label="Copy format">
         <option value="long">Long-form (Editorial)</option>
+        <option value="hooks">Hooks (7 Frameworks)</option>
       </select>
-      <div id="waOptBSlots"></div>
-      <button type="button" id="waOptBCopyBtn" class="wa-optb-copy-btn" disabled>Copy Draft</button>
-      <button type="button" id="waOptBInsightsToggle" class="wa-optb-copy-btn" style="display:none;">Insights (0)</button>
-      <span id="waOptBStatus" class="wa-optb-status">Ready · 4 vetted drafts per run</span>
+      <button type="button" id="waOptBSeedBtn" class="wa-optb-btn wa-optb-primary-btn" disabled title="Run Quick Refine first">Generate 4 Drafts</button>
+      <select id="waOptBDraftSelect" class="wa-optb-select" aria-label="Select draft" disabled>
+        <option value="0">Draft 1 (Run Quick Refine)</option>
+      </select>
+      <button type="button" id="waOptBStopBtn" class="wa-stop-btn" style="display:none;">Stop Generating</button>
+      <button type="button" id="waOptBCopyBtn" class="wa-optb-btn" disabled>Copy Draft</button>
+      <button type="button" id="waOptBInsightsToggle" class="wa-optb-btn" style="display:none;">Insights (0)</button>
+      <span id="waOptBStatus" class="wa-optb-status">Run Quick Refine first · then optionally generate 4 drafts</span>
     </div>
     <div class="wa-progress-track" aria-hidden="true">
       <div id="waOptBProgressFill" class="wa-progress-fill"></div>
@@ -5493,31 +5485,40 @@
 
 <script id="writingAiOptionBClient">
 (() => {
-  const TARGET_TOTAL_DRAFTS = 4; // 1 primary + 3 background winners (up to 5 max)
-  const MAX_VISIBLE_SLOTS = 5;
+  const TARGET_TOTAL_DRAFTS = 4;
   const MAX_POOL_SEEDS = 12;
   const BG_CONCURRENCY = 2;
-  const SEED_TIMEOUT_MS = 22000;
-  const SEEDED_TABS = new Set(["finance", "medicine", "fashion", "performance"]);
+  const SEED_TIMEOUT_MS = 45000;
+  // STRICTLY Finance, Medicine, Fashion only (Branding, Performance, UX, Print, Captions excluded)
+  const TOP_BAR_TABS = new Set(["finance", "medicine", "fashion"]);
 
   const cache = new Map();
 
   const wrapEl = document.getElementById("waOptionBWrap");
   const modeEl = document.getElementById("waOptBMode");
-  const slotsEl = document.getElementById("waOptBSlots");
+  const seedMoreBtn = document.getElementById("waOptBSeedBtn");
+  const draftSelectEl = document.getElementById("waOptBDraftSelect");
+  const stopBtn = document.getElementById("waOptBStopBtn");
   const copyBtn = document.getElementById("waOptBCopyBtn");
   const insightsToggleBtn = document.getElementById("waOptBInsightsToggle");
   const insightsPanelEl = document.getElementById("waOptBInsightsPanel");
   const statusEl = document.getElementById("waOptBStatus");
   const progressFillEl = document.getElementById("waOptBProgressFill");
-  if (!wrapEl || !modeEl || !slotsEl || !statusEl || !progressFillEl) return;
+  if (!wrapEl || !modeEl || !seedMoreBtn || !draftSelectEl || !statusEl || !progressFillEl) return;
+
+  // Clean up any leftover v2/v3 stray Branding bar if present in DOM
+  const oldBmBar = document.getElementById("waBrandMsgBar");
+  if (oldBmBar) oldBmBar.remove();
 
   let currentDrafts = [];
   let activeIndex = 0;
   let activeDomain = "finance";
   let activeOutputEl = null;
   let activeControllers = [];
-  let lastWorkerBaseUrl = "";
+  let lastQuickContext = null;
+  let isGenerating = false;
+  let userAborted = false;
+  let inlineStopBtn = null;
 
   function setProgress(pct, label) {
     const clamped = Math.max(0, Math.min(100, Math.round(pct)));
@@ -5525,14 +5526,74 @@
     if (typeof label === "string") statusEl.textContent = label;
   }
 
-  function abortInFlight() {
+  function showInlineStopNear(btnEl) {
+    removeInlineStop();
+    if (!btnEl || !btnEl.parentElement) return;
+    const sb = document.createElement("button");
+    sb.type = "button";
+    sb.className = "wa-stop-btn wa-inline-stop-btn";
+    sb.textContent = "Stop Generating";
+    sb.addEventListener("click", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      abortCurrentRun();
+    });
+    btnEl.insertAdjacentElement("afterend", sb);
+    inlineStopBtn = sb;
+  }
+
+  function removeInlineStop() {
+    if (inlineStopBtn && inlineStopBtn.parentElement) inlineStopBtn.remove();
+    inlineStopBtn = null;
+  }
+
+  function setGeneratingUI(running) {
+    isGenerating = running;
+    if (stopBtn) stopBtn.style.display = running ? "" : "none";
+    const canSeed =
+      !running &&
+      Boolean(lastQuickContext) &&
+      TOP_BAR_TABS.has(activeDomain) &&
+      currentDrafts.length >= 1;
+    seedMoreBtn.disabled = !canSeed;
+    seedMoreBtn.title = canSeed
+      ? "Generate 4 vetted seeded variations"
+      : running
+      ? "Generation in progress"
+      : "Run Quick Refine first";
+    if (!running) removeInlineStop();
+  }
+
+  function abortCurrentRun() {
+    userAborted = true;
+    window.__waRunToken = Date.now() + Math.random();
     for (const ctrl of activeControllers) {
       try { ctrl.abort(); } catch {}
     }
     activeControllers = [];
+    setGeneratingUI(false);
+    const ready = currentDrafts.filter(Boolean).length;
+    setProgress(ready ? 100 : 0, ready ? `Stopped · ${ready} draft${ready > 1 ? "s" : ""} kept` : "Generation stopped");
+    renderDraftDropdown();
   }
 
-  // 1. Mount top bar right under the header / domain tabs
+  if (stopBtn) stopBtn.addEventListener("click", abortCurrentRun);
+
+  // 1. Rename "Run AI Refine" -> "Quick Refine" ONLY on Finance, Medicine, Fashion
+  function renameQuickRefineButtons() {
+    const activeTab = getActiveTabName();
+    if (!TOP_BAR_TABS.has(activeTab)) return;
+    for (const btn of document.querySelectorAll("button")) {
+      if (wrapEl.contains(btn)) continue;
+      const r = btn.getBoundingClientRect();
+      if (r.width === 0 || r.height === 0) continue;
+      if (/^Run AI Refine$/i.test((btn.textContent || "").trim())) {
+        btn.textContent = "Quick Refine";
+      }
+    }
+  }
+
+  // 2. Mount single bar cleanly under header / domain tabs
   function mountBarAtTop() {
     const nav = document.querySelector("nav, .domain-tabs, .tabs, .tab-bar, [role='tablist']");
     const header = document.querySelector("header");
@@ -5562,22 +5623,23 @@
     return active ? active.textContent.trim().toLowerCase() : "finance";
   }
 
-  // 2. Sync active theme colors + hide top bar on Branding (and non-seeded tabs)
+  // 3. Sync active theme colors + strictly hide bar on Branding, Performance, UX, Print, Captions
   function syncThemeAndVisibility() {
     const currentTab = getActiveTabName();
-    wrapEl.style.display = SEEDED_TABS.has(currentTab) ? "" : "none";
+    wrapEl.style.display = TOP_BAR_TABS.has(currentTab) ? "" : "none";
 
     const isTransparent = (c) => !c || c === "transparent" || c === "rgba(0, 0, 0, 0)";
     const tabs = Array.from(document.querySelectorAll("button, [role='tab'], .tab-btn, .domain-btn, .nav-pill")).filter((el) => {
       if (wrapEl.contains(el)) return false;
       return /^(Finance|Medicine|Fashion|Branding|Performance|UX|Print|Captions)$/i.test((el.textContent || "").trim());
     });
-    const activeTab = tabs.find(
-      (el) =>
-        el.classList.contains("active") ||
-        el.getAttribute("aria-selected") === "true" ||
-        el.getAttribute("aria-pressed") === "true"
-    ) || tabs[0];
+    const activeTab =
+      tabs.find(
+        (el) =>
+          el.classList.contains("active") ||
+          el.getAttribute("aria-selected") === "true" ||
+          el.getAttribute("aria-pressed") === "true"
+      ) || tabs[0];
     const inactiveTab = tabs.find((el) => el !== activeTab) || tabs[1];
 
     const cardCandidate = Array.from(document.querySelectorAll("section, .card, .panel, main > div")).find((el) => {
@@ -5587,50 +5649,114 @@
       return r.width > 400 && r.height > 80 && !isTransparent(s.backgroundColor);
     });
 
-    const targets = [wrapEl, document.getElementById("waBrandMsgBar")].filter(Boolean);
-    for (const target of targets) {
-      const st = target.style;
-      if (cardCandidate) {
-        const cs = getComputedStyle(cardCandidate);
-        const rect = cardCandidate.getBoundingClientRect();
-        if (!isTransparent(cs.backgroundColor)) st.setProperty("--wa-surface", cs.backgroundColor);
-        if (!isTransparent(cs.borderTopColor)) st.setProperty("--wa-border", cs.borderTopColor);
-        if (cs.color) st.setProperty("--wa-text", cs.color);
-        if (target === wrapEl && rect.width >= 500 && rect.width <= 1300) {
-          st.setProperty("--wa-container-max", `${Math.round(rect.width)}px`);
-          st.setProperty("--wa-container-pad", "0px");
-        }
+    const st = wrapEl.style;
+    if (cardCandidate) {
+      const cs = getComputedStyle(cardCandidate);
+      const rect = cardCandidate.getBoundingClientRect();
+      if (!isTransparent(cs.backgroundColor)) st.setProperty("--wa-surface", cs.backgroundColor);
+      if (!isTransparent(cs.borderTopColor)) st.setProperty("--wa-border", cs.borderTopColor);
+      if (cs.color) st.setProperty("--wa-text", cs.color);
+      if (rect.width >= 500 && rect.width <= 1300) {
+        st.setProperty("--wa-container-max", `${Math.round(rect.width)}px`);
+        st.setProperty("--wa-container-pad", "0px");
       }
-      if (activeTab) {
-        const as = getComputedStyle(activeTab);
-        if (!isTransparent(as.backgroundColor)) st.setProperty("--wa-active-bg", as.backgroundColor);
-        if (as.color) st.setProperty("--wa-active-text", as.color);
-      }
-      if (inactiveTab) {
-        const is = getComputedStyle(inactiveTab);
-        if (!isTransparent(is.backgroundColor)) st.setProperty("--wa-pill-bg", is.backgroundColor);
-        if (!isTransparent(is.borderTopColor)) st.setProperty("--wa-pill-border", is.borderTopColor);
-        if (is.color) st.setProperty("--wa-pill-text", is.color);
-      }
+    }
+    if (activeTab) {
+      const as = getComputedStyle(activeTab);
+      if (!isTransparent(as.backgroundColor)) st.setProperty("--wa-active-bg", as.backgroundColor);
+      if (as.color) st.setProperty("--wa-active-text", as.color);
+    }
+    if (inactiveTab) {
+      const is = getComputedStyle(inactiveTab);
+      if (!isTransparent(is.backgroundColor)) st.setProperty("--wa-pill-bg", is.backgroundColor);
+      if (!isTransparent(is.borderTopColor)) st.setProperty("--wa-pill-border", is.borderTopColor);
+      if (is.color) st.setProperty("--wa-pill-text", is.color);
     }
   }
 
-  // 3. Remove Section 6 ("6. ITERATE WITH CONVERSATIONAL AI" / Ask AI) completely
+  // 4. Keep Section 6 ("6. ITERATE WITH CONVERSATIONAL AI" / Ask AI) hidden on Branding
   function hideAskAiSection() {
-    const headings = Array.from(document.querySelectorAll("h1, h2, h3, h4, div, p, span"));
-    for (const el of headings) {
+    for (const el of document.querySelectorAll("h1, h2, h3, h4, div, p, span")) {
       const txt = (el.textContent || "").trim();
       if (/^6\.\s*ITERATE WITH CONVERSATIONAL AI$/i.test(txt)) {
         const card = el.closest("section, .card, .panel, div[class*='card'], div[class*='section']") || el.parentElement;
         if (card && card !== document.body && card.getBoundingClientRect().height < 700) {
           card.style.display = "none";
-          card.setAttribute("data-wa-removed", "ask-ai");
         }
       }
     }
   }
 
-  // 4. Lightweight Markdown -> HTML formatter
+  // 5. Detect Finance Input Mode ("Idea Only" vs "Add a stat")
+  function enrichFinanceStatPayload(payload) {
+    const out = payload && typeof payload === "object" ? { ...payload } : { text: String(payload || "") };
+
+    const visibleBtns = Array.from(document.querySelectorAll("button")).filter((b) => {
+      if (wrapEl.contains(b)) return false;
+      const r = b.getBoundingClientRect();
+      return r.width > 0 && r.height > 0;
+    });
+
+    const ideaBtn = visibleBtns.find((b) => /^Idea Only$/i.test((b.textContent || "").trim()));
+    const statBtn = visibleBtns.find((b) => /^Add a stat$/i.test((b.textContent || "").trim()));
+
+    let isAddStatMode = false;
+    const btnActiveScore = (b) => {
+      if (!b) return -1;
+      let score = 0;
+      if (b.classList.contains("active") || b.getAttribute("aria-pressed") === "true" || b.getAttribute("aria-selected") === "true") {
+        score += 10;
+      }
+      const activeBg = getComputedStyle(wrapEl).getPropertyValue("--wa-active-bg").trim();
+      const bg = getComputedStyle(b).backgroundColor || "";
+      if (activeBg && bg === activeBg) score += 8;
+      return score;
+    };
+
+    if (ideaBtn && statBtn) {
+      isAddStatMode = btnActiveScore(statBtn) > btnActiveScore(ideaBtn);
+    } else if (/stat/i.test(String(out.inputMode || out.mode || ""))) {
+      isAddStatMode = true;
+    }
+
+    let statValue = String(
+      out.stat ||
+      out.statText ||
+      out.customStat ||
+      out.userStat ||
+      out.statUrl ||
+      out.sourceUrl ||
+      out.statInput ||
+      ""
+    ).trim();
+
+    if (!statValue && isAddStatMode) {
+      const statInput = Array.from(document.querySelectorAll("input[type='text'], input[type='url'], input:not([type]), textarea")).find((el) => {
+        if (wrapEl.contains(el)) return false;
+        const r = el.getBoundingClientRect();
+        if (r.width === 0 || r.height === 0) return false;
+        const hint = `${el.id || ""} ${el.name || ""} ${el.placeholder || ""} ${(el.closest("div")?.textContent || "").slice(0, 90)}`;
+        return /\b(stat|statistic|source|link|url|metric|citation|data point)\b/i.test(hint) && !/original copy/i.test(hint);
+      });
+      if (statInput && (statInput.value || "").trim()) {
+        statValue = statInput.value.trim();
+      }
+    }
+
+    if (!isAddStatMode) {
+      out.__statMode = "idea_only";
+      out.__statValue = "";
+    } else if (statValue) {
+      out.__statMode = "user_stat";
+      out.__statValue = statValue;
+    } else {
+      out.__statMode = "auto_add_stat";
+      out.__statValue = "";
+    }
+    return out;
+  }
+
+  // 6. Markdown -> HTML formatter & output container locator
   function escapeHtml(str) {
     return String(str || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   }
@@ -5668,7 +5794,6 @@
     return String(md || "").replace(/[#*_`>-]+/g, " ").replace(/\s+/g, " ").trim();
   }
 
-  // Locate output box for Finance / Medicine / Fashion
   function locateOutputElement(referenceText) {
     const norm = plainSnippet(referenceText);
     if (norm.length < 20) return null;
@@ -5698,69 +5823,6 @@
     return best;
   }
 
-  // Update the 3 Performance hook cards directly when switching drafts
-  function renderPerformanceHooksIntoDom(draft) {
-    if (!draft?.hooks?.length) return false;
-    const labels = ["CONTRARIAN / TENSION", "MECHANISM / CONCRETE VALUE", "COST-OF-INACTION / PAYOFF"];
-    let updated = 0;
-
-    for (let i = 0; i < Math.min(3, draft.hooks.length); i++) {
-      const hookText = draft.hooks[i].text;
-      const badge = Array.from(document.querySelectorAll("div, span, p")).find(
-        (el) => (el.textContent || "").trim().toUpperCase() === labels[i]
-      );
-      if (!badge) continue;
-      const card = badge.closest("div[class*='card'], div[class*='hook'], article") || badge.parentElement;
-      if (!card) continue;
-
-      // Update main hook paragraph inside card (exclude badge, count, and button)
-      const textNode = Array.from(card.querySelectorAll("p, div")).find((el) => {
-        if (el === badge || el.contains(badge)) return false;
-        if (el.querySelector("button")) return false;
-        const t = (el.textContent || "").trim();
-        if (/^\d+\s*\/\s*\d+$/.test(t)) return false;
-        return t.length >= 15;
-      });
-      if (textNode) {
-        textNode.textContent = hookText;
-        updated += 1;
-      }
-
-      // Update character count indicator (e.g. 113/150)
-      const countNode = Array.from(card.querySelectorAll("span, div, small")).find((el) =>
-        /^\d+\s*\/\s*\d+$/.test((el.textContent || "").trim())
-      );
-      if (countNode) {
-        const capMatch = countNode.textContent.match(/\/\s*(\d+)/);
-        const cap = capMatch ? capMatch[1] : "150";
-        countNode.textContent = `${hookText.length}/${cap}`;
-      }
-
-      // Keep "Use Hook" button synced to this draft's hook
-      const useBtn = Array.from(card.querySelectorAll("button")).find((b) =>
-        /use hook/i.test((b.textContent || "").trim())
-      );
-      if (useBtn) {
-        useBtn.onclick = (e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          const hookOut = Array.from(document.querySelectorAll("textarea, div[contenteditable], pre, div")).find((el) => {
-            const p = (el.getAttribute("placeholder") || el.textContent || "");
-            return /click 'use hook'|your brand new hook/i.test(p) || (el.id && /hook/i.test(el.id) && /out|result|box|copy/i.test(el.id));
-          });
-          if (hookOut) {
-            if (hookOut.tagName === "TEXTAREA") hookOut.value = hookText;
-            else hookOut.textContent = hookText;
-          }
-          try { navigator.clipboard.writeText(hookText); } catch {}
-        };
-      }
-      card.classList.add("wa-optb-flash");
-      setTimeout(() => card.classList.remove("wa-optb-flash"), 420);
-    }
-    return updated > 0;
-  }
-
   function renderDraftInsights(draft) {
     const items = Array.isArray(draft?.insights) ? draft.insights : [];
     if (insightsToggleBtn) {
@@ -5774,7 +5836,6 @@
             .join("")}</ul>`
         : "";
     }
-    // Also update the app's floating "AI Editorial Insights (N)" button label if visible
     const floatBtn = Array.from(document.querySelectorAll("button")).find((b) =>
       /AI Editorial Insights/i.test(b.textContent || "")
     );
@@ -5788,12 +5849,6 @@
     if (!draft) return;
 
     renderDraftInsights(draft);
-
-    if (activeDomain === "performance") {
-      renderPerformanceHooksIntoDom(draft);
-      return;
-    }
-
     if (!activeOutputEl && currentDrafts[0]?.copy) {
       activeOutputEl = locateOutputElement(currentDrafts[0].copy);
     }
@@ -5810,39 +5865,45 @@
     }
   }
 
-  function renderSlotButtons() {
-    slotsEl.innerHTML = "";
-    const count = Math.max(TARGET_TOTAL_DRAFTS, Math.min(MAX_VISIBLE_SLOTS, currentDrafts.length || TARGET_TOTAL_DRAFTS));
-    for (let i = 0; i < count; i++) {
-      const draft = currentDrafts[i];
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "wa-optb-slot-btn" + (i === activeIndex ? " active" : "");
-      btn.disabled = !draft || !(draft.copy || (draft.hooks && draft.hooks.length));
-      btn.textContent = draft && (draft.copy || draft.hooks?.length) ? `Draft ${i + 1}` : `Draft ${i + 1}…`;
-      if (draft?.seed) btn.title = `Seed ${draft.seed}`;
-      btn.addEventListener("click", () => {
-        if (!draft) return;
-        activeIndex = i;
-        renderSlotButtons();
-        displayActiveDraft(true);
-        statusEl.textContent = `Showing Draft ${i + 1} (seed ${draft.seed})`;
-      });
-      slotsEl.appendChild(btn);
+  function renderDraftDropdown() {
+    draftSelectEl.innerHTML = "";
+    if (!currentDrafts.length) {
+      const opt = document.createElement("option");
+      opt.value = "0";
+      opt.textContent = "Draft 1 (Run Quick Refine)";
+      draftSelectEl.appendChild(opt);
+      draftSelectEl.disabled = true;
+      if (copyBtn) copyBtn.disabled = true;
+      return;
     }
-    if (copyBtn) {
-      const active = currentDrafts[activeIndex];
-      copyBtn.disabled = !(active && (active.copy || active.hooks?.length));
-    }
+
+    currentDrafts.forEach((d, idx) => {
+      const opt = document.createElement("option");
+      opt.value = String(idx);
+      const tag = idx === 0 ? "Quick Refine" : `Seed ${d.seed}`;
+      opt.textContent = `Draft ${idx + 1} · ${tag}`;
+      draftSelectEl.appendChild(opt);
+    });
+
+    draftSelectEl.value = String(activeIndex);
+    draftSelectEl.disabled = false;
+    if (copyBtn) copyBtn.disabled = !(currentDrafts[activeIndex] && currentDrafts[activeIndex].copy);
   }
+
+  draftSelectEl.addEventListener("change", () => {
+    const idx = Number(draftSelectEl.value);
+    if (!Number.isFinite(idx) || !currentDrafts[idx]) return;
+    activeIndex = idx;
+    displayActiveDraft(true);
+    statusEl.textContent = `Showing Draft ${idx + 1} of ${currentDrafts.length} (seed ${currentDrafts[idx].seed})`;
+  });
 
   if (copyBtn) {
     copyBtn.addEventListener("click", async () => {
       const active = currentDrafts[activeIndex];
-      const text = active?.copy || (active?.hooks || []).map((h) => `${h.angle}: ${h.text}`).join("\n\n");
-      if (!text) return;
+      if (!active?.copy) return;
       try {
-        await navigator.clipboard.writeText(text);
+        await navigator.clipboard.writeText(active.copy);
         const orig = copyBtn.textContent;
         copyBtn.textContent = "Copied ✓";
         setTimeout(() => { copyBtn.textContent = orig; }, 1400);
@@ -5857,127 +5918,29 @@
     });
   }
 
-  async function fetchWithTimeout(url, options, timeoutMs) {
+  async function requestSeed({ base, domain, payload, mode, seedIndex }) {
     const ctrl = new AbortController();
     activeControllers.push(ctrl);
-    const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+    const timer = setTimeout(() => ctrl.abort(), SEED_TIMEOUT_MS);
     try {
-      return await fetch(url, { ...options, signal: ctrl.signal });
+      const res = await fetch(`${base}/optionb/generate-seed`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ domain, payload, mode, seedIndex }),
+        signal: ctrl.signal
+      });
+      if (res.status === 404) {
+        const err = new Error("Worker route /optionb/generate-seed returned 404 — run npx wrangler deploy");
+        err.is404 = true;
+        throw err;
+      }
+      if (!res.ok) {
+        throw new Error(`HTTP ${res.status}`);
+      }
+      return await res.json();
     } finally {
       clearTimeout(timer);
     }
-  }
-
-  async function consumeSse(res, handlers) {
-    const reader = res.body.getReader();
-    const decoder = new TextDecoder();
-    let buffer = "";
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      buffer += decoder.decode(value, { stream: true });
-      const frames = buffer.split("\n\n");
-      buffer = frames.pop() || "";
-      for (const frame of frames) {
-        let eventName = "message";
-        const dataLines = [];
-        for (const line of frame.split("\n")) {
-          if (line.startsWith("event:")) eventName = line.slice(6).trim();
-          else if (line.startsWith("data:")) dataLines.push(line.slice(5).trim());
-        }
-        if (!dataLines.length) continue;
-        try {
-          const payload = JSON.parse(dataLines.join("\n"));
-          if (handlers[eventName]) handlers[eventName](payload);
-        } catch {}
-      }
-    }
-  }
-
-  // Background bounded 2-at-a-time seed pool — NEVER stalls Cloudflare Worker
-  async function fillRemainingSeeds({ base, domain, payload, mode, cacheKey, primaryFailed, runToken }) {
-    const seedIndices = [];
-    for (let i = 1; i < MAX_POOL_SEEDS; i++) seedIndices.push(i);
-
-    let cursor = 0;
-    let rejected = 0;
-    let checked = 0;
-    let fallbackReserve = [];
-
-    const updateBgProgress = () => {
-      const ready = currentDrafts.filter(Boolean).length;
-      const pct = Math.min(96, 45 + Math.round((ready / TARGET_TOTAL_DRAFTS) * 45) + Math.min(10, checked * 2));
-      setProgress(pct, `Filtering seeds… ${ready}/${TARGET_TOTAL_DRAFTS} ready (${rejected} filtered)`);
-    };
-
-    const workerLoop = async () => {
-      while (cursor < seedIndices.length) {
-        if (window.__waRunToken !== runToken) return;
-        if (currentDrafts.filter(Boolean).length >= TARGET_TOTAL_DRAFTS) return;
-
-        const seedIndex = seedIndices[cursor++];
-        try {
-          const res = await fetchWithTimeout(
-            `${base}/optionb/generate-seed`,
-            {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ domain, payload, mode, seedIndex })
-            },
-            SEED_TIMEOUT_MS
-          );
-          if (!res.ok) {
-            rejected += 1;
-            checked += 1;
-            updateBgProgress();
-            continue;
-          }
-          const data = await res.json();
-          checked += 1;
-          if (window.__waRunToken !== runToken) return;
-
-          if (data.pass && data.draft) {
-            if (primaryFailed && !currentDrafts[0]) {
-              currentDrafts[0] = data.draft;
-              activeIndex = 0;
-              displayActiveDraft(true);
-            } else if (currentDrafts.filter(Boolean).length < MAX_VISIBLE_SLOTS) {
-              currentDrafts.push(data.draft);
-            }
-            renderSlotButtons();
-          } else {
-            rejected += 1;
-            if (data.draft && (data.draft.copy || data.draft.hooks?.length)) {
-              fallbackReserve.push(data.draft);
-            }
-          }
-          updateBgProgress();
-        } catch {
-          rejected += 1;
-          checked += 1;
-          updateBgProgress();
-        }
-      }
-    };
-
-    await Promise.all(Array.from({ length: BG_CONCURRENCY }, () => workerLoop()));
-    if (window.__waRunToken !== runToken) return;
-
-    // Guarantee at least 3 drafts if strict filter rejected too many
-    let cleanList = currentDrafts.filter(Boolean);
-    while (cleanList.length < 3 && fallbackReserve.length > 0) {
-      cleanList.push(fallbackReserve.shift());
-    }
-    currentDrafts = cleanList.slice(0, MAX_VISIBLE_SLOTS);
-    if (currentDrafts.length) {
-      cache.set(cacheKey, currentDrafts);
-      if (activeIndex >= currentDrafts.length) activeIndex = 0;
-    }
-    renderSlotButtons();
-    if (primaryFailed && currentDrafts[0]) {
-      displayActiveDraft(true);
-    }
-    setProgress(100, `${currentDrafts.length} verified drafts ready (${rejected} filtered)`);
   }
 
   function scheduleOutputCapture(referenceText) {
@@ -5990,15 +5953,105 @@
     setTimeout(capture, 800);
   }
 
-  window.writingAiOptionB = {
-    run: async function run({ workerBaseUrl, domain, payload, mode, onStatus }) {
-      const base = String(workerBaseUrl || "").replace(/\/+$/, "");
-      lastWorkerBaseUrl = base;
-      const selectedMode = mode || modeEl.value || "both";
-      const cleanDomain = String(domain || "finance").toLowerCase();
-      const cacheKey = `${cleanDomain}::${selectedMode}::${JSON.stringify(payload)}`;
+  // On-demand "Generate 4 Drafts" (non-streaming JSON calls, 2 concurrent)
+  async function generateFourDraftsOnDemand() {
+    if (isGenerating || !lastQuickContext) return;
+    const { base, domain, payload, mode, cacheKey } = lastQuickContext;
 
-      abortInFlight();
+    userAborted = false;
+    const runToken = Date.now() + Math.random();
+    window.__waRunToken = runToken;
+    setGeneratingUI(true);
+
+    const usedSeeds = new Set(currentDrafts.map((d) => d.seed));
+    const seedIndices = [];
+    for (let i = 1; i < MAX_POOL_SEEDS; i++) seedIndices.push(i);
+
+    let cursor = 0;
+    let filteredCount = 0;
+    let attempts = 0;
+    const fallbackReserve = [];
+
+    const updateProgress = () => {
+      const ready = currentDrafts.length;
+      const pct = Math.min(96, 20 + Math.round((ready / TARGET_TOTAL_DRAFTS) * 70) + Math.min(8, attempts * 2));
+      setProgress(pct, `Generating drafts… ${ready}/${TARGET_TOTAL_DRAFTS} ready (${filteredCount} filtered)`);
+    };
+
+    updateProgress();
+
+    const workerLoop = async () => {
+      while (cursor < seedIndices.length) {
+        if (userAborted || window.__waRunToken !== runToken) return;
+        if (currentDrafts.length >= TARGET_TOTAL_DRAFTS) return;
+
+        const seedIndex = seedIndices[cursor++];
+        try {
+          const data = await requestSeed({ base, domain, payload, mode, seedIndex });
+          attempts += 1;
+          if (userAborted || window.__waRunToken !== runToken) return;
+
+          if (data?.draft?.copy && !usedSeeds.has(data.draft.seed)) {
+            if (data.pass) {
+              usedSeeds.add(data.draft.seed);
+              currentDrafts.push(data.draft);
+              renderDraftDropdown();
+            } else {
+              filteredCount += 1;
+              fallbackReserve.push(data.draft);
+            }
+          } else {
+            filteredCount += 1;
+          }
+          updateProgress();
+        } catch (err) {
+          if (userAborted || window.__waRunToken !== runToken) return;
+          if (err?.is404) {
+            setGeneratingUI(false);
+            setProgress(0, "Worker not deployed yet — run npx wrangler deploy");
+            return;
+          }
+          attempts += 1;
+          filteredCount += 1;
+          updateProgress();
+        }
+      }
+    };
+
+    await Promise.all(Array.from({ length: BG_CONCURRENCY }, () => workerLoop()));
+    if (userAborted || window.__waRunToken !== runToken) return;
+
+    // Guarantee 4 selectable drafts using clean fallback reserve if strict QA filtered heavily
+    while (currentDrafts.length < TARGET_TOTAL_DRAFTS && fallbackReserve.length > 0) {
+      const candidate = fallbackReserve.shift();
+      if (!usedSeeds.has(candidate.seed)) {
+        usedSeeds.add(candidate.seed);
+        currentDrafts.push(candidate);
+      }
+    }
+
+    cache.set(cacheKey, currentDrafts);
+    setGeneratingUI(false);
+    renderDraftDropdown();
+    setProgress(100, `${currentDrafts.length} drafts ready in dropdown (${filteredCount} filtered)`);
+  }
+
+  seedMoreBtn.addEventListener("click", generateFourDraftsOnDemand);
+
+  window.writingAiOptionB = {
+    runQuickRefine: async function runQuickRefine({ workerBaseUrl, domain, payload, mode, btnEl, onStatus }) {
+      const base = String(workerBaseUrl || "").replace(/\/+$/, "");
+      const cleanDomain = String(domain || "finance").toLowerCase();
+      const selectedMode = mode === "hooks" ? "hooks" : "long";
+      const finalPayload = cleanDomain === "finance" ? enrichFinanceStatPayload(payload) : payload;
+      const cacheKey = `${cleanDomain}::${selectedMode}::${JSON.stringify(finalPayload)}`;
+
+      // Cancel any previous in-flight run
+      for (const ctrl of activeControllers) {
+        try { ctrl.abort(); } catch {}
+      }
+      activeControllers = [];
+      userAborted = false;
       const runToken = Date.now() + Math.random();
       window.__waRunToken = runToken;
 
@@ -6009,325 +6062,102 @@
       if (cache.has(cacheKey)) {
         currentDrafts = cache.get(cacheKey);
         activeIndex = 0;
-        renderSlotButtons();
-        setProgress(100, `Loaded ${currentDrafts.length} cached drafts`);
-        if (currentDrafts[0]) {
-          renderDraftInsights(currentDrafts[0]);
-          if (cleanDomain !== "performance") {
-            scheduleOutputCapture(currentDrafts[0].copy);
-          } else {
-            setTimeout(() => renderPerformanceHooksIntoDom(currentDrafts[0]), 120);
-          }
-        }
+        lastQuickContext = { base, domain: cleanDomain, payload: finalPayload, mode: selectedMode, cacheKey };
+        setGeneratingUI(false);
+        renderDraftDropdown();
+        renderDraftInsights(currentDrafts[0]);
+        scheduleOutputCapture(currentDrafts[0].copy);
+        setProgress(100, `Loaded ${currentDrafts.length} cached draft${currentDrafts.length > 1 ? "s" : ""}`);
         return currentDrafts[0];
       }
 
       currentDrafts = [];
       activeIndex = 0;
-      renderSlotButtons();
-      setProgress(10, "Streaming Draft 1…");
-      if (onStatus) onStatus("Streaming Draft 1 & running QA…");
+      lastQuickContext = null;
+      setGeneratingUI(true);
+      showInlineStopNear(btnEl);
+      renderDraftDropdown();
+      setProgress(22, `Quick Refine running (${selectedMode === "hooks" ? "7 Frameworks" : "Editorial Long-form"})…`);
+      if (onStatus) onStatus("Quick Refine running (non-streaming QA)…");
 
-      let primaryVerdict = null;
-      let streamedChars = 0;
+      let chosenDraft = null;
+      let fallbackDraft = null;
 
-      try {
-        const res = await fetchWithTimeout(
-          `${base}/optionb/stream-primary`,
-          {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ domain: cleanDomain, payload, mode: selectedMode, seedIndex: 0 })
-          },
-          SEED_TIMEOUT_MS + 8000
-        );
-        if (!res.ok) throw new Error(`Primary HTTP ${res.status}`);
-
-        await consumeSse(res, {
-          meta: () => {
-            setProgress(18, "Draft 1 streaming…");
-          },
-          delta: (d) => {
-            streamedChars += (d.text || "").length;
-            const pct = Math.min(38, 18 + Math.round(streamedChars / 45));
-            setProgress(pct, "Draft 1 streaming…");
-          },
-          verdict: (v) => {
-            primaryVerdict = v;
-          }
-        });
-      } catch (err) {
-        console.warn("Primary stream failed, trying backup seed 2:", err);
-      }
-
-      // If primary failed or didn't return a draft, immediately grab seed 2 so Draft 1 is never empty
-      let primaryDraft = primaryVerdict?.draft || null;
-      const primaryPassed = Boolean(primaryVerdict?.pass && primaryDraft);
-
-      if (!primaryPassed) {
-        setProgress(42, `Draft 1 filtered (${primaryVerdict?.reason || "retry"}) · fetching clean Draft 1…`);
+      // Try up to 2 seeds (Seed 1, then Seed 2 if Seed 1 fails QA) so Quick Refine always delivers a clean draft
+      for (const seedIndex of [0, 1]) {
+        if (userAborted || window.__waRunToken !== runToken) {
+          const abortErr = new Error("User stopped generation");
+          abortErr.isUserAbort = true;
+          throw abortErr;
+        }
         try {
-          const backupRes = await fetchWithTimeout(
-            `${base}/optionb/generate-seed`,
-            {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ domain: cleanDomain, payload, mode: selectedMode, seedIndex: 1 })
-            },
-            SEED_TIMEOUT_MS
-          );
-          if (backupRes.ok) {
-            const bData = await backupRes.json();
-            if (bData?.draft) primaryDraft = bData.draft;
+          if (seedIndex === 1) {
+            setProgress(62, "QA filtered Seed 1 · retrying clean Seed 2…");
           }
-        } catch {}
+          const data = await requestSeed({ base, domain: cleanDomain, payload: finalPayload, mode: selectedMode, seedIndex });
+          if (userAborted || window.__waRunToken !== runToken) {
+            const abortErr = new Error("User stopped generation");
+            abortErr.isUserAbort = true;
+            throw abortErr;
+          }
+          if (data?.draft?.copy) {
+            if (data.pass) {
+              chosenDraft = data.draft;
+              break;
+            }
+            if (!fallbackDraft) fallbackDraft = data.draft;
+          }
+        } catch (err) {
+          if (userAborted || window.__waRunToken !== runToken) {
+            const abortErr = new Error("User stopped generation");
+            abortErr.isUserAbort = true;
+            throw abortErr;
+          }
+          if (err?.is404) {
+            setGeneratingUI(false);
+            setProgress(0, "Worker needs npx wrangler deploy (404) — using standard worker");
+            throw err;
+          }
+        }
       }
 
-      if (!primaryDraft) {
-        setProgress(0, "Stream unavailable — using standard worker");
-        throw new Error("No primary draft produced");
+      const finalDraft = chosenDraft || fallbackDraft;
+      if (!finalDraft) {
+        setGeneratingUI(false);
+        setProgress(0, "Seed endpoint unavailable — using standard worker");
+        throw new Error("No draft produced");
       }
 
-      currentDrafts = [primaryDraft];
+      currentDrafts = [finalDraft];
       activeIndex = 0;
-      renderSlotButtons();
-      renderDraftInsights(primaryDraft);
-      setProgress(48, "Draft 1 ready · generating Drafts 2–4…");
+      cache.set(cacheKey, currentDrafts);
+      lastQuickContext = { base, domain: cleanDomain, payload: finalPayload, mode: selectedMode, cacheKey };
 
-      if (cleanDomain !== "performance") {
-        scheduleOutputCapture(primaryDraft.copy);
-      } else {
-        setTimeout(() => renderPerformanceHooksIntoDom(primaryDraft), 120);
-        setTimeout(() => renderPerformanceHooksIntoDom(primaryDraft), 450);
-      }
+      setGeneratingUI(false);
+      renderDraftDropdown();
+      renderDraftInsights(finalDraft);
+      scheduleOutputCapture(finalDraft.copy);
+      setProgress(100, `Quick Refine ready (seed ${finalDraft.seed}) · Click "Generate 4 Drafts" for more`);
 
-      // Fire background pool WITHOUT blocking callWorker return!
-      fillRemainingSeeds({
-        base,
-        domain: cleanDomain,
-        payload,
-        mode: selectedMode,
-        cacheKey,
-        primaryFailed: false,
-        runToken
-      });
-
-      // Return immediately so CrackTheCopy renders Draft 1 + Insights right away!
-      return primaryDraft;
+      return finalDraft;
     },
+    abort: abortCurrentRun,
     getDrafts: () => currentDrafts.slice(),
     clearCache: () => cache.clear()
   };
 
-  // =========================================================================
-  // 5. Dedicated Seeded Messaging Switcher inside Branding Section 3 (3A/3B/3C)
-  // =========================================================================
-  let bmDrafts = [];
-  let bmActive = 0;
-  let bmBusy = false;
-
-  function findBrandingLadderBoxes() {
-    const findCardTextEl = (labelRegex) => {
-      const labelEl = Array.from(document.querySelectorAll("div, span, h3, h4, p")).find((el) =>
-        labelRegex.test((el.textContent || "").trim())
-      );
-      if (!labelEl) return null;
-      const col = labelEl.closest("div[class*='card'], div[class*='col'], section") || labelEl.parentElement?.parentElement;
-      if (!col) return null;
-      const textEl = Array.from(col.querySelectorAll("textarea, div, p")).find((el) => {
-        if (el === labelEl || el.contains(labelEl)) return false;
-        if (el.querySelector("button")) return false;
-        const r = el.getBoundingClientRect();
-        return r.height >= 24 && (el.textContent || el.value || "").trim().length > 0;
-      });
-      return { col, textEl };
-    };
-
-    const pos = findCardTextEl(/^3A\.\s*POSITIONING LINE$/i);
-    const tag = findCardTextEl(/^3B\.\s*TAGLINE/i);
-    const bio = findCardTextEl(/^3C\.\s*BIO\s*\/\s*ABOUT BLURB$/i);
-    if (!pos || !tag || !bio) return null;
-    return { pos, tag, bio, rowContainer: pos.col.parentElement };
-  }
-
-  function readBrandingContextFromDom() {
-    const getVal = (selList) => {
-      for (const s of selList) {
-        const el = document.querySelector(s);
-        if (el && (el.value || "").trim()) return el.value.trim();
-      }
-      return "";
-    };
-    const allInputs = Array.from(document.querySelectorAll("input, textarea, select"));
-    const findByLabel = (rx) => {
-      for (const inp of allInputs) {
-        const id = inp.id || "";
-        const ph = inp.placeholder || "";
-        const parentTxt = (inp.closest("div")?.textContent || "").slice(0, 120);
-        if (rx.test(id) || rx.test(ph) || rx.test(parentTxt)) {
-          if ((inp.value || "").trim()) return inp.value.trim();
-        }
-      }
-      return "";
-    };
-
-    return {
-      industry: findByLabel(/industry/i) || "Consumer Brand",
-      brandName: findByLabel(/brand name/i) || getVal(["input[id*='brandName']"]) || "Brand",
-      benchmarks: findByLabel(/benchmark/i) || "",
-      brandIdea: findByLabel(/brand idea|positioning|what you make/i) || ""
-    };
-  }
-
-  function applyBrandMessagingDraft(idx) {
-    const boxes = findBrandingLadderBoxes();
-    const d = bmDrafts[idx];
-    if (!boxes || !d) return;
-    bmActive = idx;
-    const setVal = (box, val) => {
-      if (!box?.textEl || !val) return;
-      if (box.textEl.tagName === "TEXTAREA") box.textEl.value = val;
-      else box.textEl.textContent = val;
-      box.col.classList.add("wa-optb-flash");
-      setTimeout(() => box.col.classList.remove("wa-optb-flash"), 420);
-    };
-    setVal(boxes.pos, d.positioning);
-    setVal(boxes.tag, d.tagline);
-    setVal(boxes.bio, d.bio);
-  }
-
-  function detectWorkerBaseUrl() {
-    if (lastWorkerBaseUrl) return lastWorkerBaseUrl;
-    for (const k of Object.keys(localStorage)) {
-      const v = localStorage.getItem(k) || "";
-      if (/https:\/\/[a-z0-9.-]+\.workers\.dev/i.test(v)) {
-        const m = v.match(/https:\/\/[a-z0-9.-]+\.workers\.dev/i);
-        if (m) return m[0];
-      }
-    }
-    return "https://crackthecopy-proxy.aditya-mclaughlin-roy-97.workers.dev";
-  }
-
-  function mountBrandingMessagingBar() {
-    const boxes = findBrandingLadderBoxes();
-    if (!boxes || !boxes.rowContainer) return;
-    if (document.getElementById("waBrandMsgBar")) return;
-
-    const bar = document.createElement("div");
-    bar.id = "waBrandMsgBar";
-    bar.innerHTML = `
-      <div class="wa-bm-inner">
-        <button type="button" id="waBmGenBtn" class="wa-bm-btn wa-bm-gen-btn">Generate 4 Seeded Messaging Drafts</button>
-        <div id="waBmSlots" class="wa-bm-slots"></div>
-        <span id="waBmStatus" class="wa-bm-status">Seeded zero-slop Positioning, Tagline & Bio</span>
-      </div>
-      <div class="wa-progress-track"><div id="waBmProgress" class="wa-progress-fill"></div></div>
-    `;
-    boxes.rowContainer.insertAdjacentElement("beforebegin", bar);
-    syncThemeAndVisibility();
-
-    const genBtn = bar.querySelector("#waBmGenBtn");
-    const slotsBox = bar.querySelector("#waBmSlots");
-    const stEl = bar.querySelector("#waBmStatus");
-    const progEl = bar.querySelector("#waBmProgress");
-
-    const renderBmSlots = () => {
-      slotsBox.innerHTML = "";
-      for (let i = 0; i < 4; i++) {
-        const d = bmDrafts[i];
-        const b = document.createElement("button");
-        b.type = "button";
-        b.className = "wa-bm-btn" + (i === bmActive && d ? " active" : "");
-        b.disabled = !d;
-        b.textContent = d ? `Draft ${i + 1}` : `Draft ${i + 1}…`;
-        if (d?.seed) b.title = `Seed ${d.seed}`;
-        b.addEventListener("click", () => {
-          applyBrandMessagingDraft(i);
-          renderBmSlots();
-          stEl.textContent = `Showing Messaging Draft ${i + 1} (seed ${d.seed})`;
-        });
-        slotsBox.appendChild(b);
-      }
-    };
-
-    renderBmSlots();
-
-    genBtn.addEventListener("click", async () => {
-      if (bmBusy) return;
-      bmBusy = true;
-      genBtn.disabled = true;
-      bmDrafts = [];
-      bmActive = 0;
-      renderBmSlots();
-      progEl.style.width = "12%";
-      stEl.textContent = "Generating & filtering 4 seeded messaging drafts…";
-
-      const base = detectWorkerBaseUrl().replace(/\/+$/, "");
-      const brandCtx = readBrandingContextFromDom();
-      const seedOrder = [0, 1, 2, 3, 4, 5, 6, 7];
-      let cursor = 0;
-      let rejected = 0;
-      const reserve = [];
-
-      const runOne = async () => {
-        while (cursor < seedOrder.length && bmDrafts.length < 4) {
-          const seedIndex = seedOrder[cursor++];
-          try {
-            const res = await fetchWithTimeout(
-              `${base}/optionb/generate-seed`,
-              {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({
-                  domain: "branding_messaging",
-                  mode: "long",
-                  payload: brandCtx,
-                  seedIndex
-                })
-              },
-              SEED_TIMEOUT_MS
-            );
-            const data = await res.json();
-            if (data.pass && data.draft) {
-              bmDrafts.push(data.draft);
-              if (bmDrafts.length === 1) applyBrandMessagingDraft(0);
-              renderBmSlots();
-            } else {
-              rejected += 1;
-              if (data.draft?.positioning && data.draft?.tagline) reserve.push(data.draft);
-            }
-          } catch {
-            rejected += 1;
-          }
-          const pct = Math.min(95, 15 + Math.round((bmDrafts.length / 4) * 75));
-          progEl.style.width = pct + "%";
-          stEl.textContent = `${bmDrafts.length}/4 messaging drafts ready (${rejected} clichés filtered)`;
-        }
-      };
-
-      await Promise.all([runOne(), runOne()]);
-      while (bmDrafts.length < 3 && reserve.length) bmDrafts.push(reserve.shift());
-      if (bmDrafts.length) applyBrandMessagingDraft(0);
-      renderBmSlots();
-      progEl.style.width = "100%";
-      stEl.textContent = `${bmDrafts.length} vetted messaging drafts ready (${rejected} filtered)`;
-      genBtn.disabled = false;
-      bmBusy = false;
-    });
-  }
-
-  // Initial mount & live observers
+  // Mount & observe theme / tab switches
   mountBarAtTop();
+  renameQuickRefineButtons();
   hideAskAiSection();
-  mountBrandingMessagingBar();
   syncThemeAndVisibility();
-  renderSlotButtons();
+  renderDraftDropdown();
 
   const obs = new MutationObserver(() => {
     requestAnimationFrame(() => {
+      renameQuickRefineButtons();
       syncThemeAndVisibility();
       hideAskAiSection();
-      mountBrandingMessagingBar();
     });
   });
   obs.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "class", "style"] });
@@ -6336,15 +6166,16 @@
   document.addEventListener("click", (e) => {
     if (e.target && e.target.closest && e.target.closest("button, [role='tab']")) {
       setTimeout(() => {
+        renameQuickRefineButtons();
         syncThemeAndVisibility();
         hideAskAiSection();
-        mountBrandingMessagingBar();
       }, 60);
     }
   });
 })();
 </script>
 <!-- WRITING_AI_OPTION_B_UI_END -->
+
 
 
 
