@@ -535,6 +535,9 @@ export default {
       if (domain === 'finance') return jsonResponse(await handleFinance(env.AI, models, payload), 200, corsHeaders);
       if (domain === 'performance') return jsonResponse(await handlePerformance(env.AI, models, payload), 200, corsHeaders);
       if (domain === 'print') return jsonResponse(await handlePrint(env.AI, models, payload), 200, corsHeaders);
+      // --- CTC_CAPTIONS_DESCRIBE_ROUTE_START ---
+      if (domain === 'captions_describe') return jsonResponse(await handleCaptionsDescribe(env.AI, models, payload, imageDataUrl), 200, corsHeaders);
+      // --- CTC_CAPTIONS_DESCRIBE_ROUTE_END ---
       if (domain === 'captions') return jsonResponse(await handleCaptions(env.AI, models, payload, imageDataUrl), 200, corsHeaders);
 
       return jsonResponse({ error: `Unknown domain: ${domain}` }, 400, corsHeaders);
@@ -1512,7 +1515,76 @@ async function runCaptionsCall(ai, models, system, safePayload, imageDataUrl, ma
 }
 
 
-// --- CTC_CAPTIONS_MODIFIER_HELPER_START ---
+
+
+
+// --- CTC_CAPTIONS_CLEAN_HELPER_START ---
+async function handleCaptionsDescribe(ai, models, payload, imageDataUrl) {
+  const fileName = String(payload?.fileName || "attachment").trim();
+  const kind = String(payload?.kind || (imageDataUrl ? "image" : "text")).trim();
+  const fileText = String(payload?.fileText || "").trim();
+  const durationSeconds = payload?.durationSeconds ? Number(payload.durationSeconds) : null;
+
+  const system = [
+    "You summarize uploaded attachments objectively for a copywriting workspace.",
+    "Describe what is actually present in the attachment in 2 to 4 clear, concrete sentences.",
+    "Cover key subjects, visible details, setting, text or numbers if shown, and overall mood or visual tone.",
+    "Do not invent brand names from the filename, do not write hashtags, and do not add preamble like 'Here is a summary'."
+  ].join(" ");
+
+  const visionModel =
+    (models && (models.vision || models.text)) || "@cf/google/gemma-4-26b-a4b-it";
+
+  let messages;
+  if (imageDataUrl) {
+    const promptText =
+      kind === "video"
+        ? `Summarize the contents of this video/reel frame (${fileName}${durationSeconds ? `, ~${durationSeconds}s` : ""}) in 2-4 concrete sentences.`
+        : `Summarize the contents of this image (${fileName}) in 2-4 concrete sentences.`;
+    messages = [
+      { role: "system", content: system },
+      {
+        role: "user",
+        content: [
+          { type: "text", text: promptText },
+          { type: "image_url", image_url: { url: imageDataUrl } }
+        ]
+      }
+    ];
+  } else if (fileText) {
+    messages = [
+      { role: "system", content: system },
+      {
+        role: "user",
+        content: `Summarize the key contents, facts, and themes of this document (${fileName}) in 2-4 concrete sentences:\n\n${fileText.slice(0, 12000)}`
+      }
+    ];
+  } else {
+    return { ok: false, error: "No readable image or text content provided." };
+  }
+
+  const resp = await ai.run(visionModel, {
+    messages,
+    temperature: 0.25,
+    max_completion_tokens: 320,
+    stream: false,
+    chat_template_kwargs: { enable_thinking: false }
+  });
+
+  const raw =
+    typeof extractModelText === "function"
+      ? extractModelText(resp)
+      : String(resp?.response ?? resp?.choices?.[0]?.message?.content ?? "");
+  const summary = String(raw || "")
+    .replace(/^```[a-z]*\s*|\s*```$/gi, "")
+    .trim();
+
+  if (!summary) {
+    return { ok: false, error: "Model returned an empty summary." };
+  }
+  return { ok: true, summary };
+}
+
 function ctcApplyCaptionsClarification(systemPrompt, safePayload, rawPayload) {
   const clarification = String(
     rawPayload?.clarification || rawPayload?.modifier || safePayload?.clarification || ""
@@ -1523,23 +1595,23 @@ function ctcApplyCaptionsClarification(systemPrompt, safePayload, rawPayload) {
 
   const modifierRules = [
     "",
-    "ITERATIVE CLARIFICATION & MODIFIER (HIGHEST PRIORITY):",
-    "- The user supplied an optional clarification/modifier alongside the scanned file summary.",
-    "- Treat userClarificationModifier as ground truth whenever it corrects, contradicts, or redefines any visual detail, subject, identity, object, or claim from the file or initial summary.",
-    "- Strip out any conflicting nouns, pronouns, descriptions, or hashtags from the old scan so zero contradictions leak into the captions or hashtag mix.",
-    "- If userClarificationModifier adds new facts, statistics, offers, dates, or framing angles, integrate them naturally into each platform caption while preserving accurate non-conflicting details from the summary.",
-    "- Write finished, natural platform copy without meta-commentary about a correction or clarification.",
-    `USER CLARIFICATION / MODIFIER: ${clarification}`
+    "OPTIONAL CAPTION MODIFIER (HIGHEST PRIORITY):",
+    "- The user provided an optional modifier alongside the attachment summary.",
+    "- Apply this modifier across every generated platform caption and hashtag set.",
+    "- If it corrects or contradicts any subject, person, object, or visual detail from the summary or image, treat the modifier as ground truth and eliminate all conflicting nouns, pronouns, descriptions, and hashtags.",
+    "- If it specifies style, voice, exposition, framing, statistics, offers, or extra facts, weave them naturally into the finished captions while keeping accurate non-conflicting details from the summary.",
+    "- Output finished platform captions only—no meta-commentary about modifying or correcting anything.",
+    `USER MODIFIER: ${clarification}`
   ].join("\n");
 
   const nextSystem = `${String(systemPrompt || "")}\n${modifierRules}`;
   const nextPayload = {
     ...(safePayload && typeof safePayload === "object" ? safePayload : {}),
-    userClarificationModifier: clarification
+    userCaptionModifier: clarification
   };
   return { system: nextSystem, payload: nextPayload };
 }
-// --- CTC_CAPTIONS_MODIFIER_HELPER_END ---
+// --- CTC_CAPTIONS_CLEAN_HELPER_END ---
 
 async function handleCaptions(ai, models, payload, imageDataUrl) {
   const platforms = Array.isArray(payload.platforms) && payload.platforms.length
@@ -1567,6 +1639,7 @@ async function handleCaptions(ai, models, payload, imageDataUrl) {
     '{"platformCaptions":[{"platform":"exact platform name","caption":"...","hashtags":{"brand":["#..."],"keywords":["#..."],"highVolume":["#..."],"lowVolume":["#..."]}}]}'
   ].join('\n');
 
+  
   // --- CTC_CAPTIONS_MODIFIER_HOOK_START ---
   const __ctcMod = ctcApplyCaptionsClarification(system, safePayload, payload);
   // --- CTC_CAPTIONS_MODIFIER_HOOK_END ---

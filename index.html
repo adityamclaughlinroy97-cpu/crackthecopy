@@ -6180,8 +6180,11 @@
 
 
 
-<!-- CTC_CAPTIONS_MODIFIER_PRINT_START -->
-<style id="ctcCaptionsModifierPrintStyle">
+
+
+
+<!-- CTC_CAPTIONS_CLEAN_WORKFLOW_START -->
+<style id="ctcCaptionsCleanWorkflowStyle">
   /* Larger Print display for newspapers, flyers, and magazines */
   [data-tab="print"] .preview-pane,
   [data-tab="print"] .print-preview,
@@ -6198,7 +6201,27 @@
     line-height: 1.65 !important;
   }
 
-  /* Optional iterative modifier box inside Captions */
+  /* Hide removed traits form & text navigating to it */
+  .ctc-hidden-traits {
+    display: none !important;
+  }
+
+  /* Subtle Gemma 4 scan status under upload area */
+  #ctcAttachmentScanStatus {
+    margin-top: 8px;
+    font-size: 12px;
+    line-height: 1.4;
+    opacity: 0.88;
+    min-height: 16px;
+  }
+  #ctcAttachmentScanStatus[data-state="scanning"] {
+    color: #34d399;
+  }
+  #ctcAttachmentScanStatus[data-state="error"] {
+    color: #f87171;
+  }
+
+  /* Optional secondary modifier box inside Captions */
   #ctcCaptionsModifierWrap {
     margin: 10px 0 12px 0;
     padding: 10px 12px;
@@ -6256,124 +6279,431 @@
     line-height: 1.35;
   }
 </style>
-<script id="ctcCaptionsModifierClient">
+<script id="ctcCaptionsCleanWorkflowClient">
 (() => {
-  if (window.__ctcCaptionsModifierMounted) return;
-  window.__ctcCaptionsModifierMounted = true;
+  if (window.__ctcCaptionsCleanWorkflowMounted) return;
+  window.__ctcCaptionsCleanWorkflowMounted = true;
+
+  const FALLBACK_WORKER_URL = "https://crackthecopy-proxy.your-subdomain.workers.dev";
+
+  function resolveWorkerUrl() {
+    return (
+      window.WORKER_URL ||
+      window.CRACKTHECOPY_WORKER_URL ||
+      window.__CTC_WORKER_URL ||
+      document.querySelector("meta[name='worker-url']")?.content ||
+      FALLBACK_WORKER_URL
+    );
+  }
 
   function findGenerateCaptionsButton() {
-    const buttons = Array.from(document.querySelectorAll("button"));
     return (
-      buttons.find((b) => /Generate Platform Captions/i.test((b.textContent || "").trim())) ||
+      Array.from(document.querySelectorAll("button")).find((b) =>
+        /Generate Platform Captions/i.test((b.textContent || "").trim())
+      ) || null
+    );
+  }
+
+  function findCaptionsPanel(genBtn) {
+    if (!genBtn) return null;
+    return (
+      genBtn.closest("section, [data-tab='captions'], [id*='caption' i]") ||
+      genBtn.parentElement?.parentElement ||
       null
     );
   }
 
-  function mountModifierBox() {
-    if (document.getElementById("ctcCaptionsModifierWrap")) return;
-    const genBtn = findGenerateCaptionsButton();
-    if (!genBtn) return;
+  function findPrimarySummaryTextarea(panel) {
+    if (!panel) return null;
+    const tas = Array.from(panel.querySelectorAll("textarea")).filter(
+      (t) => t.id !== "ctcCaptionsModifierInput" && !t.closest("#ctcCaptionsModifierWrap")
+    );
+    return tas[0] || null;
+  }
 
-    const actionRow = genBtn.parentElement || genBtn;
-    const captionsPanel =
-      genBtn.closest("section, [data-tab='captions'], [id*='caption' i]") ||
-      actionRow.parentElement;
+  function hideTraitsFormAndNavText(panel) {
+    if (!panel) return;
 
-    const wrap = document.createElement("div");
-    wrap.id = "ctcCaptionsModifierWrap";
-
-    const header = document.createElement("div");
-    header.id = "ctcCaptionsModifierHeader";
-
-    const label = document.createElement("label");
-    label.id = "ctcCaptionsModifierLabel";
-    label.htmlFor = "ctcCaptionsModifierInput";
-    label.textContent = "Clarification / Iterative Modifier (Optional)";
-
-    const clearLink = document.createElement("button");
-    clearLink.type = "button";
-    clearLink.id = "ctcCaptionsModifierClear";
-    clearLink.textContent = "Clear modifier";
-
-    const input = document.createElement("textarea");
-    input.id = "ctcCaptionsModifierInput";
-    input.rows = 2;
-    input.placeholder =
-      "Optional: correct anything from the scan (e.g., subject, gender, product) or add extra context, stats, or angle. Combined with the summary when generating captions.";
-
-    const hint = document.createElement("div");
-    hint.id = "ctcCaptionsModifierHint";
-    hint.textContent =
-      "Keeps your scanned summary untouched. Edit this note and click Generate Platform Captions & Hashtags again to iterate.";
-
-    clearLink.addEventListener("click", () => {
-      input.value = "";
-      input.focus();
+    // 1. Hide the "RECOGNIZED COLLATERAL TRAITS" form container (without touching the upload card)
+    const allEls = Array.from(panel.querySelectorAll("*"));
+    const traitsHeading = allEls.find((el) => {
+      if (el.children.length > 2) return false;
+      return /RECOGNIZED COLLATERAL TRAITS/i.test((el.textContent || "").trim());
     });
 
-    header.appendChild(label);
-    header.appendChild(clearLink);
-    wrap.appendChild(header);
-    wrap.appendChild(input);
-    wrap.appendChild(hint);
-
-    actionRow.insertAdjacentElement("beforebegin", wrap);
-
-    // Clear stale clarification when user uploads a new file or clicks Captions Clear
-    if (captionsPanel) {
-      captionsPanel.addEventListener("change", (ev) => {
-        const el = ev.target;
-        if (el && el.tagName === "INPUT" && el.type === "file") {
-          input.value = "";
+    if (traitsHeading) {
+      let card = traitsHeading;
+      while (card.parentElement && card.parentElement !== panel) {
+        const parent = card.parentElement;
+        if (
+          parent.querySelector('input[type="file"]') ||
+          parent.querySelector("textarea") ||
+          /UPLOAD IMAGE, REEL/i.test((parent.textContent || "").slice(0, 120))
+        ) {
+          break;
+        }
+        card = parent;
+        if (
+          /BRAND/i.test(card.textContent || "") &&
+          /DETECTED COLLATERAL CONTEXT/i.test(card.textContent || "")
+        ) {
+          break;
+        }
+      }
+      card.classList.add("ctc-hidden-traits");
+      // Clear auto-guessed inputs so bogus filename tokens (e.g. Brand="Day") never leak
+      Array.from(card.querySelectorAll("input, textarea, select")).forEach((inp) => {
+        if (inp.tagName === "INPUT" || inp.tagName === "TEXTAREA") {
+          inp.value = "";
         }
       });
+    }
 
-      const siblingClearBtn = Array.from(actionRow.querySelectorAll("button")).find(
-        (b) => b !== genBtn && /^clear$/i.test((b.textContent || "").trim())
-      );
-      if (siblingClearBtn) {
-        siblingClearBtn.addEventListener("click", () => {
-          input.value = "";
-        });
+    // 2. Hide the helper line pointing to that form ("Traits dynamically recognized... Edit any field below to enrich.")
+    allEls.forEach((el) => {
+      if (el.id === "ctcAttachmentScanStatus") return;
+      if (el.querySelector('input[type="file"], img, video, canvas, textarea')) return;
+      const txt = (el.textContent || "").trim();
+      if (
+        txt.length > 0 &&
+        txt.length < 220 &&
+        (/Traits dynamically recognized/i.test(txt) || /Edit any field below to enrich/i.test(txt))
+      ) {
+        el.classList.add("ctc-hidden-traits");
       }
+    });
+  }
+
+  function relabelPrimaryTextarea(panel, primaryTa) {
+    if (!panel) return;
+    const labels = Array.from(panel.querySelectorAll("label, div, span, p, h3, h4"));
+    const styleLabel = labels.find((el) => {
+      if (el.children.length > 1) return false;
+      return /TONALITY\s*&\s*WRITING STYLE PROMPT/i.test((el.textContent || "").trim());
+    });
+    if (styleLabel) {
+      styleLabel.textContent = "ATTACHMENT SUMMARY / SOURCE CONTENT";
+    }
+    if (primaryTa) {
+      primaryTa.placeholder =
+        "Upload an image, reel, or document on the right to auto-summarize its contents with Gemma 4, or type/edit the summary directly...";
     }
   }
 
-  // Lightweight, strictly-scoped fetch pass-through (only touches domain === "captions")
-  if (!window.__ctcCaptionsModifierFetchPatched) {
-    window.__ctcCaptionsModifierFetchPatched = true;
+  function setStatus(el, text, state = "idle") {
+    if (!el) return;
+    el.textContent = text;
+    el.dataset.state = state;
+  }
+
+  async function imageFileToDataUrl(file, maxDim = 1024) {
+    const objectUrl = URL.createObjectURL(file);
+    try {
+      const img = await new Promise((resolve, reject) => {
+        const image = new Image();
+        image.onload = () => resolve(image);
+        image.onerror = () => reject(new Error("Browser could not decode image format."));
+        image.src = objectUrl;
+      });
+      const scale = Math.min(1, maxDim / Math.max(img.naturalWidth || 1, img.naturalHeight || 1));
+      const w = Math.max(1, Math.round((img.naturalWidth || 1) * scale));
+      const h = Math.max(1, Math.round((img.naturalHeight || 1) * scale));
+      const canvas = document.createElement("canvas");
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext("2d");
+      ctx.drawImage(img, 0, 0, w, h);
+      return canvas.toDataURL("image/jpeg", 0.85);
+    } finally {
+      URL.revokeObjectURL(objectUrl);
+    }
+  }
+
+  async function videoFileToFrameDataUrl(file, maxDim = 1024) {
+    const objectUrl = URL.createObjectURL(file);
+    try {
+      const video = document.createElement("video");
+      video.muted = true;
+      video.playsInline = true;
+      video.preload = "auto";
+      video.src = objectUrl;
+
+      await new Promise((resolve, reject) => {
+        video.onloadeddata = () => resolve();
+        video.onerror = () => reject(new Error("Browser could not decode video format."));
+      });
+
+      const targetTime = Number.isFinite(video.duration) && video.duration > 1 ? Math.min(1.0, video.duration * 0.2) : 0;
+      if (targetTime > 0) {
+        await new Promise((resolve) => {
+          const done = () => resolve();
+          video.onseeked = done;
+          setTimeout(done, 1200);
+          try {
+            video.currentTime = targetTime;
+          } catch {
+            resolve();
+          }
+        });
+      }
+
+      const vw = video.videoWidth || 640;
+      const vh = video.videoHeight || 360;
+      const scale = Math.min(1, maxDim / Math.max(vw, vh));
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.round(vw * scale));
+      canvas.height = Math.max(1, Math.round(vh * scale));
+      canvas.getContext("2d").drawImage(video, 0, 0, canvas.width, canvas.height);
+      return {
+        imageDataUrl: canvas.toDataURL("image/jpeg", 0.85),
+        duration: Number.isFinite(video.duration) ? Math.round(video.duration) : null
+      };
+    } finally {
+      URL.revokeObjectURL(objectUrl);
+    }
+  }
+
+  async function extractPdfTextRough(file) {
+    const buf = await file.arrayBuffer();
+    const raw = new TextDecoder("latin1").decode(buf);
+    const matches = [];
+    const litRe = /\(([^()\\]{3,200})\)/g;
+    let m;
+    while ((m = litRe.exec(raw)) !== null && matches.length < 400) {
+      const cleaned = m[1].replace(/[^\x20-\x7E]+/g, " ").trim();
+      if (cleaned.length >= 3 && /[A-Za-z]{2,}/.test(cleaned)) {
+        matches.push(cleaned);
+      }
+    }
+    return matches.join(" ").slice(0, 12000);
+  }
+
+  async function summarizeAttachment(file, primaryTa, statusEl) {
+    if (!file || !primaryTa) return;
+    const name = file.name || "attachment";
+    const type = (file.type || "").toLowerCase();
+    const ext = name.includes(".") ? name.split(".").pop().toLowerCase() : "";
+
+    setStatus(statusEl, `Scanning "${name}" with Gemma 4...`, "scanning");
+
+    let imageDataUrl = null;
+    const payload = { fileName: name, fileType: type || ext, kind: "unknown" };
+
+    try {
+      if (type.startsWith("image/") || /^(png|jpe?g|webp|gif|bmp|avif)$/.test(ext)) {
+        payload.kind = "image";
+        imageDataUrl = await imageFileToDataUrl(file);
+      } else if (type.startsWith("video/") || /^(mp4|mov|webm|m4v)$/.test(ext)) {
+        payload.kind = "video";
+        const frame = await videoFileToFrameDataUrl(file);
+        imageDataUrl = frame.imageDataUrl;
+        if (frame.duration) payload.durationSeconds = frame.duration;
+      } else if (type === "application/pdf" || ext === "pdf") {
+        payload.kind = "pdf";
+        const extracted = await extractPdfTextRough(file);
+        if (!extracted) {
+          setStatus(
+            statusEl,
+            `Could not extract text layer from "${name}" (likely scanned PDF). Upload a page screenshot or summarize manually.`,
+            "error"
+          );
+          return;
+        }
+        payload.fileText = extracted;
+      } else if (
+        type.startsWith("text/") ||
+        /^(txt|md|csv|json|html?|xml|svg|yml|yaml|rtf|log|js|ts|py|css)$/.test(ext)
+      ) {
+        payload.kind = "text";
+        payload.fileText = (await file.text()).slice(0, 12000);
+      } else {
+        setStatus(
+          statusEl,
+          `"${name}" (${ext || type || "binary"}) cannot be decoded directly in browser. Convert to PNG/JPG/MP4/TXT/PDF or type a brief on the left.`,
+          "error"
+        );
+        return;
+      }
+
+      const workerUrl = resolveWorkerUrl();
+      const res = await fetch(workerUrl, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          domain: "captions_describe",
+          payload,
+          imageDataUrl
+        })
+      });
+
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.summary) {
+        throw new Error(data.error || `Worker returned HTTP ${res.status}`);
+      }
+
+      primaryTa.value = String(data.summary).trim();
+      primaryTa.dispatchEvent(new Event("input", { bubbles: true }));
+      primaryTa.dispatchEvent(new Event("change", { bubbles: true }));
+      setStatus(statusEl, `Attachment summarized from "${name}".`, "done");
+    } catch (err) {
+      setStatus(
+        statusEl,
+        `Scan failed for "${name}": ${err?.message || "check Worker connection"}.`,
+        "error"
+      );
+    }
+  }
+
+  function mountCleanCaptionsWorkflow() {
+    const genBtn = findGenerateCaptionsButton();
+    if (!genBtn) return;
+
+    const panel = findCaptionsPanel(genBtn);
+    const primaryTa = findPrimarySummaryTextarea(panel);
+    const actionRow = genBtn.parentElement || genBtn;
+
+    hideTraitsFormAndNavText(panel);
+    relabelPrimaryTextarea(panel, primaryTa);
+
+    // Mount subtle Gemma 4 scan status under the upload box
+    let statusEl = document.getElementById("ctcAttachmentScanStatus");
+    const fileInput = panel ? panel.querySelector('input[type="file"]') : null;
+    if (fileInput && !statusEl) {
+      statusEl = document.createElement("div");
+      statusEl.id = "ctcAttachmentScanStatus";
+      const uploadBox = fileInput.closest("div") || fileInput;
+      uploadBox.insertAdjacentElement("afterend", statusEl);
+    }
+
+    // Mount optional secondary modifier box above Generate button
+    let modifierInput = document.getElementById("ctcCaptionsModifierInput");
+    if (!document.getElementById("ctcCaptionsModifierWrap")) {
+      const wrap = document.createElement("div");
+      wrap.id = "ctcCaptionsModifierWrap";
+
+      const header = document.createElement("div");
+      header.id = "ctcCaptionsModifierHeader";
+
+      const label = document.createElement("label");
+      label.id = "ctcCaptionsModifierLabel";
+      label.htmlFor = "ctcCaptionsModifierInput";
+      label.textContent = "Caption Modifier (Optional)";
+
+      const clearLink = document.createElement("button");
+      clearLink.type = "button";
+      clearLink.id = "ctcCaptionsModifierClear";
+      clearLink.textContent = "Clear modifier";
+
+      modifierInput = document.createElement("textarea");
+      modifierInput.id = "ctcCaptionsModifierInput";
+      modifierInput.rows = 2;
+      modifierInput.placeholder =
+        "Optional: adjust style, tone, or exposition, add stats/context, or correct any detail from the summary above.";
+
+      const hint = document.createElement("div");
+      hint.id = "ctcCaptionsModifierHint";
+      hint.textContent =
+        "Leaves the attachment summary untouched. Combined with the summary when you click Generate Platform Captions & Hashtags.";
+
+      clearLink.addEventListener("click", () => {
+        modifierInput.value = "";
+        modifierInput.focus();
+      });
+
+      header.appendChild(label);
+      header.appendChild(clearLink);
+      wrap.appendChild(header);
+      wrap.appendChild(modifierInput);
+      wrap.appendChild(hint);
+
+      actionRow.insertAdjacentElement("beforebegin", wrap);
+    }
+
+    // Wire file upload -> re-hide traits nav text, clear modifier, summarize attachment into left box
+    if (fileInput && !fileInput.dataset.ctcDescribeBound) {
+      fileInput.dataset.ctcDescribeBound = "1";
+      fileInput.addEventListener("change", () => {
+        const file = fileInput.files && fileInput.files[0];
+        if (modifierInput) modifierInput.value = "";
+        // Run after the app's own synchronous upload handler finishes so hidden traits stay hidden & blank
+        setTimeout(() => hideTraitsFormAndNavText(panel), 50);
+        setTimeout(() => hideTraitsFormAndNavText(panel), 300);
+        if (file) {
+          summarizeAttachment(file, primaryTa, statusEl);
+        } else {
+          setStatus(statusEl, "", "idle");
+        }
+      });
+    }
+
+    // Clear modifier & scan status when Captions "Clear" button is clicked
+    const siblingClearBtn = Array.from(actionRow.querySelectorAll("button")).find(
+      (b) => b !== genBtn && /^clear$/i.test((b.textContent || "").trim())
+    );
+    if (siblingClearBtn && !siblingClearBtn.dataset.ctcClearBound) {
+      siblingClearBtn.dataset.ctcClearBound = "1";
+      siblingClearBtn.addEventListener("click", () => {
+        if (modifierInput) modifierInput.value = "";
+        setStatus(statusEl, "", "idle");
+      });
+    }
+  }
+
+  // Scoped fetch pass-through ONLY for domain === "captions"
+  if (!window.__ctcCaptionsCleanFetchPatched) {
+    window.__ctcCaptionsCleanFetchPatched = true;
     const origFetch = window.fetch.bind(window);
     window.fetch = function (resource, init) {
       try {
-        if (init && typeof init.body === "string" && init.body.includes("captions")) {
-          const modifierEl = document.getElementById("ctcCaptionsModifierInput");
-          const modifier = modifierEl ? String(modifierEl.value || "").trim() : "";
-          if (modifier) {
-            const parsed = JSON.parse(init.body);
-            if (parsed && parsed.domain === "captions") {
-              parsed.payload =
-                parsed.payload && typeof parsed.payload === "object" ? parsed.payload : {};
-              parsed.payload.clarification = modifier;
-              const nextInit = Object.assign({}, init, { body: JSON.stringify(parsed) });
-              return origFetch(resource, nextInit);
+        if (init && typeof init.body === "string" && init.body.includes('"captions"')) {
+          const parsed = JSON.parse(init.body);
+          if (parsed && parsed.domain === "captions") {
+            parsed.payload =
+              parsed.payload && typeof parsed.payload === "object" ? parsed.payload : {};
+
+            // Strip auto-guessed traits from the removed form (e.g. Brand="Day", "Image 278x185")
+            for (const key of [
+              "brand",
+              "product",
+              "offer",
+              "productOffer",
+              "collateralContext",
+              "detectedContext",
+              "contextTopic",
+              "topic",
+              "traits",
+              "collateralTraits"
+            ]) {
+              if (key in parsed.payload) {
+                parsed.payload[key] = "";
+              }
             }
+
+            const modifierEl = document.getElementById("ctcCaptionsModifierInput");
+            const modifier = modifierEl ? String(modifierEl.value || "").trim() : "";
+            if (modifier) {
+              parsed.payload.clarification = modifier;
+            }
+
+            const nextInit = Object.assign({}, init, { body: JSON.stringify(parsed) });
+            return origFetch(resource, nextInit);
           }
         }
       } catch (_err) {
-        // Fall back untouched on any non-JSON body
+        // Leave non-JSON or unrelated requests untouched
       }
       return origFetch(resource, init);
     };
   }
 
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", mountModifierBox, { once: true });
+    document.addEventListener("DOMContentLoaded", mountCleanCaptionsWorkflow, { once: true });
   } else {
-    mountModifierBox();
+    mountCleanCaptionsWorkflow();
   }
 })();
 </script>
-<!-- CTC_CAPTIONS_MODIFIER_PRINT_END -->
+<!-- CTC_CAPTIONS_CLEAN_WORKFLOW_END -->
 
 </body>
 </html>
