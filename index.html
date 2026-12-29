@@ -957,7 +957,7 @@
           </div>
           <div style="display:flex;gap:0.45rem;align-items:center;flex-wrap:wrap;">
             <input id="ux-brief-input" type="file" accept=".md,.txt,.markdown" style="max-width:240px;" />
-            <button id="ux-sync-brief-btn" type="button" class="btn btn-outline btn-sm">Use Active Branding Brief</button>
+            <button id="ux-sync-brief-btn" type="button" class="btn btn-outline btn-sm">Activate Branding brief</button>
             <button id="ux-clear-brief-btn" type="button" class="btn btn-outline btn-sm hidden">Clear Brief</button>
           </div>
         </div>
@@ -1056,7 +1056,7 @@
           </div>
           <div style="display:flex;gap:0.45rem;align-items:center;flex-wrap:wrap;">
             <input id="print-brief-input" type="file" accept=".md,.txt,.markdown" style="max-width:255px;" />
-            <button id="print-sync-active-brief-btn" type="button" class="btn btn-outline btn-sm">Use Active Branding Brief</button>
+            <button id="print-sync-active-brief-btn" type="button" class="btn btn-outline btn-sm">Activate Branding brief</button>
             <button id="print-fill-brief-copy-btn" type="button" class="btn btn-outline btn-sm hidden">Apply Brief Copy</button>
             <button id="print-clear-brief-btn" type="button" class="btn btn-outline btn-sm hidden">Clear Brief</button>
           </div>
@@ -2912,7 +2912,7 @@
           }
           applyBrandBriefToPerformance(parseBrandBriefText(rawText, file.name), file.name, rawText);
           showToast(`Loaded Brand Brief "${file.name}" into Performance.`);
-        } catch (_) { showToast('Could not parse brief file.'); }
+        } catch (err) { console.error('[CTC Brief Parse]', err); showToast('Could not parse brief file: ' + (err && err.message ? err.message : 'check console')); }
       });
       document.getElementById('perf-sync-brief-btn').addEventListener('click', async () => {
         const snap = readLiveBrandingBriefSnapshot();
@@ -3483,7 +3483,7 @@
         try {
           applyBrandBriefToUX(parseBrandBriefText(await file.text(), file.name), file.name);
           showToast(`Loaded Brand Brief "${file.name}" into UX.`);
-        } catch (_) { showToast('Could not parse brief file.'); }
+        } catch (err) { console.error('[CTC Brief Parse]', err); showToast('Could not parse brief file: ' + (err && err.message ? err.message : 'check console')); }
       });
       document.getElementById('ux-sync-brief-btn').addEventListener('click', () => {
         applyBrandBriefToUX(buildCurrentBrandingBriefObject(), 'Active Branding Tab');
@@ -5712,12 +5712,16 @@
       }
 
       function saveSessionState() {
-        if (isRestoringSession) return;
+        if (__ctcIsRestoring()) return;
         try {
           localStorage.setItem(SESSION_KEY, JSON.stringify(collectSessionSnapshot()));
         } catch (_) {}
       }
 
+      function __ctcIsRestoring() {
+        try { return typeof isRestoringSession !== 'undefined' && Boolean(isRestoringSession); }
+        catch (_) { return false; }
+      }
       function scheduleSessionSave() {
         if (typeof isRestoringSession !== 'undefined' && isRestoringSession) return;
         clearTimeout(sessionSaveTimer);
@@ -5731,7 +5735,7 @@
         } catch (_) { return; }
         if (!snap || typeof snap !== 'object') return;
 
-        isRestoringSession = true;
+        __ctcIsRestoring() = true;
         try {
           if (snap.finance) {
             if (snap.finance.country) document.getElementById('fin-country').value = snap.finance.country;
@@ -5867,7 +5871,7 @@
             switchTab(snap.activeDomain);
           }
         } finally {
-          isRestoringSession = false;
+          __ctcIsRestoring() = false;
         }
       }
 
@@ -7482,6 +7486,36 @@ document.addEventListener('click', function (e) {
   document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b === btn));
   document.querySelectorAll('.domain-panel').forEach(el => el.classList.toggle('hidden', el !== panel));
 }, true);
+</script>
+<!-- CTC_BUTTON_FALLBACK -->
+<script>
+(function () {
+  window.addEventListener('error', function (ev) {
+    console.error('[CTC Error]', ev.message, (ev.filename || '') + ':' + ev.lineno);
+  });
+  document.addEventListener('click', function (e) {
+    const t = e.target && e.target.closest ? e.target : null;
+    if (!t) return;
+    const tabBtn = t.closest('.tab-btn[data-tab]');
+    if (tabBtn && typeof window.switchTab === 'function') {
+      const tab = tabBtn.dataset.tab;
+      const panel = document.getElementById('tab-' + tab);
+      if (panel && panel.classList.contains('hidden')) {
+        try { window.switchTab(tab); } catch (_) {}
+      }
+    }
+    const settingsBtn = t.closest('#open-settings-btn, [data-open-settings], #settings-btn');
+    if (settingsBtn) {
+      const m = document.getElementById('settings-modal') || document.querySelector('[id*="settings"][class*="modal"]');
+      if (m) m.classList.remove('hidden');
+    }
+    const bookBtn = t.closest('#book-call-btn, [data-book-call], [data-open-book]');
+    if (bookBtn) {
+      const m = document.getElementById('book-modal') || document.querySelector('[id*="book"][class*="modal"]');
+      if (m) m.classList.remove('hidden');
+    }
+  }, true);
+})();
 </script>
 </body>
 </html>
