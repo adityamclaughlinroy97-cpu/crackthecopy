@@ -1498,7 +1498,9 @@ async function runCaptionsCall(ai, models, system, safePayload, imageDataUrl, ma
         const resp = await ai.run(models.vision, {
           messages: [{ role: 'system', content: system }, { role: 'user', content: userContent }],
           temperature: 0.45,
-          [tokenKey]: maxTokens
+          [tokenKey]: maxTokens,
+          stream: false,
+          chat_template_kwargs: { enable_thinking: false }
         });
         const rawText = extractModelText(resp);
         const parsed = parseWorkerResponse(resp, null);
@@ -1614,26 +1616,45 @@ function ctcApplyCaptionsClarification(systemPrompt, safePayload, rawPayload) {
     rawPayload?.clarification || rawPayload?.modifier || safePayload?.clarification || ""
   ).trim();
   if (!clarification) {
-    return { system: systemPrompt, payload: safePayload };
+    return {
+      system: systemPrompt,
+      payload: safePayload,
+      modifierActive: false,
+      modifierRules: "",
+      clarification: ""
+    };
   }
 
   const modifierRules = [
     "",
-    "OPTIONAL CAPTION MODIFIER (HIGHEST PRIORITY):",
-    "- The user provided an optional modifier alongside the attachment summary.",
-    "- Apply this modifier across every generated platform caption and hashtag set.",
-    "- If it corrects or contradicts any subject, person, object, or visual detail from the summary or image, treat the modifier as ground truth and eliminate all conflicting nouns, pronouns, descriptions, and hashtags.",
-    "- If it specifies style, voice, exposition, framing, statistics, offers, or extra facts, weave them naturally into the finished captions while keeping accurate non-conflicting details from the summary.",
-    "- Output finished platform captions only—no meta-commentary about modifying or correcting anything.",
-    `USER MODIFIER: ${clarification}`
+    "USER CAPTION MODIFIER (HIGHEST PRIORITY — OVERRIDES SUMMARY):",
+    `- User modifier instruction: ${clarification}`,
+    "- Whenever the user modifier corrects, renames, reclassifies, or contradicts any subject, object, person, gender, style, tone, length, or fact from the attachment summary, treat the modifier as ground truth.",
+    "- Do NOT use any contradicted noun, synonym, pronoun, adjective, or hashtag from the old summary anywhere in the caption or hashtag mix.",
+    "- Strictly obey style, length, voice, exposition, stat, and angle instructions in the user modifier (for example, 'short and crisp' means concise punchy copy, not a long paragraph).",
+    "- Combine accurate non-conflicting details from the summary with the user modifier naturally. Output finished platform captions and hashtags only, with zero meta-commentary about a correction or modifier."
   ].join("\n");
 
-  const nextSystem = `${String(systemPrompt || "")}\n${modifierRules}`;
+  const basePayload = safePayload && typeof safePayload === "object" ? { ...safePayload } : {};
+  delete basePayload.clarification;
+  delete basePayload.modifier;
+  delete basePayload.userCaptionModifier;
+
   const nextPayload = {
-    ...(safePayload && typeof safePayload === "object" ? safePayload : {}),
-    userCaptionModifier: clarification
+    USER_MODIFIER_HIGHEST_PRIORITY: clarification,
+    MODIFIER_OVERRIDE_RULE:
+      "Follow USER_MODIFIER_HIGHEST_PRIORITY strictly across every caption and hashtag. Replace any contradicted noun/subject/attribute from the summary and obey all length/style/stat directives.",
+    ...basePayload
   };
-  return { system: nextSystem, payload: nextPayload };
+
+  const nextSystem = `${String(systemPrompt || "")}\n${modifierRules}`;
+  return {
+    system: nextSystem,
+    payload: nextPayload,
+    modifierActive: true,
+    modifierRules,
+    clarification
+  };
 }
 // --- CTC_CAPTIONS_CLEAN_HELPER_END ---
 
@@ -1671,7 +1692,7 @@ async function handleCaptions(ai, models, payload, imageDataUrl) {
   // --- CTC_CAPTIONS_MODIFIER_HOOK_START ---
   const __ctcMod = ctcApplyCaptionsClarification(system, safePayload, payload);
   // --- CTC_CAPTIONS_MODIFIER_HOOK_END ---
-  let result = await runCaptionsCall(ai, models, __ctcMod.system, __ctcMod.payload, imageDataUrl, maxTokens);
+  let result = await runCaptionsCall(ai, models, __ctcMod.system, __ctcMod.payload, __ctcMod.modifierActive ? null : imageDataUrl, maxTokens);
   let platformCaptions = extractCaptionItems(result.data, platforms);
 
   if (!platformCaptions.length && result.rawText) {
@@ -1681,7 +1702,8 @@ async function handleCaptions(ai, models, payload, imageDataUrl) {
   // Targeted retry if model returned empty/invalid JSON or skipped platforms
   if (!platformCaptions.length) {
     const simpleSystem = `Return ONLY raw JSON (no markdown, no prose): {"platformCaptions":[{"platform":"...","caption":"...","hashtags":{"brand":[],"keywords":[],"highVolume":[],"lowVolume":[]}}]}. Create one distinct, natural caption + 6-10 hashtags for each of: ${platforms.join(', ')}.`;
-    const retry = await runFastJsonDetailed(ai, models, simpleSystem, safePayload, 0.45, maxTokens);
+    const retrySystemFinal = __ctcMod.modifierActive ? `${simpleSystem}\n${__ctcMod.modifierRules}` : simpleSystem;
+    const retry = await runFastJsonDetailed(ai, models, retrySystemFinal, __ctcMod.payload, 0.45, maxTokens);
     platformCaptions = extractCaptionItems(retry.data, platforms);
     if (!platformCaptions.length && retry.rawText) {
       platformCaptions = recoverPartialCaptions(retry.rawText, platforms);
@@ -1707,7 +1729,8 @@ async function handleCaptions(ai, models, payload, imageDataUrl) {
   const missing = platforms.filter(p => !gotSet.has(p.toLowerCase()));
   if (missing.length && missing.length < platforms.length) {
     const fillSys = `Return ONLY valid JSON: {"platformCaptions":[{"platform":"...","caption":"...","hashtags":{"brand":[],"keywords":[],"highVolume":[],"lowVolume":[]}}]}. Write tailored captions for: ${missing.join(', ')}.`;
-    const fillRes = await runFastJsonDetailed(ai, models, fillSys, safePayload, 0.45, Math.max(900, missing.length * 480));
+    const fillSysFinal = __ctcMod.modifierActive ? `${fillSys}\n${__ctcMod.modifierRules}` : fillSys;
+    const fillRes = await runFastJsonDetailed(ai, models, fillSysFinal, __ctcMod.payload, 0.45, Math.max(900, missing.length * 480));
     const extras = extractCaptionItems(fillRes.data, missing);
     if (extras.length) platformCaptions = [...platformCaptions, ...extras];
   }
