@@ -614,6 +614,7 @@
     const modifier = $("pv2-modifier").value.trim();
 
     if (!brief.productIdea && !brief.messagingStrategy && !modifier) {
+      setStatus("<strong>Fill Product Idea, Messaging Strategy, or Modifier first.</strong>", "error");
       toast("Fill Product Idea, Messaging Strategy, or Modifier first.");
       return;
     }
