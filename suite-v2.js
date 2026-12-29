@@ -1259,8 +1259,140 @@
     });
   }
 
+
+  // --- Auto-sync Complete Brand Brief (AI) output into the 5-Box Brand Brief (bottom half) ---
+  function syncGeneratedBriefInto5Box() {
+    const branding = $("tab-branding");
+    if (!branding || !$("bv2-root")) return;
+
+    const readText = (id) => {
+      const el = $(id);
+      if (!el) return "";
+      const v = (el.dataset?.value || el.value || el.textContent || "").trim();
+      if (/^(who it's for|sharp,\s*memorable|1-2 crisp sentences|create your brief)/i.test(v)) return "";
+      return v;
+    };
+    const readList = (id) =>
+      [...document.querySelectorAll(`#${id} li`)]
+        .map((li) => li.textContent.trim())
+        .filter((x) => x && !/create your brief/i.test(x));
+
+    const brandName = ($("brand-name")?.value || "").trim();
+    const industry = ($("brand-industry")?.value || "").trim();
+    const idea = ($("brand-idea")?.value || "").trim();
+    const pos = readText("brand-pos-out");
+    const tag = readText("brand-tag-out");
+    const bio = readText("brand-bio-out");
+    const weSay = readList("brand-we-say");
+    const weNeverSay = readList("brand-never-say");
+
+    // Read active Adobe colour scheme + hexes from Step 3 / 5. Recommended Colour System
+    const hexes = [];
+    branding.querySelectorAll('input[type="color"]').forEach((inp) => {
+      if (!inp.closest("#bv2-root") && inp.value) hexes.push(inp.value.toUpperCase());
+    });
+    if (!hexes.length) {
+      const matches = (branding.textContent || "").match(/#[0-9A-Fa-f]{6}/g) || [];
+      matches.slice(0, 4).forEach((h) => hexes.push(h.toUpperCase()));
+    }
+    const schemeBadge = [...branding.querySelectorAll(".badge, span, strong")]
+      .map((el) => (el.textContent || "").trim())
+      .find((t) => /\b(analogous|complementary|triadic|monochromatic|split[- ]complementary|tetradic)\b/i.test(t) && t.length < 45) || "";
+
+    if (brandName || industry) bv2State.title = brandName || industry;
+    if (idea && $("bv2-product-idea")) $("bv2-product-idea").value = idea;
+    if (industry && $("bv2-verticals")) $("bv2-verticals").value = industry;
+    if (pos && $("bv2-strategy")) $("bv2-strategy").value = pos;
+    if (tag && $("bv2-tagline")) $("bv2-tagline").value = tag;
+    if (bio && $("bv2-bio")) $("bv2-bio").value = bio;
+    if (weSay.length && $("bv2-we-say")) $("bv2-we-say").value = weSay.join("\n");
+    if (weNeverSay.length && $("bv2-never-say")) $("bv2-never-say").value = weNeverSay.join("\n");
+    if ((schemeBadge || hexes.length) && $("bv2-color-dir")) {
+      $("bv2-color-dir").value = [schemeBadge, hexes.length ? [...new Set(hexes)].join(" · ") : ""].filter(Boolean).join(" — ");
+    }
+
+    // Populate platforms from checked target platforms if none set yet
+    const checkedPlats = [...document.querySelectorAll("#brand-target-platforms input:checked")].map((el) => el.value);
+    if (checkedPlats.length && !bv2State.activePlatforms.length) {
+      checkedPlats.forEach((k) => {
+        if (!PLATFORM_CATALOG[k] || bv2State.activePlatforms.includes(k)) return;
+        bv2State.activePlatforms.push(k);
+        PLATFORM_CATALOG[k].formats.forEach((f, idx) => {
+          bv2State.enabledFormats[f.id] = idx < 2;
+          bv2State.formatLimits[f.id] = f.limit;
+        });
+      });
+      bv2RenderPlatforms();
+    }
+
+    if (pos || tag || bio || weSay.length || weNeverSay.length) {
+      const st = $("bv2-status");
+      if (st) {
+        st.className = "status-strip live";
+        st.innerHTML = `<strong>5-Box Brand Brief synced dynamically</strong> from Complete Brand Brief (AI). Ready to export as .md.`;
+      }
+    }
+  }
+
+  function cleanBrandingLayout() {
+    const branding = $("tab-branding");
+    if (!branding) return;
+
+    // 1. Remove "Apply Brief to Print" and any "Continue in Print/Performance/UX" gimmicks
+    branding.querySelectorAll("button, a").forEach((el) => {
+      if (el.closest("#bv2-root")) return;
+      const t = (el.textContent || "").trim();
+      if (/^(apply\s+brief\s+to\s+|continue\s+in\s+|plug\s+into\s+)/i.test(t)) {
+        el.style.display = "none";
+      }
+      // Make top Export Complete Brief button export the full 5-Box brief cleanly
+      if (/export\s+complete\s+brief/i.test(t) && !el.dataset.bv2ExportHooked) {
+        el.dataset.bv2ExportHooked = "1";
+        el.addEventListener("click", (e) => {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          syncGeneratedBriefInto5Box();
+          $("bv2-export-md-btn")?.click();
+        }, true);
+      }
+    });
+
+    // 2. Keep top half strictly for Colour System; hide duplicate 3A/3B/3C + We Say/Never Say cards
+    //    (DOM nodes remain intact so existing inline AI script populates them & MutationObserver syncs to 5-Box)
+    const hideCardContaining = (id) => {
+      const el = $(id);
+      if (!el || el.closest("#bv2-root")) return;
+      const grid = el.closest(".grid-3, .grid-2, .subcard");
+      if (grid && !grid.contains($("bv2-root"))) {
+        // Only hide if this container does NOT hold the Recommended Colour System
+        if (!/recommended\s+colou?r\s+system/i.test(grid.textContent || "")) {
+          grid.style.display = "none";
+        }
+      }
+    };
+    ["brand-pos-out", "brand-tag-out", "brand-bio-out", "brand-we-say", "brand-never-say"].forEach(hideCardContaining);
+
+    // 3. Observe those hidden target nodes so whenever "Create Complete Brand Brief (AI)" writes to them,
+    //    the 5-Box Brand Brief on the bottom half updates immediately
+    ["brand-pos-out", "brand-tag-out", "brand-bio-out", "brand-we-say", "brand-never-say"].forEach((id) => {
+      const el = $(id);
+      if (!el || el.dataset.bv2Obs) return;
+      el.dataset.bv2Obs = "1";
+      const obs = new MutationObserver(() => syncGeneratedBriefInto5Box());
+      obs.observe(el, { childList: true, subtree: true, characterData: true, attributes: true });
+    });
+
+    // Also hide the redundant second generate button inside #bv2-root so "Create Complete Brand Brief (AI)" is the single brief trigger
+    const genBtn = $("bv2-gen-btn");
+    if (genBtn && genBtn.parentElement) {
+      genBtn.parentElement.style.display = "none";
+    }
+  }
+
   function boot() {
     initBrandingV2();
+    cleanBrandingLayout();
+    syncGeneratedBriefInto5Box();
     initUxV2();
     initPrintV2();
     window.__ctcSuiteV2Mounted = true;
