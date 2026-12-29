@@ -853,6 +853,14 @@
         </div>
       </div>
 
+      <div id="perf-modifier-wrap" class="subcard" style="display:flex;flex-direction:column;gap:0.4rem;">
+        <div class="field-row" style="margin:0;">
+          <label class="fl" for="perf-modifier-input" style="margin:0;color:var(--accent);">Performance Modifier (Optional — Overrides / Steers Messaging)</label>
+          <button id="perf-modifier-clear" type="button" class="btn btn-outline btn-sm">Clear modifier</button>
+        </div>
+        <textarea id="perf-modifier-input" class="editorial-box" rows="2" placeholder="Optional: fix a claim, shift tone/length, add stats, or override any detail from the draft above..."></textarea>
+      </div>
+
       <div class="field-row">
         <button id="perf-run-btn" type="button" class="btn btn-primary">Run AI Refine</button>
         <button id="perf-clear-btn" type="button" class="btn btn-outline btn-sm">Clear</button>
@@ -2707,6 +2715,20 @@
           sel.value = allowed[0];
           document.getElementById('perf-limit').value = sel.selectedOptions[0]?.dataset.lim || 125;
         }
+
+        const draftEl = document.getElementById('perf-draft');
+        if (draftEl && !draftEl.value.trim()) {
+          const briefMsg = [
+            brief.tagline ? `Tagline: ${brief.tagline}` : '',
+            brief.proposition || brief.positioning ? `Positioning: ${brief.proposition || brief.positioning}` : '',
+            brief.bio ? `Bio: ${brief.bio}` : ''
+          ].filter(Boolean).join('\n');
+          if (briefMsg) {
+            draftEl.value = briefMsg;
+            draftEl.dispatchEvent(new Event('input', { bubbles: true }));
+          }
+        }
+
         setStatusStrip('perf-status-strip', `<strong>Brand Brief loaded (${esc(sourceLabel || brief.title)}):</strong> Recommendations restricted to brief channels.`, 'live');
         recommendPerfFormatLive();
         auditPerformance();
@@ -2790,6 +2812,8 @@
         if (limEl) limEl.value = '125';
         const draftEl = document.getElementById('perf-draft');
         if (draftEl) draftEl.value = '';
+        const modEl = document.getElementById('perf-modifier-input');
+        if (modEl) modEl.value = '';
         setReadonlyBox('perf-new-hook', '');
         const prodEl = document.getElementById('perf-detect-prod');
         if (prodEl) prodEl.textContent = 'Product: Waiting for draft';
@@ -2816,6 +2840,10 @@
       }
 
       document.getElementById('perf-clear-btn').addEventListener('click', () => clearPerformanceSession(false));
+      document.getElementById('perf-modifier-clear')?.addEventListener('click', () => {
+        const el = document.getElementById('perf-modifier-input');
+        if (el) { el.value = ''; el.focus(); }
+      });
 
       document.getElementById('perf-clear-brief-btn').addEventListener('click', () => {
         loadedPerfBrief = null;
@@ -2924,7 +2952,50 @@
           };
         }
 
-        const res = await callWorker('performance', perfPayload, document.getElementById('perf-run-btn'), 'perf-status-strip');
+        const modifier = (document.getElementById('perf-modifier-input')?.value || '').trim();
+        if (modifier) {
+          perfPayload.clarification = modifier;
+          perfPayload.modifier = modifier;
+        }
+
+        let res = null;
+        const runBtn = document.getElementById('perf-run-btn');
+        const baseUrl = String(workerUrl || '').replace(/\/+$/, '');
+        if (baseUrl) {
+          const origTxt = runBtn.textContent;
+          runBtn.disabled = true;
+          runBtn.textContent = 'Scoring 3 seeds…';
+          try {
+            const seedResp = await fetch(`${baseUrl}/optionb/performance-hooks`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ payload: perfPayload, count: 3 })
+            });
+            if (seedResp.ok) {
+              const seedJson = await seedResp.json();
+              if (seedJson && seedJson.ok && Array.isArray(seedJson.hooks) && seedJson.hooks.length) {
+                res = seedJson;
+                setStatusStrip(
+                  'perf-status-strip',
+                  `<strong>Top 3 seeded hooks ranked</strong> (${seedJson.meta?.passedCount || seedJson.hooks.length}/3 passed QA). Click Use Hook to copy.`,
+                  'live'
+                );
+                if (Array.isArray(res.suggestions) && res.suggestions.length) {
+                  showAISuggestionsFloat('performance', res.verdict, res.suggestions, '', res.factCorrection || '', [], res.copyApproach || '');
+                }
+              }
+            }
+          } catch (_) {
+            // Fall back to standard worker call below
+          } finally {
+            runBtn.disabled = false;
+            runBtn.textContent = origTxt;
+          }
+        }
+
+        if (!res) {
+          res = await callWorker('performance', perfPayload, runBtn, 'perf-status-strip');
+        }
         if (!res) return;
 
         setBoostBanner('perf-boost-box', wasAllMet || res.verdict === 'KEEP');
@@ -2941,10 +3012,11 @@
         if (Array.isArray(res.hooks) && res.hooks.length) {
           const grid = document.getElementById('perf-hooks-grid');
           const minTarget = charLimit <= 40 ? Math.max(18, Math.round(charLimit * 0.72)) : Math.round(charLimit * 0.75);
-          grid.innerHTML = res.hooks.map((h, i) => `
+          const topHooks = res.hooks.slice(0, 3);
+          grid.innerHTML = topHooks.map((h, i) => `
             <div class="subcard" style="display:flex;flex-direction:column;justify-content:space-between;gap:0.65rem;">
               <div>
-                <span class="badge">${esc(h.angle || 'Angle ' + (i+1))}</span>
+                <span class="badge">${esc(h.angle || 'Angle ' + (i+1))}${h.seed ? ' · Seed ' + esc(h.seed) : ''}</span>
                 <p style="margin:0.5rem 0 0;font-size:0.96rem;font-weight:700;line-height:1.4;">${esc(h.text)}</p>
               </div>
               <div class="field-row">
@@ -2955,7 +3027,7 @@
           `).join('');
           grid.querySelectorAll('.perf-use-btn').forEach(b => {
             b.addEventListener('click', () => {
-              const chosen = res.hooks[Number(b.dataset.hi)];
+              const chosen = res.hooks.slice(0, 3)[Number(b.dataset.hi)];
               setReadonlyBox('perf-new-hook', chosen.text);
               auditPerformance();
               showToast('Loaded into "Your brand new hook" — click box to copy.');
@@ -6892,6 +6964,26 @@
         if (/workers\.dev/i.test(reqUrl)) {
           const norm = normalizeWorkerUrl(reqUrl);
           if (norm) window.__ctcLastWorkerUrl = norm;
+        }
+        if (init && typeof init.body === "string" && init.body.includes('"performance"')) {
+          try {
+            const parsedPerf = JSON.parse(init.body);
+            if (parsedPerf && parsedPerf.domain === "performance") {
+              parsedPerf.payload = parsedPerf.payload && typeof parsedPerf.payload === "object" ? parsedPerf.payload : {};
+              const perfDraftEl = document.getElementById("perf-draft");
+              if (perfDraftEl && String(perfDraftEl.value || "").trim()) {
+                parsedPerf.payload.draft = String(perfDraftEl.value || "").trim();
+              }
+              const perfModEl = document.getElementById("perf-modifier-input");
+              const perfMod = perfModEl ? String(perfModEl.value || "").trim() : "";
+              if (perfMod) {
+                parsedPerf.payload.clarification = perfMod;
+                parsedPerf.payload.modifier = perfMod;
+              }
+              const nextPerfInit = Object.assign({}, init, { body: JSON.stringify(parsedPerf) });
+              return origFetch(resource, nextPerfInit);
+            }
+          } catch (_) {}
         }
         if (init && typeof init.body === "string" && init.body.includes('"captions"')) {
           const parsed = JSON.parse(init.body);
