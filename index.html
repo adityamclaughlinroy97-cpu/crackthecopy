@@ -855,6 +855,7 @@
 
       <div class="field-row">
         <button id="perf-run-btn" type="button" class="btn btn-primary">Run AI Refine</button>
+        <button id="perf-clear-btn" type="button" class="btn btn-outline btn-sm">Clear</button>
       </div>
 
       <div id="perf-hooks-wrap" class="hidden" style="display:flex;flex-direction:column;gap:0.75rem;">
@@ -2777,6 +2778,45 @@
         applyBrandBriefToPerformance(buildCurrentBrandingBriefObject(), 'Active Branding Tab');
         showToast('Synced active Branding brief into Performance.');
       });
+      function clearPerformanceSession(silent) {
+        loadedPerfBrief = null;
+        const briefInput = document.getElementById('perf-brief-input');
+        if (briefInput) briefInput.value = '';
+        document.getElementById('perf-brief-summary')?.classList.add('hidden');
+        document.getElementById('perf-clear-brief-btn')?.classList.add('hidden');
+        const platSel = document.getElementById('perf-platform');
+        if (platSel) platSel.value = 'Meta Primary Text';
+        const limEl = document.getElementById('perf-limit');
+        if (limEl) limEl.value = '125';
+        const draftEl = document.getElementById('perf-draft');
+        if (draftEl) draftEl.value = '';
+        setReadonlyBox('perf-new-hook', '');
+        const prodEl = document.getElementById('perf-detect-prod');
+        if (prodEl) prodEl.textContent = 'Product: Waiting for draft';
+        const audEl = document.getElementById('perf-detect-aud');
+        if (audEl) audEl.textContent = 'Target Audience: Waiting for draft';
+        const calloutEl = document.getElementById('perf-aud-callout');
+        if (calloutEl) calloutEl.textContent = '';
+        const hooksGrid = document.getElementById('perf-hooks-grid');
+        if (hooksGrid) hooksGrid.innerHTML = '';
+        document.getElementById('perf-hooks-wrap')?.classList.add('hidden');
+        document.getElementById('perf-format-rec')?.classList.add('hidden');
+        setBoostBanner('perf-boost-box', false);
+        setVerdictBadge('perf-verdict-badge', 'Ready');
+        setStatusStrip('perf-status-strip', 'Paste your ad draft, set platform limits, and click Run AI to generate 3 bounded hooks.');
+        try {
+          const snap = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null');
+          if (snap && typeof snap === 'object' && 'performance' in snap) {
+            delete snap.performance;
+            localStorage.setItem(SESSION_KEY, JSON.stringify(snap));
+          }
+        } catch (_) {}
+        auditPerformance();
+        if (!silent) showToast('Performance session cleared.');
+      }
+
+      document.getElementById('perf-clear-btn').addEventListener('click', () => clearPerformanceSession(false));
+
       document.getElementById('perf-clear-brief-btn').addEventListener('click', () => {
         loadedPerfBrief = null;
         document.getElementById('perf-brief-input').value = '';
@@ -5121,6 +5161,7 @@
       });
 
       document.getElementById('reset-progress-btn').addEventListener('click', () => {
+        clearTimeout(sessionSaveTimer);
         state = freshState();
         localStorage.removeItem(BRAND_DRAFT_KEY);
         localStorage.removeItem(SESSION_KEY);
@@ -5131,6 +5172,7 @@
         document.getElementById('brand-manual-benchmarks').value = '';
         document.getElementById('brand-brief-content').classList.add('hidden');
         document.getElementById('brand-brief-empty').classList.remove('hidden');
+        clearPerformanceSession(true);
         syncIndustrySelection(Object.keys(BRAND_INDUSTRIES)[0], true);
         applyTheme('royal-sky');
         showToast('Local theme, draft, and settings reset.');
@@ -5169,15 +5211,6 @@
             draft: document.getElementById('fash-draft')?.value || '',
             output: getReadonlyBox('fash-output'),
             tonalityNote: document.getElementById('fash-tonality-note')?.textContent || ''
-          },
-          performance: {
-            platform: document.getElementById('perf-platform')?.value || 'Meta Primary Text',
-            limit: document.getElementById('perf-limit')?.value || '125',
-            draft: document.getElementById('perf-draft')?.value || '',
-            newHook: getReadonlyBox('perf-new-hook'),
-            detectedProd: document.getElementById('perf-detect-prod')?.textContent || '',
-            detectedAud: document.getElementById('perf-detect-aud')?.textContent || '',
-            audCallout: document.getElementById('perf-aud-callout')?.textContent || ''
           },
           ux: {
             industry: document.getElementById('ux-industry')?.value || '',
@@ -5286,14 +5319,9 @@
             if (snap.fashion.tonalityNote) document.getElementById('fash-tonality-note').textContent = snap.fashion.tonalityNote;
           }
 
-          if (snap.performance) {
-            if (snap.performance.platform) document.getElementById('perf-platform').value = snap.performance.platform;
-            if (snap.performance.limit) document.getElementById('perf-limit').value = snap.performance.limit;
-            if (typeof snap.performance.draft === 'string') document.getElementById('perf-draft').value = snap.performance.draft;
-            if (snap.performance.newHook) setReadonlyBox('perf-new-hook', snap.performance.newHook);
-            if (snap.performance.detectedProd) document.getElementById('perf-detect-prod').textContent = snap.performance.detectedProd;
-            if (snap.performance.detectedAud) document.getElementById('perf-detect-aud').textContent = snap.performance.detectedAud;
-            if (snap.performance.audCallout) document.getElementById('perf-aud-callout').textContent = snap.performance.audCallout;
+          if ('performance' in snap) {
+            delete snap.performance;
+            try { localStorage.setItem(SESSION_KEY, JSON.stringify(snap)); } catch (_) {}
           }
 
           if (snap.ux) {
@@ -5395,6 +5423,7 @@
       document.addEventListener('input', scheduleSessionSave, true);
       document.addEventListener('change', scheduleSessionSave, true);
       document.addEventListener('click', (e) => {
+        if (e.target.closest('#reset-progress-btn')) return;
         if (e.target.closest('button, .seg-btn, .plat-tile, .theme-chip')) scheduleSessionSave();
       }, true);
       window.addEventListener('pagehide', saveSessionState);
