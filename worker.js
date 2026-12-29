@@ -1511,6 +1511,36 @@ async function runCaptionsCall(ai, models, system, safePayload, imageDataUrl, ma
   return runFastJsonDetailed(ai, models, system, safePayload, 0.5, maxTokens);
 }
 
+
+// --- CTC_CAPTIONS_MODIFIER_HELPER_START ---
+function ctcApplyCaptionsClarification(systemPrompt, safePayload, rawPayload) {
+  const clarification = String(
+    rawPayload?.clarification || rawPayload?.modifier || safePayload?.clarification || ""
+  ).trim();
+  if (!clarification) {
+    return { system: systemPrompt, payload: safePayload };
+  }
+
+  const modifierRules = [
+    "",
+    "ITERATIVE CLARIFICATION & MODIFIER (HIGHEST PRIORITY):",
+    "- The user supplied an optional clarification/modifier alongside the scanned file summary.",
+    "- Treat userClarificationModifier as ground truth whenever it corrects, contradicts, or redefines any visual detail, subject, identity, object, or claim from the file or initial summary.",
+    "- Strip out any conflicting nouns, pronouns, descriptions, or hashtags from the old scan so zero contradictions leak into the captions or hashtag mix.",
+    "- If userClarificationModifier adds new facts, statistics, offers, dates, or framing angles, integrate them naturally into each platform caption while preserving accurate non-conflicting details from the summary.",
+    "- Write finished, natural platform copy without meta-commentary about a correction or clarification.",
+    `USER CLARIFICATION / MODIFIER: ${clarification}`
+  ].join("\n");
+
+  const nextSystem = `${String(systemPrompt || "")}\n${modifierRules}`;
+  const nextPayload = {
+    ...(safePayload && typeof safePayload === "object" ? safePayload : {}),
+    userClarificationModifier: clarification
+  };
+  return { system: nextSystem, payload: nextPayload };
+}
+// --- CTC_CAPTIONS_MODIFIER_HELPER_END ---
+
 async function handleCaptions(ai, models, payload, imageDataUrl) {
   const platforms = Array.isArray(payload.platforms) && payload.platforms.length
     ? payload.platforms.map(p => String(p).trim()).filter(Boolean)
@@ -1537,7 +1567,10 @@ async function handleCaptions(ai, models, payload, imageDataUrl) {
     '{"platformCaptions":[{"platform":"exact platform name","caption":"...","hashtags":{"brand":["#..."],"keywords":["#..."],"highVolume":["#..."],"lowVolume":["#..."]}}]}'
   ].join('\n');
 
-  let result = await runCaptionsCall(ai, models, system, safePayload, imageDataUrl, maxTokens);
+  // --- CTC_CAPTIONS_MODIFIER_HOOK_START ---
+  const __ctcMod = ctcApplyCaptionsClarification(system, safePayload, payload);
+  // --- CTC_CAPTIONS_MODIFIER_HOOK_END ---
+  let result = await runCaptionsCall(ai, models, __ctcMod.system, __ctcMod.payload, imageDataUrl, maxTokens);
   let platformCaptions = extractCaptionItems(result.data, platforms);
 
   if (!platformCaptions.length && result.rawText) {

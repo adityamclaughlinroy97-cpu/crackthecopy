@@ -6179,5 +6179,201 @@
 
 
 
+
+<!-- CTC_CAPTIONS_MODIFIER_PRINT_START -->
+<style id="ctcCaptionsModifierPrintStyle">
+  /* Larger Print display for newspapers, flyers, and magazines */
+  [data-tab="print"] .preview-pane,
+  [data-tab="print"] .print-preview,
+  [data-tab="print"] .output-card,
+  [data-tab="print"] .canvas-frame,
+  .ctc-print-stage,
+  #printPreview,
+  #printOutput {
+    min-height: 760px !important;
+    max-width: 100% !important;
+    width: 100% !important;
+    padding: 32px !important;
+    font-size: 16px !important;
+    line-height: 1.65 !important;
+  }
+
+  /* Optional iterative modifier box inside Captions */
+  #ctcCaptionsModifierWrap {
+    margin: 10px 0 12px 0;
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1px solid rgba(148, 163, 184, 0.35);
+    background: rgba(15, 23, 42, 0.28);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  #ctcCaptionsModifierHeader {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  #ctcCaptionsModifierLabel {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    opacity: 0.9;
+  }
+  #ctcCaptionsModifierClear {
+    background: transparent;
+    border: none;
+    color: inherit;
+    font: inherit;
+    font-size: 11px;
+    opacity: 0.7;
+    cursor: pointer;
+    padding: 2px 6px;
+    text-decoration: underline;
+  }
+  #ctcCaptionsModifierClear:hover {
+    opacity: 1;
+  }
+  #ctcCaptionsModifierInput {
+    width: 100%;
+    min-height: 54px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    border: 1px solid rgba(148, 163, 184, 0.35);
+    background: rgba(15, 23, 42, 0.35);
+    color: inherit;
+    font: inherit;
+    font-size: 13px;
+    line-height: 1.45;
+    resize: vertical;
+    box-sizing: border-box;
+  }
+  #ctcCaptionsModifierHint {
+    font-size: 11.5px;
+    opacity: 0.75;
+    line-height: 1.35;
+  }
+</style>
+<script id="ctcCaptionsModifierClient">
+(() => {
+  if (window.__ctcCaptionsModifierMounted) return;
+  window.__ctcCaptionsModifierMounted = true;
+
+  function findGenerateCaptionsButton() {
+    const buttons = Array.from(document.querySelectorAll("button"));
+    return (
+      buttons.find((b) => /Generate Platform Captions/i.test((b.textContent || "").trim())) ||
+      null
+    );
+  }
+
+  function mountModifierBox() {
+    if (document.getElementById("ctcCaptionsModifierWrap")) return;
+    const genBtn = findGenerateCaptionsButton();
+    if (!genBtn) return;
+
+    const actionRow = genBtn.parentElement || genBtn;
+    const captionsPanel =
+      genBtn.closest("section, [data-tab='captions'], [id*='caption' i]") ||
+      actionRow.parentElement;
+
+    const wrap = document.createElement("div");
+    wrap.id = "ctcCaptionsModifierWrap";
+
+    const header = document.createElement("div");
+    header.id = "ctcCaptionsModifierHeader";
+
+    const label = document.createElement("label");
+    label.id = "ctcCaptionsModifierLabel";
+    label.htmlFor = "ctcCaptionsModifierInput";
+    label.textContent = "Clarification / Iterative Modifier (Optional)";
+
+    const clearLink = document.createElement("button");
+    clearLink.type = "button";
+    clearLink.id = "ctcCaptionsModifierClear";
+    clearLink.textContent = "Clear modifier";
+
+    const input = document.createElement("textarea");
+    input.id = "ctcCaptionsModifierInput";
+    input.rows = 2;
+    input.placeholder =
+      "Optional: correct anything from the scan (e.g., subject, gender, product) or add extra context, stats, or angle. Combined with the summary when generating captions.";
+
+    const hint = document.createElement("div");
+    hint.id = "ctcCaptionsModifierHint";
+    hint.textContent =
+      "Keeps your scanned summary untouched. Edit this note and click Generate Platform Captions & Hashtags again to iterate.";
+
+    clearLink.addEventListener("click", () => {
+      input.value = "";
+      input.focus();
+    });
+
+    header.appendChild(label);
+    header.appendChild(clearLink);
+    wrap.appendChild(header);
+    wrap.appendChild(input);
+    wrap.appendChild(hint);
+
+    actionRow.insertAdjacentElement("beforebegin", wrap);
+
+    // Clear stale clarification when user uploads a new file or clicks Captions Clear
+    if (captionsPanel) {
+      captionsPanel.addEventListener("change", (ev) => {
+        const el = ev.target;
+        if (el && el.tagName === "INPUT" && el.type === "file") {
+          input.value = "";
+        }
+      });
+
+      const siblingClearBtn = Array.from(actionRow.querySelectorAll("button")).find(
+        (b) => b !== genBtn && /^clear$/i.test((b.textContent || "").trim())
+      );
+      if (siblingClearBtn) {
+        siblingClearBtn.addEventListener("click", () => {
+          input.value = "";
+        });
+      }
+    }
+  }
+
+  // Lightweight, strictly-scoped fetch pass-through (only touches domain === "captions")
+  if (!window.__ctcCaptionsModifierFetchPatched) {
+    window.__ctcCaptionsModifierFetchPatched = true;
+    const origFetch = window.fetch.bind(window);
+    window.fetch = function (resource, init) {
+      try {
+        if (init && typeof init.body === "string" && init.body.includes("captions")) {
+          const modifierEl = document.getElementById("ctcCaptionsModifierInput");
+          const modifier = modifierEl ? String(modifierEl.value || "").trim() : "";
+          if (modifier) {
+            const parsed = JSON.parse(init.body);
+            if (parsed && parsed.domain === "captions") {
+              parsed.payload =
+                parsed.payload && typeof parsed.payload === "object" ? parsed.payload : {};
+              parsed.payload.clarification = modifier;
+              const nextInit = Object.assign({}, init, { body: JSON.stringify(parsed) });
+              return origFetch(resource, nextInit);
+            }
+          }
+        }
+      } catch (_err) {
+        // Fall back untouched on any non-JSON body
+      }
+      return origFetch(resource, init);
+    };
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", mountModifierBox, { once: true });
+  } else {
+    mountModifierBox();
+  }
+})();
+</script>
+<!-- CTC_CAPTIONS_MODIFIER_PRINT_END -->
+
 </body>
 </html>
