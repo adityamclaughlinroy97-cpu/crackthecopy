@@ -6201,8 +6201,28 @@
     );
   }
 
+  // 1. Hide the entire "RECOGNIZED COLLATERAL TRAITS" form card on the right
+  function hideTraitsCard() {
+    const nodes = Array.from(document.querySelectorAll("div, section, fieldset, label, h3, h4, p, span"));
+    for (const el of nodes) {
+      const txt = (el.textContent || "").trim();
+      if (!/^RECOGNIZED COLLATERAL TRAITS\b/i.test(txt)) continue;
+      let card = el.parentElement;
+      for (let i = 0; i < 4 && card && card !== document.body; i++) {
+        const inputs = card.querySelectorAll("input:not([type='file']), textarea");
+        if (inputs.length >= 2) {
+          card.style.display = "none";
+          card.setAttribute("data-wa-hidden", "collateral-traits");
+          break;
+        }
+        card = card.parentElement;
+      }
+    }
+  }
+
   function findLeftPromptTextarea() {
     const textareas = Array.from(document.querySelectorAll("textarea")).filter((ta) => {
+      if (ta.closest("[data-wa-hidden='collateral-traits']")) return false;
       const r = ta.getBoundingClientRect();
       return r.width > 120 && r.height > 40;
     });
@@ -6211,22 +6231,25 @@
       return /tonality|writing style prompt|only style|voice direction/i.test(hint);
     });
     if (byHint) return byHint;
-    // Fallback: leftmost visible textarea in Captions workspace
     textareas.sort((a, b) => a.getBoundingClientRect().left - b.getBoundingClientRect().left);
     return textareas[0] || null;
   }
 
-  function findRightCollateralInputs() {
-    const inputs = Array.from(document.querySelectorAll("input, textarea")).filter((el) => {
-      const hint = `${el.id || ""} ${el.name || ""} ${el.placeholder || ""} ${(el.closest("div")?.textContent || "").slice(0, 140)}`;
-      return /collateral|brand.*product|product.*offer|auto-filled on upload|detected collateral/i.test(hint);
-    });
-    return inputs;
-  }
-
   function clearRightCollateralFields() {
-    for (const el of findRightCollateralInputs()) {
-      if (el.type === "file") continue;
+    const hiddenCards = Array.from(document.querySelectorAll("[data-wa-hidden='collateral-traits']"));
+    const inputs = [];
+    for (const card of hiddenCards) {
+      inputs.push(...card.querySelectorAll("input:not([type='file']), textarea"));
+    }
+    if (!inputs.length) {
+      for (const el of document.querySelectorAll("input:not([type='file']), textarea")) {
+        const hint = `${el.id || ""} ${el.name || ""} ${el.placeholder || ""} ${(el.closest("div")?.textContent || "").slice(0, 140)}`;
+        if (/collateral|brand.*product|product.*offer|auto-filled on upload|detected collateral/i.test(hint)) {
+          inputs.push(el);
+        }
+      }
+    }
+    for (const el of inputs) {
       if (el.value) {
         el.value = "";
         el.dispatchEvent(new Event("input", { bubbles: true }));
@@ -6273,7 +6296,7 @@
     if (key === lastProcessedKey) return;
     lastProcessedKey = key;
 
-    // Immediately stop/clear any auto-filled form fields on the right
+    hideTraitsCard();
     setTimeout(clearRightCollateralFields, 30);
     setTimeout(clearRightCollateralFields, 200);
 
@@ -6310,8 +6333,7 @@
 
       clearRightCollateralFields();
       if (desc) {
-        const finalVal = priorNote ? `${desc}\n\n${priorNote}` : desc;
-        setLeftBoxValue(leftTa, finalVal);
+        setLeftBoxValue(leftTa, priorNote ? `${desc}\n\n${priorNote}` : desc);
       } else {
         setLeftBoxValue(leftTa, priorNote || `Attachment: ${file.name}`);
       }
@@ -6323,6 +6345,11 @@
       if (inFlightCtrl === ctrl) inFlightCtrl = null;
     }
   }
+
+  hideTraitsCard();
+  const obs = new MutationObserver(() => requestAnimationFrame(hideTraitsCard));
+  obs.observe(document.body, { childList: true, subtree: true });
+  document.addEventListener("click", () => setTimeout(hideTraitsCard, 60));
 
   document.addEventListener(
     "change",
@@ -6339,6 +6366,7 @@
 })();
 </script>
 <!-- CAPTIONS_VISION_LEFT_BOX_END -->
+
 
 </body>
 </html>

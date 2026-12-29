@@ -491,7 +491,7 @@ async function handleCaptionsDescribe(request, env) {
   const systemPrompt =
     "Identify what is actually visible in the attached image or collateral in 2-4 concise, factual sentences. " +
     "Name the subject, product/packaging/scene cues, mood, and any visible text or framing. " +
-    "Do not invent brand names or return form fields. Output plain text only.";
+    "Do not invent brand names or output form fields. Output plain text only.";
 
   const userContent = [
     {
@@ -546,6 +546,7 @@ async function handleCaptionsDescribe(request, env) {
   }
 }
 // --- CAPTIONS_VISION_DESCRIBE_END ---
+
 
 
 export default {
