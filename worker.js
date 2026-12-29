@@ -757,6 +757,67 @@ async function handleCaptionsRefineBrief(request, env) {
 }
 // --- CTC_CAPTIONS_REFINE_AI_END ---
 
+
+// --- CTC_CAPTIONS_REFINE_OUTPUT_START ---
+async function handleCaptionsRefineOutput(request, env) {
+  const body = await request.json().catch(() => ({}));
+  const currentCaptions = Array.isArray(body.currentCaptions) ? body.currentCaptions : [];
+  const sourceBrief = String(body.sourceBrief || "").trim();
+  const clarification = String(body.clarification || "").trim();
+
+  if (!clarification) {
+    return new Response(JSON.stringify({ ok: false, error: "Missing clarification" }), {
+      status: 400,
+      headers: { "Content-Type": "application/json" }
+    });
+  }
+
+  const model =
+    (typeof OPTION_B_WRITER_MODEL === "string" && OPTION_B_WRITER_MODEL) ||
+    env.AI_MODEL ||
+    "@cf/google/gemma-4-26b-a4b-it";
+
+  const system = [
+    "You are RefineAI for iterative caption editing.",
+    "Update the provided generated captions and hashtags in place according to CLARIFICATION.",
+    "Do not hardcode any product category, domain, or preset list.",
+    "Remove stale or conflicting nouns, adjectives, or hashtags that no longer fit after CLARIFICATION, while preserving compatible voice and structure.",
+    "Return strictly valid JSON: {\"captions\": [{\"platform\": \"...\", \"text\": \"...\", \"hashtags\": [\"...\"]}]}"
+  ].join(" ");
+
+  const user = JSON.stringify({
+    sourceBrief,
+    clarification,
+    currentCaptions
+  });
+
+  let captions = currentCaptions;
+  if (env.AI && typeof env.AI.run === "function") {
+    try {
+      const res = await env.AI.run(model, {
+        messages: [
+          { role: "system", content: system },
+          { role: "user", content: user }
+        ],
+        temperature: 0.35,
+        stream: false,
+        chat_template_kwargs: { enable_thinking: false }
+      });
+      const raw = String(res?.response ?? res?.choices?.[0]?.message?.content ?? "").trim();
+      const cleaned = raw.replace(/^```json\s*|\s*```$/g, "");
+      const parsed = JSON.parse(cleaned);
+      if (Array.isArray(parsed?.captions) && parsed.captions.length) {
+        captions = parsed.captions;
+      }
+    } catch {}
+  }
+
+  return new Response(JSON.stringify({ ok: true, captions }), {
+    headers: { "Content-Type": "application/json" }
+  });
+}
+// --- CTC_CAPTIONS_REFINE_OUTPUT_END ---
+
 export default {
   async fetch(request, env, ctx) {
     // --- CAPTIONS_VISION_DESCRIBE_ROUTE_START ---
