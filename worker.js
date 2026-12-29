@@ -3,29 +3,29 @@ const OPTION_B_CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Access-Control-Allow-Headers": "Content-Type",
-  "Access-Control-Expose-Headers": "X-Seed, X-Slot"
+  "Access-Control-Expose-Headers": "X-Seed, X-Slot, X-Thinking"
 };
 
 const OPTION_B_WRITER_MODEL = "@cf/google/gemma-4-26b-a4b-it";
 const OPTION_B_JUDGE_MODEL = "@cf/meta/llama-3.1-8b-instruct-fp8-fast";
 
-// 12 distinct seeds with varied temperature + editorial angles so every draft reads differently
+// 12 distinct seeds with varied temperature + editorial angles
 const OPTION_B_SEEDS = [
-  { id: 1,  seed: 104729, temp: 0.72, angle: "Lead with a concrete observation or sharp contrast; calm editorial authority." },
-  { id: 2,  seed: 223107, temp: 0.77, angle: "Lead with the hidden friction or cost the reader already feels; unadorned prose." },
-  { id: 3,  seed: 339811, temp: 0.81, angle: "Lead with the concrete mechanism or physical detail first; crisp rhythm." },
-  { id: 4,  seed: 482911, temp: 0.84, angle: "Lead by dismantling a common industry assumption; candid and grounded." },
-  { id: 5,  seed: 551029, temp: 0.86, angle: "Lead with a vivid everyday scenario the target reader recognizes instantly." },
-  { id: 6,  seed: 618403, temp: 0.88, angle: "Lead with skeptical clarity that respects an experienced 30+ reader." },
-  { id: 7,  seed: 742913, temp: 0.89, angle: "Lead with contrast between brochure promises and observable reality." },
-  { id: 8,  seed: 809117, temp: 0.90, angle: "Lead with precision and restraint—short opening sentence, concrete nouns." },
-  { id: 9,  seed: 883421, temp: 0.91, angle: "Lead with what gets simplified or removed rather than hyped." },
-  { id: 10, seed: 918273, temp: 0.92, angle: "Lead with a direct peer-to-peer note; zero marketing filler." },
-  { id: 11, seed: 961747, temp: 0.93, angle: "Lead with a realistic before/after shift grounded in reader behavior." },
-  { id: 12, seed: 997151, temp: 0.94, angle: "Lead by answering the reader's biggest unspoken objection up front." }
+  { id: 1,  seed: 104729, temp: 0.72, angle: "Open with a concrete observation or sharp contrast; calm editorial authority." },
+  { id: 2,  seed: 223107, temp: 0.77, angle: "Open with the hidden friction or cost the reader already feels; plain, unadorned prose." },
+  { id: 3,  seed: 339811, temp: 0.81, angle: "Open with the tangible mechanism or physical detail first; crisp sentence rhythm." },
+  { id: 4,  seed: 482911, temp: 0.84, angle: "Open by dismantling a common category assumption; candid and grounded." },
+  { id: 5,  seed: 551029, temp: 0.86, angle: "Open with a recognizable everyday scenario the buyer immediately identifies with." },
+  { id: 6,  seed: 618403, temp: 0.88, angle: "Open with skeptical clarity that respects an experienced 30+ reader." },
+  { id: 7,  seed: 742913, temp: 0.89, angle: "Open by contrasting brochure promises with observable reality." },
+  { id: 8,  seed: 809117, temp: 0.90, angle: "Open with precision and restraint—short first sentence, concrete nouns." },
+  { id: 9,  seed: 883421, temp: 0.91, angle: "Open with what gets removed or simplified rather than hyped." },
+  { id: 10, seed: 918273, temp: 0.92, angle: "Open with a direct peer-to-peer note; zero marketing filler." },
+  { id: 11, seed: 961747, temp: 0.93, angle: "Open with a realistic before/after shift grounded in reader behavior." },
+  { id: 12, seed: 997151, temp: 0.94, angle: "Open by answering the reader's biggest unspoken objection up front." }
 ];
 
-// Hardened Stage 1 AI-slop filter
+// Stage 1 JS slop gate (catches clichés cheaply while thinking is OFF)
 const OPTION_B_SLOP_PATTERNS = [
   new RegExp("\\b(delve|unlock|unleash|elevate|elevating|game-changer|seamless|seamlessly|tapestry|testament|realm|embark|leverage|leveraging|harness|harnessing|cutting-edge|revolutionize|skyrocket|fashionista)\\b", "i"),
   new RegExp("in today['’]s fast-paced", "i"),
@@ -98,51 +98,47 @@ function optionBResolveFinanceStatConfig(payload) {
   return { statMode: "idea_only", statValue: "" };
 }
 
+// Streamlined prompt + 1-shot voice anchors designed specifically for non-thinking Gemma 4
 function optionBBuildSystemPrompt(domain, mode, payload, seedCfg) {
   const cleanMode = mode === "hooks" ? "hooks" : "long";
 
-  const coreVoice = `You are a senior direct-response and editorial copywriter trained in Eugene Schwartz, David Ogilvy, Gary Halbert, and Joseph Sugarman.
-Audience: Skeptical 30+ readers who immediately reject generic AI marketing fluff.
-Voice: Grounded, specific, human, concrete nouns over hollow adjectives.
-NEVER use banned clichés: delve, unlock, unleash, elevate, leverage/leveraging, seamless, game-changer, cutting-edge, skyrocket, epitome of, understated luxury, exudes confidence, refined elegance, masterfully tailored, exquisite drape, lasting impression, no magic cure, take control of your metabolic.
-Angle for this seed: ${seedCfg.angle}
-Finish every sentence cleanly. Do not wrap output in code fences.`;
+  const coreVoice = `You are a senior direct-response and editorial copywriter (Ogilvy, Schwartz, Sugarman).
+Write for skeptical 30+ readers. Use concrete specifics over hollow adjectives. Never use AI clichés (unlock, unleash, elevate, leverage, seamless, game-changer, cutting-edge, skyrocket, epitome of, understated luxury, refined elegance, lasting impression, no magic cure).
+Seed angle: ${seedCfg.angle}
+Do not wrap output in code fences. End every sentence cleanly.`;
 
   let financeStatRule = "";
   if (domain === "finance") {
     const finCfg = optionBResolveFinanceStatConfig(payload);
     if (finCfg.statMode === "idea_only") {
-      financeStatRule = `STATISTIC RULE (IDEA ONLY — STRICT):
-- Do NOT invent or insert ANY external statistics, return percentages (e.g. "7-8%", "10%"), or benchmark numbers not already in the user's draft.
-- Focus purely on methodology, risk discipline, and clarity.`;
+      financeStatRule = `STRICT STAT RULE (IDEA ONLY): Do NOT insert any external statistics, return percentages (no "7-8%", "10%", etc.), or benchmarks not in the user's draft.`;
     } else if (finCfg.statMode === "auto_add_stat") {
-      financeStatRule = `STATISTIC RULE (ADD A STAT — AUTO):
-- The user chose "Add a stat" with an empty box. Include ONE credible, widely recognized, properly hedged market/investor statistic with its source named, and flag that added statistic in **bold** inside ===INSIGHTS===.`;
+      financeStatRule = `STAT RULE (ADD A STAT): Include ONE credible, properly hedged market statistic with its source named, and flag it in **bold** inside ===INSIGHTS===.`;
     } else {
-      financeStatRule = `STATISTIC RULE (ADD A STAT — USER SUPPLIED):
-- Faithfully incorporate the user's provided stat or link: "${finCfg.statValue}".
-- Frame it accurately without promising returns, and note compliance context in **bold** inside ===INSIGHTS===.`;
+      financeStatRule = `STAT RULE (USER STAT): Faithfully incorporate "${finCfg.statValue}" without promising future returns, and note compliance context in **bold** inside ===INSIGHTS===.`;
     }
   }
 
-  const domainRules = {
-    finance: `FINANCE GUARDRAILS:
-- Remove all compliance violations (no guaranteed returns, no risk-free promises, no effortless profits).
-- Replace hype with disciplined process, risk management, and a calm specific next step.
-${financeStatRule}`,
-    medicine: `MEDICAL GUARDRAILS:
-- Remove every unsafe cure claim ("completely cures", "permanently reverses in 14 days", "ditch your prescription pills").
-- Translate heavy clinical jargon into plain, respectful patient-ready English without generic pamphlet clichés ("living with X can be tough", "no magic cure").
-- Never advise stopping prescribed medication; frame clinically realistic support alongside a doctor's guidance.`,
-    fashion: `FASHION GUARDRAILS:
-- Replace empty luxury buzzwords with tangible garment specifics: linen weave/GSM, shoulder cut, collar structure, breathability, drape/movement, and exact styling scenarios (e.g. open over a ribbed tee, tucked into tailored trousers).
-- Write like an editorial fashion director, not an AI mall catalog.`
+  const domainGuides = {
+    finance: `FINANCE RULES & VOICE ANCHOR:
+- Remove compliance violations (no guaranteed returns, no risk-free promises, no effortless profits). Replace hype with process, risk discipline, and a calm specific next step.
+- ${financeStatRule}
+- Voice example (style target): "Most investors don't lose discipline during rallies—they lose it when volatility tests their conviction. A rules-based equity model removes the guesswork by rebalancing on preset risk signals rather than headlines. Book a 15-minute methodology walkthrough to see how the rules hold up across market cycles."`,
+
+    medicine: `MEDICINE RULES & VOICE ANCHOR:
+- Remove unsafe cure claims ("cures", "reverses in 14 days", "ditch your pills"). Never advise stopping prescriptions.
+- Translate heavy clinical terms into plain, respectful patient language without generic pamphlet fillers.
+- Voice example (style target): "Elevated cholesterol and sharp post-meal blood sugar spikes rarely cause obvious symptoms day to day, which is why routine lab tracking matters. Alongside prescribed treatment, structured diet adjustments and clinically reviewed support can help keep both markers steadier. Share your recent panel with your physician to decide what fits your care plan."`,
+
+    fashion: `FASHION RULES & VOICE ANCHOR:
+- Replace empty luxury buzzwords with tangible garment construction: linen weave/weight, collar roll, shoulder line, breathability, how it softens/creases, and exact styling pairings.
+- Voice example (style target): "Cut from breathable, mid-weight European flax with a relaxed drop shoulder and unlined spread collar, this shirt holds its shape at breakfast and softens into an easy drape by evening. Wear it buttoned with pleated trousers for workdays, or open over a heavyweight white tee on humid weekends."`
   }[domain] || "";
 
   const modeFormat =
     cleanMode === "hooks"
-      ? `OUTPUT FORMAT — HOOKS (ALL 7 FRAMEWORKS EXPLICITLY LABELED):
-Rewrite the brief into 7 distinct hooks, using EACH of the 7 frameworks exactly once and clearly labeling the framework name on every hook:
+      ? `FORMAT — HOOKS (LABEL ALL 7 FRAMEWORKS EXPLICITLY):
+Write 7 distinct hooks using each framework once in this exact structure:
 1. **PAS (Problem-Agitate-Solve)**
    - **Framework:** PAS (Problem-Agitate-Solve)
    - **Hook:** [rewritten hook]
@@ -172,23 +168,22 @@ Rewrite the brief into 7 distinct hooks, using EACH of the 7 frameworks exactly 
    - **Hook:** [rewritten hook]
    - **Trigger:** [psychological trigger]
 Stop cleanly after #7.`
-      : `OUTPUT FORMAT — LONG-FORM (EDITORIAL):
-Write cohesive, editorial-grade rewritten copy (3–5 tight paragraphs, 2–4 sentences each) where flow beats punchiness (Sugarman slippery slide).
-Use concrete specifics, natural contrast, restrained bolding, and one calm, grounded CTA. Do NOT output a hook list.`;
+      : `FORMAT — LONG-FORM (EDITORIAL):
+Write 3–4 crisp paragraphs (2–4 sentences each) with smooth editorial flow, concrete specifics, restrained bolding, and one calm CTA. Do NOT output a hook list.`;
 
   return `${coreVoice}
 
-${domainRules}
+${domainGuides}
 
 ${modeFormat}
 
-REQUIRED FINAL SECTION:
-After the copy, output a line containing ONLY ===INSIGHTS=== followed by 4 concise bullet points explaining the edits made (bold any rectified/flagged claims, note clichés removed, and for Hooks mode note which of the 7 frameworks is strongest for this brief and why).
+FINAL SECTION (REQUIRED):
+After the copy, write a line containing ONLY ===INSIGHTS=== followed by 4 brief bullets explaining the edits made (bold any rectified/flagged claims, note clichés removed, and for Hooks mode name the strongest framework for this brief).
 ===INSIGHTS===
-- **[Topic]:** [specific note]
-- **[Topic]:** [specific note]
-- **[Topic]:** [specific note]
-- **[Topic]:** [specific note]`;
+- **[Topic]:** [note]
+- **[Topic]:** [note]
+- **[Topic]:** [note]
+- **[Topic]:** [note]`;
 }
 
 function optionBExtractModelText(res) {
@@ -209,7 +204,6 @@ function optionBExtractModelText(res) {
   } else if (typeof res?.output_text === "string" && res.output_text.trim()) {
     raw = res.output_text;
   }
-  // Clean up any leaked thought blocks or outer markdown code fences
   return raw
     .replace(/<thought>[\s\S]*?<\/thought>/gi, "")
     .replace(/<\|thought\|>[\s\S]*?<\|\/thought\|>/gi, "")
@@ -261,7 +255,6 @@ function optionBPassesStage1(parsed, domain, mode, payload) {
     }
   }
 
-  // Finance Idea Only gate: block unrequested return percentages
   if (domain === "finance") {
     const finCfg = optionBResolveFinanceStatConfig(payload);
     if (finCfg.statMode === "idea_only") {
@@ -377,11 +370,11 @@ async function handleOptionBGenerateSeed(request, env) {
 
   const seedIdx = Math.max(0, Math.min(OPTION_B_SEEDS.length - 1, Number(body.seedIndex) || 0));
   const seedCfg = OPTION_B_SEEDS[seedIdx];
-  const maxTokens = Number(body.maxTokens) || (mode === "hooks" ? 3000 : 3200);
+  // With thinking OFF, full token budget goes directly to copy + insights
+  const maxTokens = Number(body.maxTokens) || (mode === "hooks" ? 1500 : 1600);
   const systemPrompt = optionBBuildSystemPrompt(domain, mode, payload, seedCfg);
 
   try {
-    // Non-streaming JSON call (`stream: false`) for rock-solid reliability on Workers AI
     const aiRes = await env.AI.run(OPTION_B_WRITER_MODEL, {
       messages: [
         { role: "system", content: systemPrompt },
@@ -391,7 +384,8 @@ async function handleOptionBGenerateSeed(request, env) {
       temperature: seedCfg.temp,
       top_p: 0.92,
       max_completion_tokens: maxTokens,
-      stream: false
+      stream: false,
+      chat_template_kwargs: { enable_thinking: false }
     });
 
     const fullText = optionBExtractModelText(aiRes);
@@ -423,13 +417,15 @@ async function handleOptionBGenerateSeed(request, env) {
         pass: verdict.pass,
         stage: verdict.stage,
         reason: verdict.reason,
+        thinking: false,
         draft: { ...parsed, seed: seedCfg.seed, verified: verdict.pass }
       }),
       {
         headers: {
           ...OPTION_B_CORS_HEADERS,
           "Content-Type": "application/json",
-          "X-Seed": String(seedCfg.seed)
+          "X-Seed": String(seedCfg.seed),
+          "X-Thinking": "off"
         }
       }
     );
@@ -451,6 +447,7 @@ async function handleOptionBGenerateSeed(request, env) {
   }
 }
 // --- WRITING_AI_OPTION_B_END ---
+
 
 
 
