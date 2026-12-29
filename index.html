@@ -798,7 +798,7 @@
           </div>
           <div style="display:flex;gap:0.45rem;align-items:center;flex-wrap:wrap;">
             <input id="perf-brief-input" type="file" accept=".md,.txt,.markdown,.pdf,application/pdf" style="max-width:240px;" />
-            <button id="perf-sync-brief-btn" type="button" class="btn btn-outline btn-sm">Use Active Branding Brief</button>
+            <button id="perf-sync-brief-btn" type="button" class="btn btn-outline btn-sm">Activate Branding brief</button>
             <button id="perf-clear-brief-btn" type="button" class="btn btn-outline btn-sm hidden">Clear Brief</button>
           </div>
         </div>
@@ -855,19 +855,7 @@
         <textarea id="perf-modifier-input" class="editorial-box" rows="2" placeholder="Optional: fix a claim, shift tone/length, add stats, or override any detail from the draft above..."></textarea>
       </div>
 
-      <div id="perf-modifier-wrap" class="subcard" style="display:flex;flex-direction:column;gap:0.5rem;">
-        <div class="field-row" style="margin:0;">
-          <label class="fl" for="perf-modifier-input" style="margin:0;color:var(--accent);">Performance Modifier (Optional — Overrides / Steers Messaging)</label>
-          <div style="display:flex;align-items:center;gap:0.45rem;">
-            <label class="fl" for="perf-variants-count" style="margin:0;">Variants / Framework</label>
-            <input id="perf-variants-count" type="number" min="1" value="1" style="width:82px;padding:0.35rem 0.55rem;" />
-            <button id="perf-modifier-clear" type="button" class="btn btn-outline btn-sm">Clear modifier</button>
-          </div>
-        </div>
-        <textarea id="perf-modifier-input" class="editorial-box" rows="2" placeholder="Optional: fix a claim, shift tone/length, add stats, or override any detail from the messaging above..."></textarea>
-      </div>
-
-      <div class="field-row">
+            <div class="field-row">
         <button id="perf-run-btn" type="button" class="btn btn-primary">Run AI Refine</button>
         <button id="perf-clear-btn" type="button" class="btn btn-outline btn-sm">Clear</button>
       </div>
@@ -2789,40 +2777,126 @@
         auditPerformance();
       });
 
-      function getAllowedPerfPlatformsFromBrief() {
-        if (!loadedPerfBrief || !Array.isArray(loadedPerfBrief.targetPlatforms) || !loadedPerfBrief.targetPlatforms.length) return null;
-        const mapped = [...new Set(loadedPerfBrief.targetPlatforms.map(p => BRIEF_TO_PERF_MAP[p] || p).filter(Boolean))];
-        return mapped.length ? mapped : null;
+      function resetPerfBriefStateBeforeLoad() {
+        loadedPerfBrief = null;
+        document.getElementById('perf-brief-summary')?.classList.add('hidden');
+        document.getElementById('perf-clear-brief-btn')?.classList.add('hidden');
       }
 
-      function applyBrandBriefToPerformance(brief, sourceLabel, rawText) {
-        loadedPerfBrief = brief;
-        syncPerfRepoFromBriefText(rawText || '');
+      function readLiveBrandingBriefSnapshot() {
+        const live = buildCurrentBrandingBriefObject();
+        const brandName = (document.getElementById('brand-name')?.value || '').trim();
+        const industry = (document.getElementById('brand-industry')?.value || '').trim();
+        const idea = (document.getElementById('brand-idea')?.value || '').trim();
+        const conv = (document.getElementById('brand-conv-prompt')?.value || '').trim();
+        const pos = getReadonlyBox('brand-pos-out');
+        const tag = getReadonlyBox('brand-tag-out');
+        const bio = getReadonlyBox('brand-bio-out');
+        const platforms = getSelectedBrandTargetPlatforms();
+
+        const rawText = [
+          `Brand Name: ${brandName || live.title || industry}`,
+          `Industry: ${industry}`,
+          platforms.length ? `Target Platforms: ${platforms.join(', ')}` : '',
+          idea ? `Brand Idea: ${idea}` : '',
+          conv ? `Direction Notes: ${conv}` : '',
+          pos ? `Positioning: ${pos}` : '',
+          tag ? `Tagline: ${tag}` : '',
+          bio ? `Bio: ${bio}` : '',
+          live.tone ? `Tone: ${live.tone}` : '',
+          (live.weSay && live.weSay.length) ? `We Say: ${live.weSay.join(', ')}` : '',
+          (live.weNeverSay && live.weNeverSay.length) ? `We Never Say: ${live.weNeverSay.join(', ')}` : ''
+        ].filter(Boolean).join('\n');
+
+        return {
+          title: brandName || live.title || industry || 'Active Branding Brief',
+          rawText,
+          briefObj: { ...live, targetPlatforms: platforms }
+        };
+      }
+
+      async function parseBriefWithGemma4(rawText, sourceLabel, briefObj) {
+        const baseUrl = String(workerUrl || '').replace(/\/+$/, '');
+        if (!baseUrl) return null;
+        try {
+          const resp = await fetch(`${baseUrl}/optionb/performance-brief`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ rawText, sourceLabel, brief: briefObj || null })
+          });
+          if (!resp.ok) return null;
+          const data = await resp.json();
+          if (data && data.ok && data.parsedBrief) return data.parsedBrief;
+        } catch (_) {}
+        return null;
+      }
+
+      async function activateBriefIntoPerformance(brief, sourceLabel, rawText, overwriteMessaging) {
+        resetPerfBriefStateBeforeLoad();
+        const aiParsed = await parseBriefWithGemma4(rawText || '', sourceLabel || brief?.title || 'Brief', brief || null);
+
+        const merged = {
+          ...(brief || {}),
+          title: aiParsed?.title || brief?.title || sourceLabel || 'Brand Brief',
+          tone: aiParsed?.tone || brief?.tone || '',
+          targetPlatforms: (aiParsed?.targetPlatforms && aiParsed.targetPlatforms.length)
+            ? aiParsed.targetPlatforms
+            : (brief?.targetPlatforms || [])
+        };
+        loadedPerfBrief = merged;
+
+        if (aiParsed?.platformLimits && aiParsed.platformLimits.length) {
+          const repoMap = new Map(perfFormatRepo.map(r => [r.platform, { ...r }]));
+          aiParsed.platformLimits.forEach(item => {
+            const norm = BRIEF_TO_PERF_MAP[item.platform] || item.platform;
+            repoMap.set(norm, { platform: norm, limit: Number(item.limit) || 125 });
+          });
+          perfFormatRepo = [...repoMap.values()];
+        } else if (rawText) {
+          syncPerfRepoFromBriefText(rawText);
+        }
+
         const allowed = getAllowedPerfPlatformsFromBrief();
         rebuildPerfPlatformSelect(document.getElementById('perf-platform')?.value);
         const limitsArr = getPerfCharLimitsArray();
 
+        if (aiParsed?.detectedProduct) {
+          document.getElementById('perf-detect-prod').textContent = `Product: ${aiParsed.detectedProduct}`;
+        }
+        if (aiParsed?.targetAudience) {
+          document.getElementById('perf-detect-aud').textContent = `Target Audience: ${aiParsed.targetAudience}`;
+          document.getElementById('perf-aud-callout').textContent = aiParsed.targetAudience;
+        }
+
         const sum = document.getElementById('perf-brief-summary');
         sum.innerHTML = `
           <span class="badge badge-keep">Brand Brief Active</span>
-          <strong>${esc(brief.title)}</strong>
-          ${brief.tone ? `<span class="badge">Tone: ${esc(brief.tone.slice(0, 42))}</span>` : ''}
+          <strong>${esc(merged.title)}</strong>
+          ${merged.tone ? `<span class="badge">Tone: ${esc(merged.tone.slice(0, 42))}</span>` : ''}
           <span class="badge">Caps: [${esc(limitsArr.join(', '))}]</span>
-          ${allowed ? `<span class="badge badge-rec">Allowed Platforms: ${esc(brief.targetPlatforms.join(', '))}</span>` : ''}
+          ${allowed ? `<span class="badge badge-rec">Allowed Platforms: ${esc(allowed.join(', '))}</span>` : ''}
         `;
         sum.classList.remove('hidden');
         document.getElementById('perf-clear-brief-btn').classList.remove('hidden');
 
         const draftEl = document.getElementById('perf-draft');
-        const extractedMsg = extractMessagingFromBrief(brief, rawText || '');
-        if (draftEl && extractedMsg && !draftEl.value.trim()) {
-          draftEl.value = extractedMsg;
+        const nextMessaging = (aiParsed?.messagingAndTone || extractMessagingFromBrief(merged, rawText || '')).trim();
+        if (draftEl && nextMessaging && (overwriteMessaging || !draftEl.value.trim())) {
+          draftEl.value = nextMessaging;
           draftEl.dispatchEvent(new Event('input', { bubbles: true }));
         }
 
-        setStatusStrip('perf-status-strip', `<strong>Brand Brief loaded (${esc(sourceLabel || brief.title)}):</strong> Platforms &amp; messaging synced.`, 'live');
+        setStatusStrip(
+          'perf-status-strip',
+          `<strong>Gemma 4 activated brief (${esc(sourceLabel || merged.title)}):</strong> Platforms, caps, and Messaging &amp; Tone populated.`,
+          'live'
+        );
         recommendPerfFormatLive();
         auditPerformance();
+      }
+
+      function applyBrandBriefToPerformance(brief, sourceLabel, rawText) {
+        activateBriefIntoPerformance(brief, sourceLabel, rawText, false);
       }
 
       document.getElementById('perf-brief-input').addEventListener('change', async (e) => {
@@ -2839,9 +2913,10 @@
           showToast(`Loaded Brand Brief "${file.name}" into Performance.`);
         } catch (_) { showToast('Could not parse brief file.'); }
       });
-      document.getElementById('perf-sync-brief-btn').addEventListener('click', () => {
-        applyBrandBriefToPerformance(buildCurrentBrandingBriefObject(), 'Active Branding Tab', '');
-        showToast('Synced active Branding brief into Performance.');
+      document.getElementById('perf-sync-brief-btn').addEventListener('click', async () => {
+        const snap = readLiveBrandingBriefSnapshot();
+        await activateBriefIntoPerformance(snap.briefObj, snap.title, snap.rawText, true);
+        showToast('Activated live Branding brief with Gemma 4.');
       });
       document.getElementById('perf-clear-brief-btn').addEventListener('click', () => {
         loadedPerfBrief = null;
