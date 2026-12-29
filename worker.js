@@ -583,6 +583,41 @@ async function handleCaptionsDescribe(request, env) {
 
 
 
+// --- CAPTIONS_SLOT_PARSE_START ---
+async function parseAndMergeDescription(ai, model, initialDesc, correctionText) {
+  const base = String(initialDesc || "").trim();
+  const corr = String(correctionText || "").trim();
+  if (!corr) return { resolvedBrief: base, slots: null };
+
+  const prompt = [
+    "Split the two inputs into JSON with keys:",
+    "subject (string), hardware_or_form (string), sensory_and_mood (string[]), negations (string[]), resolved_brief (string).",
+    "Rules: correction overrides conflicting subject/category and records negations; preserve non-conflicting sensory_and_mood from initial; no outside categories.",
+    `INITIAL: ${base}`,
+    `CORRECTION: ${corr}`
+  ].join("\n");
+
+  try {
+    const res = await ai.run(model, {
+      messages: [
+        { role: "system", content: "Return strictly valid JSON. No markdown." },
+        { role: "user", content: prompt }
+      ],
+      temperature: 0.1,
+      stream: false,
+      chat_template_kwargs: { enable_thinking: false }
+    });
+    const raw = String(res?.response ?? res?.choices?.[0]?.message?.content ?? "").trim();
+    const cleaned = raw.replace(/^```json\s*|\s*```$/g, "");
+    const slots = JSON.parse(cleaned);
+    const resolvedBrief = String(slots.resolved_brief || "").trim() || `${corr}. ${base}`;
+    return { resolvedBrief, slots };
+  } catch {
+    return { resolvedBrief: `${corr}. ${base}`, slots: null };
+  }
+}
+// --- CAPTIONS_SLOT_PARSE_END ---
+
 // --- CAPTIONS_OPTION_B_CORRECTION_START ---
 const OPTION_B_CAPTION_VOICE_ANCHORS = [
   "Write like a sharp human editorial copywriter—never stiff, defensive, or corporate.",
