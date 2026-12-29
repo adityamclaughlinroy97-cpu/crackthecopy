@@ -266,6 +266,7 @@
       tone: ($("bv2-tone")?.value || "").trim(),
       tagline: ($("bv2-tagline")?.value || "").trim(),
       bio: ($("bv2-bio")?.value || "").trim(),
+      colorDirection: ($("bv2-color-dir")?.value || "").trim(),
       weSay: splitLines($("bv2-we-say")?.value),
       weNeverSay: splitLines($("bv2-never-say")?.value),
       detectedPlatforms: [...bv2State.activePlatforms],
@@ -303,7 +304,11 @@
       `## 3. Messaging Platforms`,
       platLabels.length ? platLabels.map((l) => `- ${l}`).join("\n") : "- None selected", ``,
       `## 4. Character Counts & Format Variants`,
-      limitLines.length ? limitLines.join("\n") : "- Standard platform defaults"
+      limitLines.length ? limitLines.join("\n") : "- Standard platform defaults", ``,
+      `## 5. Brand Identity & Colour Direction`,
+      b.tagline ? `- **Tagline:** ${b.tagline}` : "",
+      b.bio ? `- **Short Bio:** ${b.bio}` : "",
+      b.colorDirection ? `- **Colour Direction:** ${b.colorDirection}` : "- Defined in Brand Palette Wheel"
     ].filter((x) => x !== null && x !== undefined).join("\n");
   }
 
@@ -355,6 +360,8 @@
         $("bv2-tone").value = p.tone || "";
         $("bv2-tagline").value = p.tagline || "";
         $("bv2-bio").value = p.bio || "";
+        const dwHexes = [...document.querySelectorAll(".dw-hex")].map((el) => el.textContent.trim()).filter(Boolean);
+        if ($("bv2-color-dir")) $("bv2-color-dir").value = dwHexes.length ? `Brand Palette: ${dwHexes.join(" · ")}` : (p.tone ? `Visual mood aligned to ${p.tone}` : "");
         $("bv2-we-say").value = (p.weSay || []).join("\n");
         $("bv2-never-say").value = (p.weNeverSay || []).join("\n");
 
@@ -370,7 +377,7 @@
           });
         }
         bv2RenderPlatforms();
-        if (status) { status.className = "status-strip live"; status.innerHTML = `<strong>4-Box Brand Brief ready for "${esc(bv2State.title)}".</strong> Plug it directly into Performance, UX, or Print below.`; }
+        if (status) { status.className = "status-strip live"; status.innerHTML = `<strong>5-Box Brand Brief ready for "${esc(bv2State.title)}".</strong> Click Export Brand Brief to download and import into Performance, UX, or Print.`; }
       } catch (err) {
         if (status) { status.className = "status-strip error"; status.innerHTML = `<strong>Brief generation failed:</strong> ${esc(err?.message || err)}`; }
         toast(String(err?.message || "Brief generation failed."));
