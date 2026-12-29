@@ -1817,6 +1817,43 @@
           const bodyPayload = { ...payload, allCriteriaMet: Boolean(domainAllMet[baseDom]) };
           const imageDataUrl = bodyPayload.imageDataUrl || '';
           delete bodyPayload.imageDataUrl;
+                // Option B: stream Slot 1 + fill vetted variations in the background for text requests
+      if (window.writingAiOptionB && !imageDataUrl) {
+        try {
+          const promptText =
+            typeof bodyPayload === 'string'
+              ? bodyPayload
+              : JSON.stringify(bodyPayload);
+
+          let latestText = '';
+          const mode = domain === 'hooks' || domain === 'performance' ? 'hooks' : 'both';
+
+          await window.writingAiOptionB.run({
+            workerBaseUrl: String(workerUrl || '').replace(/\/+$/, ''),
+            prompt: promptText,
+            mode,
+            onRender: (text, meta) => {
+              latestText = text;
+              if (typeof setStatusStrip === 'function') {
+                setStatusStrip(
+                  stripId,
+                  meta && meta.streaming
+                    ? 'Streaming Draft 1 & filtering variations…'
+                    : 'Draft ready · checking variations…',
+                  'info'
+                );
+              }
+            }
+          });
+
+          if (latestText) {
+            return { copy: latestText };
+          }
+        } catch (optBErr) {
+          console.warn('Option B fallback to standard fetch:', optBErr);
+        }
+      }
+
           const res = await fetch(workerUrl, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -5300,5 +5337,276 @@
       window.addEventListener('beforeunload', saveSessionState);
     })();
   </script>
+
+<!-- WRITING_AI_OPTION_B_UI_START -->
+<style id="writingAiOptionBStyles">
+  .wa-optb-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 12px;
+    margin: 12px 0;
+    border-radius: 10px;
+    background: #f4f5f8;
+    border: 1px solid #d8dde6;
+    color: #2f3640;
+    font-size: 13px;
+  }
+  .wa-optb-bar select,
+  .wa-optb-slot-btn {
+    padding: 6px 10px;
+    border-radius: 8px;
+    border: 1px solid #c9d1df;
+    background: #ffffff;
+    color: #2f3640;
+    cursor: pointer;
+    font-size: 13px;
+  }
+  .wa-optb-slot-btn.active {
+    background: #e8e6f7;
+    border-color: #9e97c9;
+    font-weight: 600;
+  }
+  .wa-optb-slot-btn:disabled {
+    opacity: 0.48;
+    cursor: not-allowed;
+  }
+  .wa-optb-status {
+    margin-left: auto;
+    color: #5b6575;
+    font-size: 12px;
+  }
+</style>
+
+<div id="waOptionBBar" class="wa-optb-bar">
+  <select id="waOptBMode" aria-label="Copy mode">
+    <option value="both">Both (Hooks + Long)</option>
+    <option value="hooks">Hooks (7 Frameworks)</option>
+    <option value="long">Long-form (Editorial)</option>
+  </select>
+  <div id="waOptBSlots" style="display:flex;gap:6px;flex-wrap:wrap;"></div>
+  <span id="waOptBStatus" class="wa-optb-status">Ready · 3–5 vetted drafts per run</span>
+</div>
+
+<script id="writingAiOptionBClient">
+(() => {
+  const MAX_VISIBLE_SLOTS = 5;
+  const cache = new Map();
+
+  const modeEl = document.getElementById("waOptBMode");
+  const slotsEl = document.getElementById("waOptBSlots");
+  const statusEl = document.getElementById("waOptBStatus");
+  if (!modeEl || !slotsEl || !statusEl) return;
+
+  let currentDrafts = [];
+  let activeIndex = 0;
+  let activeRenderFn = null;
+  let activeControllers = [];
+
+  function abortInFlight() {
+    for (const ctrl of activeControllers) {
+      try { ctrl.abort(); } catch {}
+    }
+    activeControllers = [];
+  }
+
+  function renderSlotButtons() {
+    slotsEl.innerHTML = "";
+    const count = Math.max(3, Math.min(MAX_VISIBLE_SLOTS, currentDrafts.length || 3));
+    for (let i = 0; i < count; i++) {
+      const draft = currentDrafts[i];
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "wa-optb-slot-btn" + (i === activeIndex ? " active" : "");
+      btn.disabled = !draft;
+      btn.textContent = draft ? `Draft ${i + 1}` : `Draft ${i + 1}…`;
+      if (draft?.seed) btn.title = `Seed ${draft.seed}${draft.badge ? " · " + draft.badge : ""}`;
+      btn.addEventListener("click", () => {
+        if (!draft) return;
+        activeIndex = i;
+        renderSlotButtons();
+        if (activeRenderFn) activeRenderFn(draft.text, { slot: i + 1, seed: draft.seed, streaming: false });
+        statusEl.textContent = `Showing Draft ${i + 1} (seed ${draft.seed})`;
+      });
+      slotsEl.appendChild(btn);
+    }
+  }
+
+  async function consumeSse(res, handlers) {
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = "";
+
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const frames = buffer.split("\n\n");
+      buffer = frames.pop() || "";
+
+      for (const frame of frames) {
+        let eventName = "message";
+        const dataLines = [];
+        for (const line of frame.split("\n")) {
+          if (line.startsWith("event:")) eventName = line.slice(6).trim();
+          else if (line.startsWith("data:")) dataLines.push(line.slice(5).trim());
+        }
+        if (!dataLines.length) continue;
+        try {
+          const payload = JSON.parse(dataLines.join("\n"));
+          if (handlers[eventName]) handlers[eventName](payload);
+        } catch {}
+      }
+    }
+  }
+
+  /**
+   * Wire into your existing Generate button handler:
+   *   window.writingAiOptionB.run({
+   *     workerBaseUrl: "https://your-worker.workers.dev",
+   *     prompt: userBrief,
+   *     mode: "both", // optional, defaults to dropdown
+   *     systemPrompt: "", // optional extra vertical rules
+   *     onRender: (text, meta) => { outputEl.textContent = text; }
+   *   });
+   */
+  window.writingAiOptionB = {
+    run: async function run({ workerBaseUrl, prompt, mode, systemPrompt = "", onRender }) {
+      const cleanPrompt = String(prompt || "").trim();
+      if (!cleanPrompt) throw new Error("Prompt is empty");
+
+      const selectedMode = mode || modeEl.value || "both";
+      const base = String(workerBaseUrl || "").replace(/\/+$/, "");
+      const cacheKey = `${selectedMode}::${systemPrompt}::${cleanPrompt}`;
+
+      abortInFlight();
+      activeRenderFn = onRender;
+
+      if (cache.has(cacheKey)) {
+        currentDrafts = cache.get(cacheKey);
+        activeIndex = 0;
+        renderSlotButtons();
+        if (currentDrafts[0] && onRender) {
+          onRender(currentDrafts[0].text, { slot: 1, seed: currentDrafts[0].seed, streaming: false });
+        }
+        statusEl.textContent = `Loaded ${currentDrafts.length} cached drafts`;
+        return currentDrafts;
+      }
+
+      currentDrafts = [];
+      activeIndex = 0;
+      renderSlotButtons();
+      statusEl.textContent = "Streaming Draft 1 & filtering variations…";
+
+      let primaryText = "";
+      let primarySeed = null;
+      let primaryFailed = false;
+
+      const ctrlPrimary = new AbortController();
+      const ctrlBg = new AbortController();
+      activeControllers = [ctrlPrimary, ctrlBg];
+
+      const primaryPromise = fetch(`${base}/stream-primary`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ prompt: cleanPrompt, mode: selectedMode, systemPrompt }),
+        signal: ctrlPrimary.signal
+      }).then((res) => {
+        if (!res.ok) throw new Error(`Primary HTTP ${res.status}`);
+        return consumeSse(res, {
+          meta: (m) => {
+            primarySeed = m.seed;
+            currentDrafts[0] = { seed: primarySeed, text: "", badge: "live" };
+            renderSlotButtons();
+          },
+          delta: (d) => {
+            primaryText += d.text || "";
+            if (currentDrafts[0]) currentDrafts[0].text = primaryText;
+            if (activeIndex === 0 && !primaryFailed && onRender) {
+              onRender(primaryText, { slot: 1, seed: primarySeed, streaming: true });
+            }
+          },
+          verdict: (v) => {
+            if (v.pass) {
+              currentDrafts[0] = { seed: v.seed, text: primaryText, badge: "verified" };
+              statusEl.textContent = "Draft 1 passed · loading more variations…";
+            } else {
+              primaryFailed = true;
+              if (currentDrafts.length > 1) {
+                currentDrafts.shift();
+                activeIndex = 0;
+                if (onRender) {
+                  onRender(currentDrafts[0].text, {
+                    slot: 1,
+                    seed: currentDrafts[0].seed,
+                    streaming: false,
+                    replacedPrimary: true
+                  });
+                }
+                statusEl.textContent = `Auto-swapped Draft 1 (${v.reason})`;
+              } else {
+                currentDrafts[0] = null;
+                statusEl.textContent = `Draft 1 filtered (${v.reason}) · promoting clean variation…`;
+              }
+            }
+            renderSlotButtons();
+          }
+        });
+      });
+
+      const bgPromise = fetch(`${base}/fill-variations`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          prompt: cleanPrompt,
+          mode: selectedMode,
+          systemPrompt,
+          targetWinners: 4
+        }),
+        signal: ctrlBg.signal
+      }).then((res) => {
+        if (!res.ok) throw new Error(`Variations HTTP ${res.status}`);
+        return consumeSse(res, {
+          draft: (d) => {
+            const entry = { seed: d.seed, text: d.text, badge: "verified" };
+            if (primaryFailed && currentDrafts[0] === null) {
+              currentDrafts[0] = entry;
+              activeIndex = 0;
+              if (onRender) onRender(entry.text, { slot: 1, seed: entry.seed, streaming: false });
+              statusEl.textContent = `Clean Draft 1 ready (seed ${entry.seed})`;
+            } else if (currentDrafts.length < MAX_VISIBLE_SLOTS) {
+              currentDrafts.push(entry);
+            }
+            renderSlotButtons();
+          },
+          done: (summary) => {
+            const cleanList = currentDrafts.filter(Boolean);
+            currentDrafts = cleanList;
+            cache.set(cacheKey, cleanList);
+            renderSlotButtons();
+            statusEl.textContent = `${cleanList.length} verified drafts ready (${summary.rejected} filtered out)`;
+          }
+        });
+      });
+
+      await Promise.allSettled([primaryPromise, bgPromise]);
+      const finalDrafts = currentDrafts.filter(Boolean);
+      if (finalDrafts.length) {
+        currentDrafts = finalDrafts;
+        cache.set(cacheKey, finalDrafts);
+      }
+      renderSlotButtons();
+      return currentDrafts;
+    },
+    getDrafts: () => currentDrafts.slice(),
+    clearCache: () => cache.clear()
+  };
+
+  renderSlotButtons();
+})();
+</script>
+<!-- WRITING_AI_OPTION_B_UI_END -->
+
 </body>
 </html>
