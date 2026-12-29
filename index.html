@@ -5597,7 +5597,7 @@
           slotsWrap.querySelectorAll('[data-slot]').forEach(b => b.classList.toggle('active', b === btn));
         }));
       }
-
+      
       function openBookModal(domain) {
         bookSourceDomain = domain || activeDomain;
         document.getElementById('book-feedback').textContent = '';
@@ -5621,11 +5621,155 @@
       // ============================================================
       // SETTINGS MODAL
       // ============================================================
-      function openSettingsModal() {
-        document.getElementById('set-worker-url').value = workerUrl;
-        document.getElementById('set-sheet-url').value = sheetUrl;
-        document.getElementById('settings-modal').classList.remove('hidden');
+(function () {
+  const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
+  const SLOTS = ['10:30 AM', '12:00 PM', '03:30 PM', '05:00 PM', '06:30 PM'];
+  let selectedDay = DAYS[0];
+  let selectedSlot = SLOTS[0];
+
+  function detectActiveDomain(explicitDomain) {
+    if (explicitDomain) return explicitDomain;
+    const activeTab = document.querySelector(
+      '[role="tab"][aria-selected="true"], .tab-btn.active, .nav-tab.active, [data-domain].active'
+    );
+    const attrDomain = activeTab?.dataset?.domain || activeTab?.dataset?.tab || activeTab?.textContent?.trim();
+    if (attrDomain) return attrDomain.toLowerCase();
+
+    const visibleSection = [...document.querySelectorAll('section[id], [data-section]')].find((el) => {
+      const style = getComputedStyle(el);
+      return style.display !== 'none' && style.visibility !== 'hidden' && !el.classList.contains('hidden');
+    });
+    return visibleSection?.dataset?.section || visibleSection?.id || 'general';
+  }
+
+  function renderBookingCalendar() {
+    const daysEl = document.getElementById('cal-days');
+    const slotsEl = document.getElementById('cal-slots');
+
+    if (daysEl) {
+      daysEl.innerHTML = '';
+      DAYS.forEach((day) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'btn btn-outline btn-sm' + (day === selectedDay ? ' active' : '');
+        btn.textContent = day;
+        btn.addEventListener('click', () => {
+          selectedDay = day;
+          daysEl.querySelectorAll('button').forEach((b) => b.classList.toggle('active', b.textContent === day));
+        });
+        daysEl.appendChild(btn);
+      });
+    }
+
+    if (slotsEl) {
+      slotsEl.innerHTML = '';
+      SLOTS.forEach((slot) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'btn btn-outline btn-sm' + (slot === selectedSlot ? ' active' : '');
+        btn.textContent = slot;
+        btn.addEventListener('click', () => {
+          selectedSlot = slot;
+          slotsEl.querySelectorAll('button').forEach((b) => b.classList.toggle('active', b.textContent === slot));
+        });
+        slotsEl.appendChild(btn);
+      });
+    }
+  }
+
+  function setBookModalOpen(open, explicitDomain) {
+    const modal = document.getElementById('book-modal');
+    if (!modal) return;
+
+    if (open) {
+      const domain = detectActiveDomain(explicitDomain);
+      window.ctcBookDomain = domain;
+
+      const feedback = document.getElementById('book-feedback');
+      if (feedback) feedback.textContent = '';
+
+      const domainLabel = document.getElementById('book-domain-label');
+      if (domainLabel) domainLabel.textContent = domain;
+
+      renderBookingCalendar();
+      modal.classList.remove('hidden');
+      modal.style.display = 'flex';
+      modal.style.zIndex = '9999';
+    } else {
+      modal.classList.add('hidden');
+      modal.style.display = 'none';
+    }
+  }
+
+  window.openBookModal = (domain) => setBookModalOpen(true, domain);
+  window.closeBookModal = () => setBookModalOpen(false);
+
+  document.addEventListener('click', (e) => {
+    const target = e.target && e.target.closest ? e.target : null;
+    if (!target) return;
+
+    const trigger = target.closest('#header-book-btn, #perf-waiting-btn, .ai-more-insights-btn');
+    if (trigger) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      const explicit = trigger.id === 'perf-waiting-btn' ? 'performance' : trigger.dataset?.domain;
+      setBookModalOpen(true, explicit);
+      return;
+    }
+
+    if (target.closest('#book-close-btn') || (e.target && e.target.id === 'book-modal')) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      setBookModalOpen(false);
+    }
+  }, true);
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') setBookModalOpen(false);
+  });
+
+  const submitBtn = document.getElementById('book-submit-btn');
+  if (submitBtn && !submitBtn.dataset.ctcBookBound) {
+    submitBtn.dataset.ctcBookBound = '1';
+    submitBtn.addEventListener('click', async () => {
+      const emailInput = document.getElementById('book-email');
+      const feedback = document.getElementById('book-feedback');
+      const email = (emailInput?.value || '').trim();
+
+      if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        if (feedback) feedback.textContent = 'Please enter a valid email address.';
+        return;
       }
+
+      const sheetUrl = (localStorage.getItem('ctc_sheet_url') || '').trim();
+      const payload = {
+        timestamp: new Date().toISOString(),
+        email,
+        day: selectedDay,
+        slot: selectedSlot,
+        domain: window.ctcBookDomain || detectActiveDomain(),
+      };
+
+      if (sheetUrl) {
+        try {
+          await fetch(sheetUrl, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'text/plain' },
+            body: JSON.stringify(payload),
+          });
+        } catch (_) {}
+      }
+
+      if (feedback) {
+        feedback.textContent = `Booked ${selectedDay} at ${selectedSlot} (${payload.domain}).`;
+      }
+    });
+  }
+})();
+})();
+</script>
+
 
       document.getElementById('settings-open-btn').addEventListener('click', openSettingsModal);
       document.getElementById('settings-close-btn').addEventListener('click', () => document.getElementById('settings-modal').classList.add('hidden'));
@@ -6072,7 +6216,7 @@
 
 <script id="writingAiOptionBClient">
 (() => {
-  const TARGET_TOTAL_DRAFTS = 4;
+   const TARGET_TOTAL_DRAFTS = 4;
   const MAX_POOL_SEEDS = 12;
   const BG_CONCURRENCY = 2;
   const SEED_TIMEOUT_MS = 45000;
@@ -6164,8 +6308,6 @@
     renderDraftDropdown();
   }
 
-  if (stopBtn) stopBtn.addEventListener("click", abortCurrentRun);
-
   // 1. Rename "Run AI Refine" -> "Quick Refine" ONLY on Finance, Medicine, Fashion
   function renameQuickRefineButtons() {
     const activeTab = getActiveTabName();
@@ -6174,7 +6316,7 @@
       if (wrapEl.contains(btn)) continue;
       const r = btn.getBoundingClientRect();
       if (r.width === 0 || r.height === 0) continue;
-      if (/^Run AI Refine$/i.test((btn.textContent || "").trim())) {
+      if (/^Run AI Refine$/i.test((btn.textContent || "").trim()) && btn.textContent !== "Quick Refine") {
         btn.textContent = "Quick Refine";
       }
     }
@@ -6185,6 +6327,13 @@
     const nav = document.querySelector("nav, .domain-tabs, .tabs, .tab-bar, [role='tablist']");
     const header = document.querySelector("header");
     const main = document.querySelector("main, .container, .app-shell, .workspace");
+    const target = nav
+      ? (nav.closest("header") || nav).nextElementSibling
+      : header
+      ? header.nextElementSibling
+      : main;
+    if (target === wrapEl) return;
+
     if (nav && nav.parentElement) {
       (nav.closest("header") || nav).insertAdjacentElement("afterend", wrapEl);
     } else if (header && header.parentElement) {
@@ -6210,10 +6359,20 @@
     return active ? active.textContent.trim().toLowerCase() : "finance";
   }
 
+  function setStyleVar(el, prop, value) {
+    if (!value) return;
+    if (el.style.getPropertyValue(prop) !== value) {
+      el.style.setProperty(prop, value);
+    }
+  }
+
   // 3. Sync active theme colors + strictly hide bar on Branding, Performance, UX, Print, Captions
   function syncThemeAndVisibility() {
     const currentTab = getActiveTabName();
-    wrapEl.style.display = TOP_BAR_TABS.has(currentTab) ? "" : "none";
+    const desiredDisplay = TOP_BAR_TABS.has(currentTab) ? "" : "none";
+    if (wrapEl.style.display !== desiredDisplay) {
+      wrapEl.style.display = desiredDisplay;
+    }
 
     const isTransparent = (c) => !c || c === "transparent" || c === "rgba(0, 0, 0, 0)";
     const tabs = Array.from(document.querySelectorAll("button, [role='tab'], .tab-btn, .domain-btn, .nav-pill")).filter((el) => {
@@ -6236,28 +6395,27 @@
       return r.width > 400 && r.height > 80 && !isTransparent(s.backgroundColor);
     });
 
-    const st = wrapEl.style;
     if (cardCandidate) {
       const cs = getComputedStyle(cardCandidate);
       const rect = cardCandidate.getBoundingClientRect();
-      if (!isTransparent(cs.backgroundColor)) st.setProperty("--wa-surface", cs.backgroundColor);
-      if (!isTransparent(cs.borderTopColor)) st.setProperty("--wa-border", cs.borderTopColor);
-      if (cs.color) st.setProperty("--wa-text", cs.color);
+      if (!isTransparent(cs.backgroundColor)) setStyleVar(wrapEl, "--wa-surface", cs.backgroundColor);
+      if (!isTransparent(cs.borderTopColor)) setStyleVar(wrapEl, "--wa-border", cs.borderTopColor);
+      if (cs.color) setStyleVar(wrapEl, "--wa-text", cs.color);
       if (rect.width >= 500 && rect.width <= 1300) {
-        st.setProperty("--wa-container-max", `${Math.round(rect.width)}px`);
-        st.setProperty("--wa-container-pad", "0px");
+        setStyleVar(wrapEl, "--wa-container-max", `${Math.round(rect.width)}px`);
+        setStyleVar(wrapEl, "--wa-container-pad", "0px");
       }
     }
     if (activeTab) {
       const as = getComputedStyle(activeTab);
-      if (!isTransparent(as.backgroundColor)) st.setProperty("--wa-active-bg", as.backgroundColor);
-      if (as.color) st.setProperty("--wa-active-text", as.color);
+      if (!isTransparent(as.backgroundColor)) setStyleVar(wrapEl, "--wa-active-bg", as.backgroundColor);
+      if (as.color) setStyleVar(wrapEl, "--wa-active-text", as.color);
     }
     if (inactiveTab) {
       const is = getComputedStyle(inactiveTab);
-      if (!isTransparent(is.backgroundColor)) st.setProperty("--wa-pill-bg", is.backgroundColor);
-      if (!isTransparent(is.borderTopColor)) st.setProperty("--wa-pill-border", is.borderTopColor);
-      if (is.color) st.setProperty("--wa-pill-text", is.color);
+      if (!isTransparent(is.backgroundColor)) setStyleVar(wrapEl, "--wa-pill-bg", is.backgroundColor);
+      if (!isTransparent(is.borderTopColor)) setStyleVar(wrapEl, "--wa-pill-border", is.borderTopColor);
+      if (is.color) setStyleVar(wrapEl, "--wa-pill-text", is.color);
     }
   }
 
@@ -6267,7 +6425,7 @@
       const txt = (el.textContent || "").trim();
       if (/^6\.\s*ITERATE WITH CONVERSATIONAL AI$/i.test(txt)) {
         const card = el.closest("section, .card, .panel, div[class*='card'], div[class*='section']") || el.parentElement;
-        if (card && card !== document.body && card.getBoundingClientRect().height < 700) {
+        if (card && card !== document.body && card.getBoundingClientRect().height < 700 && card.style.display !== "none") {
           card.style.display = "none";
         }
       }
@@ -6527,6 +6685,7 @@
       return await res.json();
     } finally {
       clearTimeout(timer);
+      activeControllers = activeControllers.filter((c) => c !== ctrl);
     }
   }
 
@@ -6624,202 +6783,9 @@
   }
 
   seedMoreBtn.addEventListener("click", generateFourDraftsOnDemand);
-
-  window.writingAiOptionB = {
-    runQuickRefine: async function runQuickRefine({ workerBaseUrl, domain, payload, mode, btnEl, onStatus }) {
-      const base = String(workerBaseUrl || "").replace(/\/+$/, "");
-      const cleanDomain = String(domain || "finance").toLowerCase();
-      const selectedMode = mode === "hooks" ? "hooks" : "long";
-      const finalPayload = cleanDomain === "finance" ? enrichFinanceStatPayload(payload) : payload;
-      const cacheKey = `${cleanDomain}::${selectedMode}::${JSON.stringify(finalPayload)}`;
-
-      // Cancel any previous in-flight run
-      for (const ctrl of activeControllers) {
-        try { ctrl.abort(); } catch {}
-      }
-      activeControllers = [];
-      userAborted = false;
-      const runToken = Date.now() + Math.random();
-      window.__waRunToken = runToken;
-
-      activeDomain = cleanDomain;
-      activeOutputEl = null;
-      syncThemeAndVisibility();
-
-      if (cache.has(cacheKey)) {
-        currentDrafts = cache.get(cacheKey);
-        activeIndex = 0;
-        lastQuickContext = { base, domain: cleanDomain, payload: finalPayload, mode: selectedMode, cacheKey };
-        setGeneratingUI(false);
-        renderDraftDropdown();
-        renderDraftInsights(currentDrafts[0]);
-        scheduleOutputCapture(currentDrafts[0].copy);
-        setProgress(100, `Loaded ${currentDrafts.length} cached draft${currentDrafts.length > 1 ? "s" : ""}`);
-        return currentDrafts[0];
-      }
-
-      currentDrafts = [];
-      activeIndex = 0;
-      lastQuickContext = null;
-      setGeneratingUI(true);
-      showInlineStopNear(btnEl);
-      renderDraftDropdown();
-      setProgress(22, `Quick Refine running (${selectedMode === "hooks" ? "7 Frameworks" : "Editorial Long-form"})…`);
-      if (onStatus) onStatus("Quick Refine running (non-streaming QA)…");
-
-      let chosenDraft = null;
-      let fallbackDraft = null;
-
-      // Try up to 2 seeds (Seed 1, then Seed 2 if Seed 1 fails QA) so Quick Refine always delivers a clean draft
-      for (const seedIndex of [0, 1]) {
-        if (userAborted || window.__waRunToken !== runToken) {
-          const abortErr = new Error("User stopped generation");
-          abortErr.isUserAbort = true;
-          throw abortErr;
-        }
-        try {
-          if (seedIndex === 1) {
-            setProgress(62, "QA filtered Seed 1 · retrying clean Seed 2…");
-          }
-          const data = await requestSeed({ base, domain: cleanDomain, payload: finalPayload, mode: selectedMode, seedIndex });
-          if (userAborted || window.__waRunToken !== runToken) {
-            const abortErr = new Error("User stopped generation");
-            abortErr.isUserAbort = true;
-            throw abortErr;
-          }
-          if (data?.draft?.copy) {
-            if (data.pass) {
-              chosenDraft = data.draft;
-              break;
-            }
-            if (!fallbackDraft) fallbackDraft = data.draft;
-          }
-        } catch (err) {
-          if (userAborted || window.__waRunToken !== runToken) {
-            const abortErr = new Error("User stopped generation");
-            abortErr.isUserAbort = true;
-            throw abortErr;
-          }
-          if (err?.is404) {
-            setGeneratingUI(false);
-            setProgress(0, "Worker needs npx wrangler deploy (404) — using standard worker");
-            throw err;
-          }
-        }
-      }
-
-      const finalDraft = chosenDraft || fallbackDraft;
-      if (!finalDraft) {
-        setGeneratingUI(false);
-        setProgress(0, "Seed endpoint unavailable — using standard worker");
-        throw new Error("No draft produced");
-      }
-
-      currentDrafts = [finalDraft];
-      activeIndex = 0;
-      cache.set(cacheKey, currentDrafts);
-      lastQuickContext = { base, domain: cleanDomain, payload: finalPayload, mode: selectedMode, cacheKey };
-
-      setGeneratingUI(false);
-      renderDraftDropdown();
-      renderDraftInsights(finalDraft);
-      scheduleOutputCapture(finalDraft.copy);
-      setProgress(100, `Quick Refine ready (seed ${finalDraft.seed}) · Click "Generate 4 Drafts" for more`);
-
-      return finalDraft;
-    },
-    abort: abortCurrentRun,
-    getDrafts: () => currentDrafts.slice(),
-    clearCache: () => cache.clear()
-  };
-
-  // Mount & observe theme / tab switches
-  mountBarAtTop();
-  renameQuickRefineButtons();
-  hideAskAiSection();
-  syncThemeAndVisibility();
-  renderDraftDropdown();
-
-  const obs = new MutationObserver(() => {
-    requestAnimationFrame(() => {
-      renameQuickRefineButtons();
-      syncThemeAndVisibility();
-      hideAskAiSection();
-    });
-  });
-  obs.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "class", "style"] });
-  obs.observe(document.body, { childList: true, subtree: true });
-  window.addEventListener("resize", () => requestAnimationFrame(syncThemeAndVisibility));
-  document.addEventListener("click", (e) => {
-    if (e.target && e.target.closest && e.target.closest("button, [role='tab']")) {
-      setTimeout(() => {
-        renameQuickRefineButtons();
-        syncThemeAndVisibility();
-        hideAskAiSection();
-      }, 60);
-    }
-  });
 })();
 </script>
-<!-- WRITING_AI_OPTION_B_UI_END -->
-
-
-
-
-
-
-
-
-<!-- CTC_CAPTIONS_CLEAN_WORKFLOW_START -->
-<style id="ctcCaptionsCleanWorkflowStyle">
-  /* Larger Print display for newspapers, flyers, and magazines */
-  [data-tab="print"] .preview-pane,
-  [data-tab="print"] .print-preview,
-  [data-tab="print"] .output-card,
-  [data-tab="print"] .canvas-frame,
-  .ctc-print-stage,
-  #printPreview,
-  #printOutput {
-    min-height: 760px !important;
-    max-width: 100% !important;
-    width: 100% !important;
-    padding: 32px !important;
-    font-size: 16px !important;
-    line-height: 1.65 !important;
-  }
-
-  /* Hide ONLY the removed traits card & its helper line */
-  .ctc-hidden-traits {
-    display: none !important;
-  }
-
-  /* Subtle Gemma 4 scan status under upload area */
-  #ctcAttachmentScanStatus {
-    margin-top: 8px;
-    font-size: 12px;
-    line-height: 1.4;
-    opacity: 0.88;
-    min-height: 16px;
-  }
-  #ctcAttachmentScanStatus[data-state="scanning"] {
-    color: var(--emerald);
-  }
-  #ctcAttachmentScanStatus[data-state="error"] {
-    color: var(--crimson);
-  }
-
-  /* Optional secondary modifier box inside Captions */
-  #ctcCaptionsModifierWrap {
-    margin: 10px 0 12px 0;
-    padding: 10px 12px;
-    border-radius: 10px;
-    border: 1px solid var(--border-strong);
-    background: var(--surface-alt);
-    color: var(--ink);
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-  }
+<style>
   #ctcCaptionsModifierHeader {
     display: flex;
     align-items: center;
@@ -6866,6 +6832,7 @@
     line-height: 1.35;
   }
 </style>
+</script>
 <script id="ctcCaptionsCleanWorkflowClient">
 (() => {
   if (window.__ctcCaptionsCleanWorkflowMounted) return;
@@ -7554,6 +7521,9 @@ document.addEventListener('click', function (e) {
   window.openSettingsModal = window.openSettingsModal || function () {
     showModal('settings-modal');
   };
+  window.openBookModal = window.openBookModal || function () {
+    showModal('book-modal');
+  };
 
   document.addEventListener('click', function (e) {
     const t = e.target && e.target.closest ? e.target : null;
@@ -7562,7 +7532,7 @@ document.addEventListener('click', function (e) {
     if (t.closest('#settings-close-btn')) { e.preventDefault(); hideModal('settings-modal'); return; }
     if (t.closest('#header-book-btn, #perf-waiting-btn, .ai-more-insights-btn')) {
       e.preventDefault();
-      window.openBookModal(window.ctcBookDomain || window.activeDomain);
+      window.openBookModal(window.activeDomain || 'performance');
       return;
     }
     if (t.closest('#book-close-btn')) { e.preventDefault(); hideModal('book-modal'); return; }
