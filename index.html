@@ -446,6 +446,57 @@
   </style>
 </head>
 <body>
+<!-- CAPTIONS_AUTHORITY_START -->
+<script id="captionsAuthorityClient">
+(() => {
+  let userEdited = false;
+  let applyingProgrammatically = false;
+
+  function findLeftBox() {
+    const tas = Array.from(document.querySelectorAll("textarea")).filter((t) => !t.closest("[data-wa-hidden='collateral-traits']"));
+    return tas.find((t) => /tonality|writing style|voice direction/i.test(`${t.placeholder || ""} ${(t.closest("div")?.textContent || "").slice(0, 140)}`)) || tas[0] || null;
+  }
+
+  document.addEventListener("input", (e) => {
+    const box = findLeftBox();
+    if (box && e.target === box && !applyingProgrammatically) userEdited = true;
+  }, true);
+
+  const origFetch = window.fetch.bind(window);
+  window.fetch = async (input, init = {}) => {
+    const url = typeof input === "string" ? input : (input && input.url) || "";
+    if (init && typeof init.body === "string" && /captions/i.test(url) && !/\/captions\/describe/i.test(url)) {
+      try {
+        const parsed = JSON.parse(init.body);
+        const box = findLeftBox();
+        const text = box ? String(box.value || "").trim() : "";
+        parsed.userEditedPrompt = Boolean(userEdited && text);
+        if (parsed.userEditedPrompt) {
+          parsed.authoritativePrompt = text;
+          parsed.imageDataUrl = null;
+        }
+        init = { ...init, body: JSON.stringify(parsed) };
+      } catch {}
+    }
+    const resp = await origFetch(input, init);
+    if (/\/captions\/describe/i.test(url) && resp.ok) {
+      const clone = resp.clone();
+      clone.json().then((d) => {
+        const box = findLeftBox();
+        if (d && d.ok && d.description && box && !userEdited) {
+          applyingProgrammatically = true;
+          box.value = String(d.description).trim();
+          box.dispatchEvent(new Event("input", { bubbles: true }));
+          setTimeout(() => { applyingProgrammatically = false; }, 50);
+        }
+      }).catch(() => {});
+    }
+    return resp;
+  };
+})();
+</script>
+<!-- CAPTIONS_AUTHORITY_END -->
+
   <div id="toast-stack" class="toast-stack"></div>
   <div id="ai-float-box" class="ai-float-wrap hidden"></div>
 

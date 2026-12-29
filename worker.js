@@ -651,6 +651,25 @@ export default {
   }
 };
 
+
+// --- CAPTIONS_AUTHORITY_START ---
+function applyCaptionsAuthority(systemPrompt, payload, imageDataUrl) {
+  const edited = Boolean(payload && payload.userEditedPrompt);
+  const authoritativeText = String((payload && (payload.authoritativePrompt || payload.tonalityPrompt || payload.prompt)) || "").trim();
+  if (!edited || !authoritativeText) {
+    return { systemPrompt, imageDataUrl, authorityActive: false };
+  }
+  const overrideRule =
+    "\nAUTHORITY OVERRIDE: The user manually edited the prompt/description box. " +
+    "Treat that text as the sole ground truth for what the item is (category, product type, staging, and hashtags). " +
+    "Do NOT let visual assumptions from the image override the user's wording.";
+  return {
+    systemPrompt: `${systemPrompt || ""}${overrideRule}`,
+    imageDataUrl: null,
+    authorityActive: true
+  };
+}
+// --- CAPTIONS_AUTHORITY_END ---
 // ============================================================================
 // EDITORIAL PHILOSOPHY & DOMAIN REPOSITORIES
 // ============================================================================
