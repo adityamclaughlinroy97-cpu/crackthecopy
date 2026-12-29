@@ -6563,5 +6563,147 @@
 
 
 
+
+<!-- CAPTIONS_OPTION_B_CORRECTION_START -->
+<style id="captionsCorrectionBoxStyle">
+  #waCaptionsCorrectionWrap {
+    margin-top: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  #waCaptionsCorrectionLabel {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    opacity: 0.85;
+  }
+  #waCaptionsCorrectionBox {
+    width: 100%;
+    min-height: 68px;
+    resize: vertical;
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1px solid rgba(100, 116, 139, 0.35);
+    font: inherit;
+    line-height: 1.45;
+    box-sizing: border-box;
+  }
+</style>
+<script id="captionsCorrectionBoxClient">
+(() => {
+  const STATE = (window.__waCaptionsCorrection = window.__waCaptionsCorrection || {
+    active: false,
+    text: ""
+  });
+
+  function isCaptionsView() {
+    const tabs = Array.from(document.querySelectorAll("button, [role='tab'], .tab-btn, .domain-btn, .nav-pill"));
+    const active = tabs.find(
+      (el) =>
+        el.classList.contains("active") ||
+        el.getAttribute("aria-selected") === "true" ||
+        el.getAttribute("aria-pressed") === "true"
+    );
+    if (active && /^captions$/i.test((active.textContent || "").trim())) return true;
+    return Array.from(document.querySelectorAll("button")).some(
+      (b) => /Generate Platform Captions/i.test(b.textContent || "") && b.getBoundingClientRect().height > 0
+    );
+  }
+
+  function findLeftTextarea() {
+    const tas = Array.from(document.querySelectorAll("textarea")).filter(
+      (t) => t.id !== "waCaptionsCorrectionBox" && !t.closest("[data-wa-hidden='collateral-traits']")
+    );
+    return (
+      tas.find((t) =>
+        /tonality|writing style|voice direction/i.test(
+          `${t.placeholder || ""} ${(t.closest("div")?.textContent || "").slice(0, 140)}`
+        )
+      ) ||
+      tas[0] ||
+      null
+    );
+  }
+
+  function ensureCorrectionBox() {
+    if (!isCaptionsView()) return;
+    const leftTa = findLeftTextarea();
+    if (!leftTa) return;
+
+    let wrap = document.getElementById("waCaptionsCorrectionWrap");
+    if (!wrap) {
+      wrap = document.createElement("div");
+      wrap.id = "waCaptionsCorrectionWrap";
+
+      const label = document.createElement("label");
+      label.id = "waCaptionsCorrectionLabel";
+      label.htmlFor = "waCaptionsCorrectionBox";
+      label.textContent = "Need to correct description";
+
+      const box = document.createElement("textarea");
+      box.id = "waCaptionsCorrectionBox";
+      box.placeholder = "Need to correct description — e.g. It's a tablecloth staged on a bed, not a quilt.";
+      box.addEventListener("input", () => {
+        STATE.text = box.value.trim();
+        STATE.active = Boolean(STATE.text);
+        if (window.__waCaptionsAuthority) {
+          window.__waCaptionsAuthority.userEdited = STATE.active;
+        }
+      });
+
+      wrap.appendChild(label);
+      wrap.appendChild(box);
+      leftTa.insertAdjacentElement("afterend", wrap);
+    } else if (leftTa.nextElementSibling !== wrap) {
+      leftTa.insertAdjacentElement("afterend", wrap);
+    }
+  }
+
+  // Re-uploading a file clears stale corrections so the fresh attachment starts clean
+  document.addEventListener(
+    "change",
+    (e) => {
+      const input = e.target;
+      if (!input || input.tagName !== "INPUT" || input.type !== "file") return;
+      if (!isCaptionsView()) return;
+      STATE.active = false;
+      STATE.text = "";
+      const box = document.getElementById("waCaptionsCorrectionBox");
+      if (box) box.value = "";
+    },
+    true
+  );
+
+  const origFetch = window.fetch.bind(window);
+  window.fetch = async (input, init = {}) => {
+    const url = typeof input === "string" ? input : (input && input.url) || "";
+    if (init && typeof init.body === "string" && /captions/i.test(url) && !/\/captions\/describe/i.test(url)) {
+      try {
+        const box = document.getElementById("waCaptionsCorrectionBox");
+        const correctionText = (box ? box.value : STATE.text || "").trim();
+        const parsed = JSON.parse(init.body);
+        parsed.correctionActive = Boolean(correctionText);
+        parsed.correctionText = correctionText;
+        if (parsed.correctionActive) {
+          parsed.userEditedPrompt = true;
+          parsed.authoritativePrompt = correctionText;
+          parsed.imageDataUrl = null;
+        }
+        init = { ...init, body: JSON.stringify(parsed) };
+      } catch {}
+    }
+    return origFetch(input, init);
+  };
+
+  ensureCorrectionBox();
+  const obs = new MutationObserver(() => requestAnimationFrame(ensureCorrectionBox));
+  obs.observe(document.body, { childList: true, subtree: true });
+  document.addEventListener("click", () => setTimeout(ensureCorrectionBox, 60));
+})();
+</script>
+<!-- CAPTIONS_OPTION_B_CORRECTION_END -->
+
 </body>
 </html>

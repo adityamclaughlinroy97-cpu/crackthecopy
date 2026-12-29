@@ -582,6 +582,55 @@ async function handleCaptionsDescribe(request, env) {
 
 
 
+
+// --- CAPTIONS_OPTION_B_CORRECTION_START ---
+const OPTION_B_CAPTION_VOICE_ANCHORS = [
+  "Write like a sharp human editorial copywriter—never stiff, defensive, or corporate.",
+  "Avoid AI/marketing clichés (delve, unlock, unleash, elevate, game-changer, seamless, tapestry, testament, realm, embark, leverage, harness, cutting-edge, revolutionize, skyrocket).",
+  "Anchor every platform caption in concrete sensory details, clear pacing, natural line breaks, and a grounded CTA."
+].join(" ");
+
+function applyCaptionsCorrectionOptionB(systemPrompt, payload, imageDataUrl) {
+  const correction = String(
+    (payload && (payload.correctionText || payload.correctDescription || payload.authoritativePrompt)) || ""
+  ).trim();
+  const hasCorrection = Boolean(payload && payload.correctionActive && correction);
+  const baseSystem = String(systemPrompt || "");
+
+  if (!hasCorrection) {
+    return {
+      systemPrompt: `${baseSystem}\nVOICE ANCHORS: ${OPTION_B_CAPTION_VOICE_ANCHORS}`,
+      imageDataUrl,
+      correctionActive: false
+    };
+  }
+
+  const domainHint = String((payload && (payload.domain || payload.industry)) || "").toLowerCase();
+  const voiceRef =
+    typeof optionBBuildSystemPrompt === "function"
+      ? optionBBuildSystemPrompt(
+          /med|health|well/i.test(domainHint) ? "medicine" : /fash|apparel|textile/i.test(domainHint) ? "fashion" : "finance",
+          "hooks",
+          payload,
+          { seed: 101, temp: 0.55, angle: "editorial correction" }
+        ).slice(0, 1200)
+      : OPTION_B_CAPTION_VOICE_ANCHORS;
+
+  const overrideBlock = [
+    "\nCORRECTION AUTHORITY (OPTION B VOICE):",
+    `The user corrected the attachment description to: "${correction}".`,
+    "Treat this correction as the sole ground truth for item identity, category, staging, and hashtags—ignore conflicting visual guesses from the image.",
+    `Apply these voice anchors while keeping copy natural and vivid: ${voiceRef}`
+  ].join(" ");
+
+  return {
+    systemPrompt: `${baseSystem}${overrideBlock}`,
+    imageDataUrl: null,
+    correctionActive: true
+  };
+}
+// --- CAPTIONS_OPTION_B_CORRECTION_END ---
+
 export default {
   async fetch(request, env, ctx) {
     // --- CAPTIONS_VISION_DESCRIBE_ROUTE_START ---
