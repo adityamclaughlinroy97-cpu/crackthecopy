@@ -6201,7 +6201,7 @@
     line-height: 1.65 !important;
   }
 
-  /* Hide removed traits form & text navigating to it */
+  /* Hide ONLY the removed traits card & its helper line */
   .ctc-hidden-traits {
     display: none !important;
   }
@@ -6306,11 +6306,19 @@
 
   function findCaptionsPanel(genBtn) {
     if (!genBtn) return null;
-    return (
-      genBtn.closest("section, [data-tab='captions'], [id*='caption' i]") ||
-      genBtn.parentElement?.parentElement ||
-      null
-    );
+    // Walk up to the actual tab section (not an inner column wrapper)
+    let cur = genBtn.parentElement;
+    while (cur && cur !== document.body) {
+      const txt = cur.textContent || "";
+      if (
+        /SELECT PLATFORMS/i.test(txt) &&
+        /Generate Platform Captions/i.test(txt)
+      ) {
+        return cur;
+      }
+      cur = cur.parentElement;
+    }
+    return genBtn.closest("section, [data-tab='captions']") || genBtn.parentElement?.parentElement || null;
   }
 
   function findPrimarySummaryTextarea(panel) {
@@ -6321,24 +6329,39 @@
     return tas[0] || null;
   }
 
-  function hideTraitsFormAndNavText(panel) {
+  function hideTraitsFormAndNavText(panel, safeAnchors) {
     if (!panel) return;
+    const { genBtn, primaryTa, fileInput } = safeAnchors;
 
-    // 1. Hide the "RECOGNIZED COLLATERAL TRAITS" form container (without touching the upload card)
+    const isProtectedNode = (node) => {
+      if (!node || node === panel || node === document.body) return true;
+      if (genBtn && (node === genBtn || node.contains(genBtn))) return true;
+      if (primaryTa && (node === primaryTa || node.contains(primaryTa))) return true;
+      if (fileInput && (node === fileInput || node.contains(fileInput))) return true;
+      const modWrap = document.getElementById("ctcCaptionsModifierWrap");
+      if (modWrap && (node === modWrap || node.contains(modWrap))) return true;
+      return false;
+    };
+
     const allEls = Array.from(panel.querySelectorAll("*"));
-    const traitsHeading = allEls.find((el) => {
-      if (el.children.length > 2) return false;
-      return /RECOGNIZED COLLATERAL TRAITS/i.test((el.textContent || "").trim());
+
+    // 1. Find the DEEPEST element whose own short text is "RECOGNIZED COLLATERAL TRAITS..."
+    // Searching in reverse guarantees we hit the leaf heading, NEVER a 2-column grid parent.
+    const traitsHeading = [...allEls].reverse().find((el) => {
+      if (isProtectedNode(el)) return false;
+      if (el.querySelector("input, textarea, select, button, img, video, canvas")) return false;
+      const txt = (el.textContent || "").trim();
+      return txt.length > 0 && txt.length < 100 && /RECOGNIZED COLLATERAL TRAITS/i.test(txt);
     });
 
     if (traitsHeading) {
       let card = traitsHeading;
-      while (card.parentElement && card.parentElement !== panel) {
+      while (card.parentElement && !isProtectedNode(card.parentElement)) {
         const parent = card.parentElement;
         if (
-          parent.querySelector('input[type="file"]') ||
-          parent.querySelector("textarea") ||
-          /UPLOAD IMAGE, REEL/i.test((parent.textContent || "").slice(0, 120))
+          /UPLOAD IMAGE, REEL/i.test((parent.textContent || "").slice(0, 160)) ||
+          /SELECT PLATFORMS/i.test((parent.textContent || "").slice(0, 160)) ||
+          /DEDICATED PLATFORM CAPTIONS/i.test((parent.textContent || "").slice(0, 160))
         ) {
           break;
         }
@@ -6350,19 +6373,22 @@
           break;
         }
       }
-      card.classList.add("ctc-hidden-traits");
-      // Clear auto-guessed inputs so bogus filename tokens (e.g. Brand="Day") never leak
-      Array.from(card.querySelectorAll("input, textarea, select")).forEach((inp) => {
-        if (inp.tagName === "INPUT" || inp.tagName === "TEXTAREA") {
-          inp.value = "";
-        }
-      });
+
+      if (!isProtectedNode(card)) {
+        card.classList.add("ctc-hidden-traits");
+        Array.from(card.querySelectorAll("input, textarea, select")).forEach((inp) => {
+          if (inp.tagName === "INPUT" || inp.tagName === "TEXTAREA") {
+            inp.value = "";
+          }
+        });
+      }
     }
 
-    // 2. Hide the helper line pointing to that form ("Traits dynamically recognized... Edit any field below to enrich.")
+    // 2. Hide ONLY the helper text pointing to that form
     allEls.forEach((el) => {
       if (el.id === "ctcAttachmentScanStatus") return;
-      if (el.querySelector('input[type="file"], img, video, canvas, textarea')) return;
+      if (isProtectedNode(el)) return;
+      if (el.querySelector("input, img, video, canvas, textarea, button")) return;
       const txt = (el.textContent || "").trim();
       if (
         txt.length > 0 &&
@@ -6376,10 +6402,11 @@
 
   function relabelPrimaryTextarea(panel, primaryTa) {
     if (!panel) return;
-    const labels = Array.from(panel.querySelectorAll("label, div, span, p, h3, h4"));
-    const styleLabel = labels.find((el) => {
-      if (el.children.length > 1) return false;
-      return /TONALITY\s*&\s*WRITING STYLE PROMPT/i.test((el.textContent || "").trim());
+    const allEls = Array.from(panel.querySelectorAll("label, div, span, p, h3, h4"));
+    const styleLabel = [...allEls].reverse().find((el) => {
+      if (el.querySelector("input, textarea, button, select")) return false;
+      const txt = (el.textContent || "").trim();
+      return txt.length > 0 && txt.length < 110 && /TONALITY\s*&\s*WRITING STYLE PROMPT/i.test(txt);
     });
     if (styleLabel) {
       styleLabel.textContent = "ATTACHMENT SUMMARY / SOURCE CONTENT";
@@ -6387,6 +6414,78 @@
     if (primaryTa) {
       primaryTa.placeholder =
         "Upload an image, reel, or document on the right to auto-summarize its contents with Gemma 4, or type/edit the summary directly...";
+    }
+  }
+
+  function clearStoredCaptionsSession() {
+    // Scrub only Captions-related localStorage/sessionStorage entries; keep global Settings untouched
+    for (const store of [window.localStorage, window.sessionStorage]) {
+      if (!store) continue;
+      try {
+        const keys = [];
+        for (let i = 0; i < store.length; i++) {
+          const k = store.key(i);
+          if (k) keys.push(k);
+        }
+        for (const k of keys) {
+          if (/caption/i.test(k)) {
+            store.removeItem(k);
+            continue;
+          }
+          // If a combined state blob stores a nested captions key, clear only that sub-key
+          const raw = store.getItem(k);
+          if (raw && raw.startsWith("{") && /caption/i.test(raw)) {
+            try {
+              const obj = JSON.parse(raw);
+              if (obj && typeof obj === "object" && !Array.isArray(obj)) {
+                let mutated = false;
+                for (const subKey of Object.keys(obj)) {
+                  if (/caption/i.test(subKey)) {
+                    delete obj[subKey];
+                    mutated = true;
+                  }
+                }
+                if (mutated) {
+                  store.setItem(k, JSON.stringify(obj));
+                }
+              }
+            } catch {}
+          }
+        }
+      } catch {}
+    }
+  }
+
+  function wipeCaptionsUiForFreshSession(panel, primaryTa, modifierInput, fileInput, statusEl, siblingClearBtn) {
+    clearStoredCaptionsSession();
+
+    // Run native Captions Clear button once (silencing any confirm dialog) so internal JS state resets cleanly
+    if (siblingClearBtn) {
+      const origConfirm = window.confirm;
+      try {
+        window.confirm = () => true;
+        siblingClearBtn.click();
+      } catch {} finally {
+        window.confirm = origConfirm;
+      }
+    }
+
+    if (primaryTa) {
+      primaryTa.value = "";
+      primaryTa.dispatchEvent(new Event("input", { bubbles: true }));
+      primaryTa.dispatchEvent(new Event("change", { bubbles: true }));
+    }
+    if (modifierInput) {
+      modifierInput.value = "";
+    }
+    if (fileInput) {
+      try {
+        fileInput.value = "";
+      } catch {}
+    }
+    if (statusEl) {
+      statusEl.textContent = "";
+      statusEl.dataset.state = "idle";
     }
   }
 
@@ -6433,7 +6532,8 @@
         video.onerror = () => reject(new Error("Browser could not decode video format."));
       });
 
-      const targetTime = Number.isFinite(video.duration) && video.duration > 1 ? Math.min(1.0, video.duration * 0.2) : 0;
+      const targetTime =
+        Number.isFinite(video.duration) && video.duration > 1 ? Math.min(1.0, video.duration * 0.2) : 0;
       if (targetTime > 0) {
         await new Promise((resolve) => {
           const done = () => resolve();
@@ -6561,13 +6661,11 @@
     const panel = findCaptionsPanel(genBtn);
     const primaryTa = findPrimarySummaryTextarea(panel);
     const actionRow = genBtn.parentElement || genBtn;
-
-    hideTraitsFormAndNavText(panel);
-    relabelPrimaryTextarea(panel, primaryTa);
+    const fileInput = panel ? panel.querySelector('input[type="file"]') : null;
+    const safeAnchors = { genBtn, primaryTa, fileInput };
 
     // Mount subtle Gemma 4 scan status under the upload box
     let statusEl = document.getElementById("ctcAttachmentScanStatus");
-    const fileInput = panel ? panel.querySelector('input[type="file"]') : null;
     if (fileInput && !statusEl) {
       statusEl = document.createElement("div");
       statusEl.id = "ctcAttachmentScanStatus";
@@ -6619,15 +6717,28 @@
       actionRow.insertAdjacentElement("beforebegin", wrap);
     }
 
+    // Hide traits form + helper line safely (after modifier box is mounted so it is protected too)
+    hideTraitsFormAndNavText(panel, safeAnchors);
+    relabelPrimaryTextarea(panel, primaryTa);
+
+    const siblingClearBtn = Array.from(actionRow.querySelectorAll("button")).find(
+      (b) => b !== genBtn && /^clear$/i.test((b.textContent || "").trim())
+    );
+
+    // Wipe earlier Captions session inputs & stale output on every fresh page load
+    setTimeout(() => {
+      wipeCaptionsUiForFreshSession(panel, primaryTa, modifierInput, fileInput, statusEl, siblingClearBtn);
+      hideTraitsFormAndNavText(panel, safeAnchors);
+    }, 0);
+
     // Wire file upload -> re-hide traits nav text, clear modifier, summarize attachment into left box
     if (fileInput && !fileInput.dataset.ctcDescribeBound) {
       fileInput.dataset.ctcDescribeBound = "1";
       fileInput.addEventListener("change", () => {
         const file = fileInput.files && fileInput.files[0];
         if (modifierInput) modifierInput.value = "";
-        // Run after the app's own synchronous upload handler finishes so hidden traits stay hidden & blank
-        setTimeout(() => hideTraitsFormAndNavText(panel), 50);
-        setTimeout(() => hideTraitsFormAndNavText(panel), 300);
+        setTimeout(() => hideTraitsFormAndNavText(panel, safeAnchors), 50);
+        setTimeout(() => hideTraitsFormAndNavText(panel, safeAnchors), 300);
         if (file) {
           summarizeAttachment(file, primaryTa, statusEl);
         } else {
@@ -6637,9 +6748,6 @@
     }
 
     // Clear modifier & scan status when Captions "Clear" button is clicked
-    const siblingClearBtn = Array.from(actionRow.querySelectorAll("button")).find(
-      (b) => b !== genBtn && /^clear$/i.test((b.textContent || "").trim())
-    );
     if (siblingClearBtn && !siblingClearBtn.dataset.ctcClearBound) {
       siblingClearBtn.dataset.ctcClearBound = "1";
       siblingClearBtn.addEventListener("click", () => {
@@ -6661,7 +6769,6 @@
             parsed.payload =
               parsed.payload && typeof parsed.payload === "object" ? parsed.payload : {};
 
-            // Strip auto-guessed traits from the removed form (e.g. Brand="Day", "Image 278x185")
             for (const key of [
               "brand",
               "product",
@@ -6704,6 +6811,7 @@
 })();
 </script>
 <!-- CTC_CAPTIONS_CLEAN_WORKFLOW_END -->
+
 
 </body>
 </html>

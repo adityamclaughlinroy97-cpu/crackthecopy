@@ -535,6 +535,7 @@ export default {
       if (domain === 'finance') return jsonResponse(await handleFinance(env.AI, models, payload), 200, corsHeaders);
       if (domain === 'performance') return jsonResponse(await handlePerformance(env.AI, models, payload), 200, corsHeaders);
       if (domain === 'print') return jsonResponse(await handlePrint(env.AI, models, payload), 200, corsHeaders);
+      
       // --- CTC_CAPTIONS_DESCRIBE_ROUTE_START ---
       if (domain === 'captions_describe') return jsonResponse(await handleCaptionsDescribe(env.AI, models, payload, imageDataUrl), 200, corsHeaders);
       // --- CTC_CAPTIONS_DESCRIBE_ROUTE_END ---
@@ -1613,6 +1614,7 @@ function ctcApplyCaptionsClarification(systemPrompt, safePayload, rawPayload) {
 }
 // --- CTC_CAPTIONS_CLEAN_HELPER_END ---
 
+
 async function handleCaptions(ai, models, payload, imageDataUrl) {
   const platforms = Array.isArray(payload.platforms) && payload.platforms.length
     ? payload.platforms.map(p => String(p).trim()).filter(Boolean)
@@ -1639,6 +1641,7 @@ async function handleCaptions(ai, models, payload, imageDataUrl) {
     '{"platformCaptions":[{"platform":"exact platform name","caption":"...","hashtags":{"brand":["#..."],"keywords":["#..."],"highVolume":["#..."],"lowVolume":["#..."]}}]}'
   ].join('\n');
 
+  
   
   // --- CTC_CAPTIONS_MODIFIER_HOOK_START ---
   const __ctcMod = ctcApplyCaptionsClarification(system, safePayload, payload);
