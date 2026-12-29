@@ -452,401 +452,8 @@ async function handleOptionBGenerateSeed(request, env) {
 
 
 
-// --- CAPTIONS_VISION_DESCRIBE_START ---
-const CAPTIONS_DESCRIBE_CORS = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type"
-};
-
-async function handleCaptionsDescribe(request, env) {
-  let body;
-  try {
-    body = await request.json();
-  } catch {
-    return new Response(JSON.stringify({ ok: false, error: "Invalid JSON body" }), {
-      status: 400,
-      headers: { ...CAPTIONS_DESCRIBE_CORS, "Content-Type": "application/json" }
-    });
-  }
-
-  const kind = String(body.kind || (body.imageDataUrl ? "image" : "text")).toLowerCase();
-  const imageDataUrl = String(body.imageDataUrl || "").trim();
-  const extractedText = String(body.extractedText || "").trim();
-  const fileName = String(body.fileName || "attachment").trim();
-  const mimeType = String(body.mimeType || "application/octet-stream").trim();
-  const existingPrompt = String(body.existingPrompt || "").trim();
-
-  if (!imageDataUrl && !extractedText) {
-    return new Response(JSON.stringify({ ok: false, error: "Missing imageDataUrl or extractedText" }), {
-      status: 400,
-      headers: { ...CAPTIONS_DESCRIBE_CORS, "Content-Type": "application/json" }
-    });
-  }
-
-  const writerModel =
-    (typeof OPTION_B_WRITER_MODEL === "string" && OPTION_B_WRITER_MODEL) ||
-    env.AI_TEXT_MODEL ||
-    env.AI_MODEL ||
-    "@cf/google/gemma-4-26b-a4b-it";
-
-  const visionModel =
-    (typeof OPTION_B_WRITER_MODEL === "string" && OPTION_B_WRITER_MODEL) ||
-    env.AI_VISION_MODEL ||
-    env.AI_MODEL ||
-    "@cf/google/gemma-4-26b-a4b-it";
-
-  const systemPrompt =
-    "Identify what is in the attached file in 2-4 concise, factual sentences. " +
-    "Name the subject, format/staging cues, mood, and any visible text or key details. " +
-    "Do not invent brand names or output form fields. Plain text only.";
-
-  const runModel = async (model, messages, maxTokens) => {
-    const baseOpts = {
-      messages,
-      temperature: 0.25,
-      stream: false,
-      chat_template_kwargs: { enable_thinking: false }
-    };
-    try {
-      return await env.AI.run(model, { ...baseOpts, max_completion_tokens: maxTokens });
-    } catch {
-      return await env.AI.run(model, { ...baseOpts, max_tokens: maxTokens });
-    }
-  };
-
-  try {
-    let aiRes;
-    if (kind === "image" && imageDataUrl) {
-      const userContent = [
-        {
-          type: "text",
-          text: existingPrompt
-            ? `File: ${fileName} (${mimeType}). Describe what is visible concisely alongside this note: ${existingPrompt}`
-            : `File: ${fileName} (${mimeType}). Describe what is visible concisely.`
-        },
-        { type: "image_url", image_url: { url: imageDataUrl } }
-      ];
-      aiRes = await runModel(
-        visionModel,
-        [
-          { role: "system", content: systemPrompt },
-          { role: "user", content: userContent }
-        ],
-        260
-      );
-    } else {
-      const clipped = extractedText.slice(0, 6000);
-      const userContent =
-        `File: ${fileName} (${mimeType}, kind: ${kind}). Summarize the key subject, facts, and tone for a social caption brief:\n` +
-        clipped;
-      aiRes = await runModel(
-        writerModel,
-        [
-          { role: "system", content: systemPrompt },
-          { role: "user", content: userContent }
-        ],
-        260
-      );
-    }
-
-    const description =
-      (typeof optionBExtractModelText === "function" ? optionBExtractModelText(aiRes) : "") ||
-      String(
-        aiRes?.choices?.[0]?.message?.content ??
-        aiRes?.response ??
-        aiRes?.result ??
-        ""
-      ).trim();
-
-    if (!description) {
-      return new Response(
-        JSON.stringify({ ok: false, error: "Empty model description" }),
-        { status: 200, headers: { ...CAPTIONS_DESCRIBE_CORS, "Content-Type": "application/json" } }
-      );
-    }
-
-    return new Response(JSON.stringify({ ok: true, description }), {
-      status: 200,
-      headers: { ...CAPTIONS_DESCRIBE_CORS, "Content-Type": "application/json" }
-    });
-  } catch (err) {
-    return new Response(
-      JSON.stringify({ ok: false, error: err?.message || "Describe failed" }),
-      { status: 200, headers: { ...CAPTIONS_DESCRIBE_CORS, "Content-Type": "application/json" } }
-    );
-  }
-}
-// --- CAPTIONS_VISION_DESCRIBE_END ---
-
-
-
-
-
-// --- CAPTIONS_SLOT_PARSE_START ---
-async function parseAndMergeDescription(ai, model, initialDesc, correctionText) {
-  const base = String(initialDesc || "").trim();
-  const corr = String(correctionText || "").trim();
-  if (!corr) return { resolvedBrief: base, slots: null };
-
-  const prompt = [
-    "Split the two inputs into JSON with keys:",
-    "subject (string), hardware_or_form (string), sensory_and_mood (string[]), negations (string[]), resolved_brief (string).",
-    "Rules: correction overrides conflicting subject/category and records negations; preserve non-conflicting sensory_and_mood from initial; no outside categories.",
-    `INITIAL: ${base}`,
-    `CORRECTION: ${corr}`
-  ].join("\n");
-
-  try {
-    const res = await ai.run(model, {
-      messages: [
-        { role: "system", content: "Return strictly valid JSON. No markdown." },
-        { role: "user", content: prompt }
-      ],
-      temperature: 0.1,
-      stream: false,
-      chat_template_kwargs: { enable_thinking: false }
-    });
-    const raw = String(res?.response ?? res?.choices?.[0]?.message?.content ?? "").trim();
-    const cleaned = raw.replace(/^```json\s*|\s*```$/g, "");
-    const slots = JSON.parse(cleaned);
-    const resolvedBrief = String(slots.resolved_brief || "").trim() || `${corr}. ${base}`;
-    return { resolvedBrief, slots };
-  } catch {
-    return { resolvedBrief: `${corr}. ${base}`, slots: null };
-  }
-}
-// --- CAPTIONS_SLOT_PARSE_END ---
-
-// --- CAPTIONS_OPTION_B_CORRECTION_START ---
-const OPTION_B_CAPTION_VOICE_ANCHORS = [
-  "Write like a sharp human editorial copywriter—never stiff, defensive, or corporate.",
-  "Avoid AI/marketing clichés (delve, unlock, unleash, elevate, game-changer, seamless, tapestry, testament, realm, embark, leverage, harness, cutting-edge, revolutionize, skyrocket).",
-  "Anchor every platform caption in concrete sensory details, clear pacing, natural line breaks, and a grounded CTA."
-].join(" ");
-
-function tokenizeDiffWords(text) {
-  return String(text || "")
-    .toLowerCase()
-    .replace(/[^a-z0-9\s-]/g, " ")
-    .split(/\s+/)
-    .filter((w) => w.length >= 3);
-}
-
-function computeDescriptionDiff(initialDesc, correctionText) {
-  const base = String(initialDesc || "").trim();
-  const correction = String(correctionText || "").trim();
-  if (!correction) {
-    return { changed: false, base, correction: "", removedTerms: [], addedTerms: [] };
-  }
-  const baseSet = new Set(tokenizeDiffWords(base));
-  const corrSet = new Set(tokenizeDiffWords(correction));
-  const removedTerms = [...baseSet].filter((w) => !corrSet.has(w)).slice(0, 18);
-  const addedTerms = [...corrSet].filter((w) => !baseSet.has(w)).slice(0, 18);
-  return { changed: true, base, correction, removedTerms, addedTerms };
-}
-
-function applyCaptionsCorrectionOptionB(systemPrompt, payload, imageDataUrl) {
-  const correction = String(
-    (payload && (payload.correctionText || payload.correctDescription || payload.authoritativePrompt)) || ""
-  ).trim();
-  const initialDesc = String(
-    (payload && (payload.initialDescription || payload.baseDescription || payload.prompt)) || ""
-  ).trim();
-  const hasCorrection = Boolean(payload && payload.correctionActive && correction);
-  const baseSystem = String(systemPrompt || "");
-
-  if (!hasCorrection) {
-    return {
-      systemPrompt: `${baseSystem}\nVOICE ANCHORS: ${OPTION_B_CAPTION_VOICE_ANCHORS}`,
-      imageDataUrl,
-      correctionActive: false
-    };
-  }
-
-  const diff = computeDescriptionDiff(initialDesc, correction);
-  const domainHint = String((payload && (payload.domain || payload.industry)) || "").toLowerCase();
-  const voiceRef =
-    typeof optionBBuildSystemPrompt === "function"
-      ? optionBBuildSystemPrompt(
-          /med|health|well/i.test(domainHint) ? "medicine" : /fash|apparel|textile/i.test(domainHint) ? "fashion" : "finance",
-          "hooks",
-          payload,
-          { seed: 101, temp: 0.55, angle: "editorial modifier" }
-        ).slice(0, 1200)
-      : OPTION_B_CAPTION_VOICE_ANCHORS;
-
-  const diffBlock = [
-    "\nCORRECTION DIFF MODIFIER (OPTION B VOICE):",
-    `Initial draft description: "${diff.base || "(none)"}".`,
-    `User correction modifier: "${diff.correction}".`,
-    diff.removedTerms.length ? `Potentially superseded terms from draft: ${diff.removedTerms.join(", ")}.` : "",
-    diff.addedTerms.length ? `Target terms introduced by correction: ${diff.addedTerms.join(", ")}.` : "",
-    "Diff rule: Replace any subject, category, or hashtag claims from the initial draft that conflict with the user correction, " +
-      "while preserving non-conflicting sensory adjectives, lighting, mood, and craft details.",
-    "Propagate the resolved subject across both platform captions and hashtags so stale labels do not remain.",
-    `Voice anchors: ${voiceRef}`
-  ]
-    .filter(Boolean)
-    .join(" ");
-
-  if (payload && typeof payload === "object") {
-    payload.resolvedSubject = diff.correction;
-    payload.imageDataUrl = null;
-  }
-
-  return {
-    systemPrompt: `${baseSystem}${diffBlock}`,
-    imageDataUrl: null,
-    correctionActive: true
-  };
-}
-// --- CAPTIONS_OPTION_B_CORRECTION_END ---
-
-
-
-// --- CTC_CAPTIONS_REFINE_AI_START ---
-async function handleCaptionsRefineBrief(request, env) {
-  const body = await request.json().catch(() => ({}));
-  const currentDesc = String(body.currentDescription || "").trim();
-  const instruction = String(body.instruction || "").trim();
-  if (!instruction) {
-    return new Response(JSON.stringify({ ok: false, error: "Missing instruction" }), {
-      status: 400,
-      headers: { "Content-Type": "application/json" }
-    });
-  }
-
-  const model =
-    (typeof OPTION_B_TEXT_MODEL === "string" && OPTION_B_TEXT_MODEL) ||
-    env.AI_MODEL ||
-    "@cf/google/gemma-4-26b-a4b-it";
-
-  const system = [
-    "You are RefineAI for Captions.",
-    "Rewrite the description textbox in place so it reflects the user's new subject, nouns, and adjectives cleanly.",
-    "Drop conflicting old item categories/tags, keep non-conflicting craft or lighting cues unless contradicted, and write in a sharp human editorial voice.",
-    "Return JSON only: {\"brief\": \"...\"}"
-  ].join(" ");
-
-  const user = `CURRENT_BRIEF: ${currentDesc}\nREWRITE_INSTRUCTION: ${instruction}`;
-  const ai = env.AI;
-  let brief = `${instruction}. ${currentDesc}`.trim();
-
-  if (ai && typeof ai.run === "function") {
-    try {
-      const res = await ai.run(model, {
-        messages: [
-          { role: "system", content: system },
-          { role: "user", content: user }
-        ],
-        temperature: 0.35,
-        stream: false,
-        chat_template_kwargs: { enable_thinking: false }
-      });
-      const raw = String(res?.response ?? res?.choices?.[0]?.message?.content ?? "").trim();
-      const cleaned = raw.replace(/^```json\s*|\s*```$/g, "");
-      const parsed = JSON.parse(cleaned);
-      if (parsed && parsed.brief) brief = String(parsed.brief).trim();
-    } catch {}
-  }
-
-  return new Response(JSON.stringify({ ok: true, brief, resetMetadata: true }), {
-    headers: { "Content-Type": "application/json" }
-  });
-}
-// --- CTC_CAPTIONS_REFINE_AI_END ---
-
-
-// --- CTC_CAPTIONS_REFINE_OUTPUT_START ---
-async function handleCaptionsRefineOutput(request, env) {
-  const body = await request.json().catch(() => ({}));
-  const currentCaptions = Array.isArray(body.currentCaptions) ? body.currentCaptions : [];
-  const sourceBrief = String(body.sourceBrief || "").trim();
-  const clarification = String(body.clarification || "").trim();
-
-  if (!clarification) {
-    return new Response(JSON.stringify({ ok: false, error: "Missing clarification" }), {
-      status: 400,
-      headers: { "Content-Type": "application/json" }
-    });
-  }
-
-  const model =
-    (typeof OPTION_B_WRITER_MODEL === "string" && OPTION_B_WRITER_MODEL) ||
-    env.AI_MODEL ||
-    "@cf/google/gemma-4-26b-a4b-it";
-
-  const system = [
-    "You are RefineAI for iterative caption editing.",
-    "Update the provided generated captions and hashtags in place according to CLARIFICATION.",
-    "Do not hardcode any product category, domain, or preset list.",
-    "Remove stale or conflicting nouns, adjectives, or hashtags that no longer fit after CLARIFICATION, while preserving compatible voice and structure.",
-    "Return strictly valid JSON: {\"captions\": [{\"platform\": \"...\", \"text\": \"...\", \"hashtags\": [\"...\"]}]}"
-  ].join(" ");
-
-  const user = JSON.stringify({
-    sourceBrief,
-    clarification,
-    currentCaptions
-  });
-
-  let captions = currentCaptions;
-  if (env.AI && typeof env.AI.run === "function") {
-    try {
-      const res = await env.AI.run(model, {
-        messages: [
-          { role: "system", content: system },
-          { role: "user", content: user }
-        ],
-        temperature: 0.35,
-        stream: false,
-        chat_template_kwargs: { enable_thinking: false }
-      });
-      const raw = String(res?.response ?? res?.choices?.[0]?.message?.content ?? "").trim();
-      const cleaned = raw.replace(/^```json\s*|\s*```$/g, "");
-      const parsed = JSON.parse(cleaned);
-      if (Array.isArray(parsed?.captions) && parsed.captions.length) {
-        captions = parsed.captions;
-      }
-    } catch {}
-  }
-
-  return new Response(JSON.stringify({ ok: true, captions }), {
-    headers: { "Content-Type": "application/json" }
-  });
-}
-// --- CTC_CAPTIONS_REFINE_OUTPUT_END ---
-
-
-// --- CTC_CAPTIONS_GEMMA4_REFINE_START ---
-function mergeCaptionsRefineWithGemma4Input(safePayload) {
-  const p = safePayload && typeof safePayload === "object" ? safePayload : {};
-  const sourceText = String(p.initialDescription || p.prompt || "").trim();
-  const refineNote = String(p.refineNote || "").trim();
-  p.correctionActive = false;
-  p.correctionText = "";
-  if (refineNote) {
-    const combined = sourceText ? `${sourceText}\nRefinement: ${refineNote}` : refineNote;
-    p.mergedBrief = combined;
-    p.prompt = combined;
-  }
-  return p;
-}
-// --- CTC_CAPTIONS_GEMMA4_REFINE_END ---
-
 export default {
   async fetch(request, env, ctx) {
-    // --- CAPTIONS_VISION_DESCRIBE_ROUTE_START ---
-    const __capUrl = new URL(request.url);
-    if (request.method === "OPTIONS" && __capUrl.pathname === "/captions/describe") {
-      return new Response(null, { status: 204, headers: CAPTIONS_DESCRIBE_CORS });
-    }
-    if (request.method === "POST" && __capUrl.pathname === "/captions/describe") {
-      return handleCaptionsDescribe(request, env);
-    }
-    // --- CAPTIONS_VISION_DESCRIBE_ROUTE_END ---
-
     // --- WRITING_AI_OPTION_B_ROUTES ---
     const __waUrl = new URL(request.url);
     if (request.method === "OPTIONS" && __waUrl.pathname === "/optionb/generate-seed") {
@@ -868,7 +475,7 @@ export default {
     }
 
     const url = new URL(request.url);
-    const TEXT_MODEL = env.AI_TEXT_MODEL || '@cf/google/gemma-4-26b-a4b-it';
+    const TEXT_MODEL = env.AI_TEXT_MODEL || '@cf/meta/llama-3.3-70b-instruct-fp8-fast';
     const VISION_MODEL = env.AI_VISION_MODEL || env.AI_MODEL || '@cf/google/gemma-4-26b-a4b-it';
 
     if (request.method === 'GET' && url.pathname.endsWith('/health')) {
@@ -937,25 +544,6 @@ export default {
   }
 };
 
-
-// --- CAPTIONS_AUTHORITY_START ---
-function applyCaptionsAuthority(systemPrompt, payload, imageDataUrl) {
-  const edited = Boolean(payload && payload.userEditedPrompt);
-  const authoritativeText = String((payload && (payload.authoritativePrompt || payload.tonalityPrompt || payload.prompt)) || "").trim();
-  if (!edited || !authoritativeText) {
-    return { systemPrompt, imageDataUrl, authorityActive: false };
-  }
-  const overrideRule =
-    "\nAUTHORITY OVERRIDE: The user manually edited the prompt/description box. " +
-    "Treat that text as the sole ground truth for what the item is (category, product type, staging, and hashtags). " +
-    "Do NOT let visual assumptions from the image override the user's wording.";
-  return {
-    systemPrompt: `${systemPrompt || ""}${overrideRule}`,
-    imageDataUrl: null,
-    authorityActive: true
-  };
-}
-// --- CAPTIONS_AUTHORITY_END ---
 // ============================================================================
 // EDITORIAL PHILOSOPHY & DOMAIN REPOSITORIES
 // ============================================================================
@@ -1903,7 +1491,6 @@ async function runCaptionsCall(ai, models, system, safePayload, imageDataUrl, ma
     for (const tokenKey of ['max_tokens', 'max_completion_tokens']) {
       try {
         const resp = await ai.run(models.vision, {
-          chat_template_kwargs: { enable_thinking: false },
           messages: [{ role: 'system', content: system }, { role: 'user', content: userContent }],
           temperature: 0.45,
           [tokenKey]: maxTokens
@@ -2013,7 +1600,6 @@ async function runFastJsonDetailed(ai, models, system, userObj, temperature, max
 
   try {
     const resp = await ai.run(models.text, {
-          chat_template_kwargs: { enable_thinking: false },
       messages,
       temperature,
       max_tokens: maxTokens,
@@ -2025,8 +1611,7 @@ async function runFastJsonDetailed(ai, models, system, userObj, temperature, max
   } catch (err) {
     lastError = String(err?.message || err);
     try {
-      const resp = await ai.run(models.text, {
-          chat_template_kwargs: { enable_thinking: false }, messages, temperature, max_tokens: maxTokens });
+      const resp = await ai.run(models.text, { messages, temperature, max_tokens: maxTokens });
       lastRaw = extractModelText(resp);
       const parsed = parseWorkerResponse(resp, null);
       if (parsed) return { data: parsed, rawText: lastRaw, error: '' };
@@ -2038,7 +1623,6 @@ async function runFastJsonDetailed(ai, models, system, userObj, temperature, max
   for (const tokenKey of ['max_tokens', 'max_completion_tokens']) {
     try {
       const resp = await ai.run(models.vision, {
-          chat_template_kwargs: { enable_thinking: false },
         messages,
         temperature,
         [tokenKey]: maxTokens
