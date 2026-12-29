@@ -6203,12 +6203,23 @@
 
   // 1. Hide the entire "RECOGNIZED COLLATERAL TRAITS" form card on the right
   function hideTraitsCard() {
+    // Restore any container that was accidentally hidden if it holds the file upload button
+    for (const hidden of document.querySelectorAll("[data-wa-hidden='collateral-traits']")) {
+      if (hidden.querySelector("input[type='file']")) {
+        hidden.style.display = "";
+        hidden.removeAttribute("data-wa-hidden");
+      }
+    }
+
     const nodes = Array.from(document.querySelectorAll("div, section, fieldset, label, h3, h4, p, span"));
     for (const el of nodes) {
+      if (el.querySelector("input[type='file']")) continue;
       const txt = (el.textContent || "").trim();
       if (!/^RECOGNIZED COLLATERAL TRAITS\b/i.test(txt)) continue;
-      let card = el.parentElement;
+
+      let card = el;
       for (let i = 0; i < 4 && card && card !== document.body; i++) {
+        if (card.querySelector("input[type='file']")) break;
         const inputs = card.querySelectorAll("input:not([type='file']), textarea");
         if (inputs.length >= 2) {
           card.style.display = "none";
