@@ -4919,10 +4919,19 @@
           : Array.isArray(res.captions)
             ? res.captions
             : Array.isArray(res.results) ? res.results : [];
-        if (!items.length) {
+        if (res.ok === false || !items.length) {
+          const metaBits = [];
+          if (res.meta?.primaryError && res.meta.primaryError !== res.error) {
+            metaBits.push(`primary: ${res.meta.primaryError}`);
+          }
+          if (res.meta?.retryError && res.meta.retryError !== res.error) {
+            metaBits.push(`retry: ${res.meta.retryError}`);
+          }
+          if (res.meta) console.warn('Captions diagnostic meta:', res.meta);
           const detail = res.error
-            ? esc(res.error)
+            ? esc(res.error + (metaBits.length ? ` (${metaBits.join(' | ')})` : ''))
             : 'Worker returned an empty captions list. Check that the updated worker.js is deployed.';
+          setVerdictBadge('cap-verdict-badge', 'ERROR');
           setStatusStrip('cap-status-strip', `<strong>Captions error:</strong> ${detail}`, 'error');
           return;
         }
@@ -4971,7 +4980,9 @@
 
         document.getElementById('cap-outputs-wrap').classList.remove('hidden');
         setVerdictBadge('cap-verdict-badge', 'KEEP');
-        setStatusStrip('cap-status-strip', `<strong>Generated ${lastCaptionResults.length} dedicated platform caption(s)</strong> with balanced hashtag mixes.`, 'live');
+        const modelTag = res.meta?.model ? ` via ${esc(String(res.meta.model).split('/').pop())}` : '';
+        const modTag = res.meta?.usedModifier ? ' (modifier applied)' : '';
+        setStatusStrip('cap-status-strip', `<strong>Generated ${lastCaptionResults.length} dedicated platform caption(s)${modelTag}${modTag}</strong> with balanced hashtag mixes.`, 'live');
       });
 
       // ============================================================
@@ -6215,10 +6226,10 @@
     min-height: 16px;
   }
   #ctcAttachmentScanStatus[data-state="scanning"] {
-    color: #34d399;
+    color: var(--emerald);
   }
   #ctcAttachmentScanStatus[data-state="error"] {
-    color: #f87171;
+    color: var(--crimson);
   }
 
   /* Optional secondary modifier box inside Captions */
@@ -6226,8 +6237,9 @@
     margin: 10px 0 12px 0;
     padding: 10px 12px;
     border-radius: 10px;
-    border: 1px solid rgba(148, 163, 184, 0.35);
-    background: rgba(15, 23, 42, 0.28);
+    border: 1px solid var(--border-strong);
+    background: var(--surface-alt);
+    color: var(--ink);
     display: flex;
     flex-direction: column;
     gap: 6px;
@@ -6243,30 +6255,29 @@
     font-weight: 700;
     letter-spacing: 0.06em;
     text-transform: uppercase;
-    opacity: 0.9;
+    color: var(--ink-muted);
   }
   #ctcCaptionsModifierClear {
     background: transparent;
     border: none;
-    color: inherit;
+    color: var(--ink-muted);
     font: inherit;
     font-size: 11px;
-    opacity: 0.7;
     cursor: pointer;
     padding: 2px 6px;
     text-decoration: underline;
   }
   #ctcCaptionsModifierClear:hover {
-    opacity: 1;
+    color: var(--ink);
   }
   #ctcCaptionsModifierInput {
     width: 100%;
     min-height: 54px;
     padding: 8px 10px;
     border-radius: 8px;
-    border: 1px solid rgba(148, 163, 184, 0.35);
-    background: rgba(15, 23, 42, 0.35);
-    color: inherit;
+    border: 1px solid var(--border-strong);
+    background: var(--surface);
+    color: var(--ink);
     font: inherit;
     font-size: 13px;
     line-height: 1.45;
@@ -6275,7 +6286,7 @@
   }
   #ctcCaptionsModifierHint {
     font-size: 11.5px;
-    opacity: 0.75;
+    color: var(--ink-muted);
     line-height: 1.35;
   }
 </style>
@@ -6757,11 +6768,10 @@
       (b) => b !== genBtn && /^clear$/i.test((b.textContent || "").trim())
     );
 
-    // Wipe earlier Captions session inputs & stale output on every fresh page load
-    setTimeout(() => {
-      wipeCaptionsUiForFreshSession(panel, primaryTa, modifierInput, fileInput, statusEl, siblingClearBtn);
-      hideTraitsFormAndNavText(panel, safeAnchors);
-    }, 0);
+    // Wipe earlier Captions session inputs & stale output immediately to avoid restore flash
+    wipeCaptionsUiForFreshSession(panel, primaryTa, modifierInput, fileInput, statusEl, siblingClearBtn);
+    hideTraitsFormAndNavText(panel, safeAnchors);
+    setTimeout(() => hideTraitsFormAndNavText(panel, safeAnchors), 0);
 
     // Wire file upload -> re-hide traits nav text, clear modifier, summarize attachment into left box
     if (fileInput && !fileInput.dataset.ctcDescribeBound) {
@@ -6816,17 +6826,29 @@
               "contextTopic",
               "topic",
               "traits",
-              "collateralTraits"
+              "collateralTraits",
+              "visualContext"
             ]) {
               if (key in parsed.payload) {
                 parsed.payload[key] = "";
               }
             }
 
+            const primaryEl = document.getElementById("cap-style-prompt");
+            const primaryVal = primaryEl ? String(primaryEl.value || "").trim() : "";
+            if (primaryVal) {
+              parsed.payload.visualContext = primaryVal;
+              parsed.payload.stylePrompt = "";
+            } else {
+              parsed.payload.visualContext = "";
+            }
+
             const modifierEl = document.getElementById("ctcCaptionsModifierInput");
             const modifier = modifierEl ? String(modifierEl.value || "").trim() : "";
             if (modifier) {
               parsed.payload.clarification = modifier;
+            } else {
+              delete parsed.payload.clarification;
             }
 
             const nextInit = Object.assign({}, init, { body: JSON.stringify(parsed) });
