@@ -2832,7 +2832,30 @@
         return null;
       }
 
-      async function activateBriefIntoPerformance(brief, sourceLabel, rawText, overwriteMessaging) {
+      async function extractTextFromPdfFile(file) {
+  const buf = await file.arrayBuffer();
+  const pdfjs = window.pdfjsLib || window['pdfjs-dist/build/pdf'];
+  if (pdfjs && typeof pdfjs.getDocument === 'function') {
+    const doc = await pdfjs.getDocument({ data: new Uint8Array(buf) }).promise;
+    const pages = [];
+    for (let i = 1; i <= doc.numPages; i++) {
+      const page = await doc.getPage(i);
+      const content = await page.getTextContent();
+      const text = (content.items || []).map((it) => it.str || '').join(' ').trim();
+      if (text) pages.push(text);
+    }
+    const joined = pages.join('\n\n').trim();
+    if (joined) return joined;
+    throw new Error('PDF has no extractable text layer (scanned/image PDF). Export as .txt or .md.');
+  }
+  const raw = new TextDecoder('utf-8', { fatal: false }).decode(buf);
+  const matches = raw.match(/[\x20-\x7E]{6,}/g) || [];
+  const fallback = matches.filter((s) => !s.startsWith('obj') && !s.startsWith('endobj')).join(' ').trim();
+  if (fallback.length >= 40) return fallback;
+  throw new Error('PDF parser unavailable in browser; upload a .txt or .md brief.');
+}
+
+  async function activateBriefIntoPerformance(brief, sourceLabel, rawText, overwriteMessaging) {
         resetPerfBriefStateBeforeLoad();
         const aiParsed = await parseBriefWithGemma4(rawText || '', sourceLabel || brief?.title || 'Brief', brief || null);
 
@@ -7490,32 +7513,75 @@ document.addEventListener('click', function (e) {
 <!-- CTC_BUTTON_FALLBACK -->
 <script>
 (function () {
-  window.addEventListener('error', function (ev) {
-    console.error('[CTC Error]', ev.message, (ev.filename || '') + ':' + ev.lineno);
-  });
+  function showModal(id) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.classList.remove('hidden');
+    el.style.display = 'flex';
+  }
+  function hideModal(id) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.classList.add('hidden');
+    el.style.display = '';
+  }
+
+  if (typeof window.extractTextFromPdfFile !== 'function') {
+    window.extractTextFromPdfFile = async function (file) {
+      const buf = await file.arrayBuffer();
+      const pdfjs = window.pdfjsLib || window['pdfjs-dist/build/pdf'];
+      if (pdfjs && typeof pdfjs.getDocument === 'function') {
+        const doc = await pdfjs.getDocument({ data: new Uint8Array(buf) }).promise;
+        const pages = [];
+        for (let i = 1; i <= doc.numPages; i++) {
+          const page = await doc.getPage(i);
+          const content = await page.getTextContent();
+          const text = (content.items || []).map((it) => it.str || '').join(' ').trim();
+          if (text) pages.push(text);
+        }
+        const joined = pages.join('\n\n').trim();
+        if (joined) return joined;
+        throw new Error('PDF has no extractable text layer (scanned/image PDF). Export as .txt or .md.');
+      }
+      const raw = new TextDecoder('utf-8', { fatal: false }).decode(buf);
+      const matches = raw.match(/[\x20-\x7E]{6,}/g) || [];
+      const fallback = matches.filter((s) => !s.startsWith('obj') && !s.startsWith('endobj')).join(' ').trim();
+      if (fallback.length >= 40) return fallback;
+      throw new Error('PDF parser unavailable in browser; upload a .txt or .md brief.');
+    };
+  }
+
+  window.openSettingsModal = window.openSettingsModal || function () {
+    showModal('settings-modal');
+  };
+  window.openBookModal = window.openBookModal || function () {
+    showModal('book-modal');
+  };
+
   document.addEventListener('click', function (e) {
     const t = e.target && e.target.closest ? e.target : null;
     if (!t) return;
-    const tabBtn = t.closest('.tab-btn[data-tab]');
-    if (tabBtn && typeof window.switchTab === 'function') {
-      const tab = tabBtn.dataset.tab;
-      const panel = document.getElementById('tab-' + tab);
-      if (panel && panel.classList.contains('hidden')) {
-        try { window.switchTab(tab); } catch (_) {}
-      }
+    if (t.closest('#settings-open-btn')) { e.preventDefault(); window.openSettingsModal(); return; }
+    if (t.closest('#settings-close-btn')) { e.preventDefault(); hideModal('settings-modal'); return; }
+    if (t.closest('#header-book-btn, #perf-waiting-btn, .ai-more-insights-btn')) {
+      e.preventDefault();
+      window.openBookModal(window.activeDomain || 'performance');
+      return;
     }
-    const settingsBtn = t.closest('#open-settings-btn, [data-open-settings], #settings-btn');
-    if (settingsBtn) {
-      const m = document.getElementById('settings-modal') || document.querySelector('[id*="settings"][class*="modal"]');
-      if (m) m.classList.remove('hidden');
-    }
-    const bookBtn = t.closest('#book-call-btn, [data-book-call], [data-open-book]');
-    if (bookBtn) {
-      const m = document.getElementById('book-modal') || document.querySelector('[id*="book"][class*="modal"]');
-      if (m) m.classList.remove('hidden');
+    if (t.closest('#book-close-btn')) { e.preventDefault(); hideModal('book-modal'); return; }
+    if (e.target && e.target.classList && e.target.classList.contains('modal-backdrop') && e.target.id) {
+      hideModal(e.target.id);
     }
   }, true);
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') {
+      hideModal('settings-modal');
+      hideModal('book-modal');
+    }
+  });
 })();
 </script>
+
 </body>
 </html>
