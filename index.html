@@ -6717,5 +6717,282 @@
 <!-- CAPTIONS_OPTION_B_CORRECTION_END -->
 
 
+
+<!-- CTC_CAPTIONS_REFINE_AI_PRINT_START -->
+<style id="ctcCaptionsRefineAiStyle">
+  /* Larger Print display for newspapers, flyers, and magazines */
+  [data-tab="print"] .preview-pane,
+  [data-tab="print"] .print-preview,
+  [data-tab="print"] .output-card,
+  [data-tab="print"] .canvas-frame,
+  .ctc-print-stage,
+  #printPreview,
+  #printOutput {
+    min-height: 760px !important;
+    max-width: 100% !important;
+    width: 100% !important;
+    padding: 32px !important;
+    font-size: 16px !important;
+    line-height: 1.65 !important;
+  }
+
+  #ctcRefineAiWrap {
+    margin-top: 10px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1px solid rgba(100, 116, 139, 0.35);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  #ctcRefineAiHeader {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  #ctcRefineAiRow {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  #ctcRefineAiInput {
+    flex: 1 1 220px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    border: 1px solid rgba(100, 116, 139, 0.35);
+    font: inherit;
+    font-size: 13px;
+  }
+  .ctc-refine-btn {
+    padding: 8px 12px;
+    border-radius: 8px;
+    border: 1px solid #1f6f4a;
+    background: #1f6f4a;
+    color: #fff;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .ctc-refine-btn.secondary {
+    background: transparent;
+    color: inherit;
+    border-color: rgba(100, 116, 139, 0.45);
+  }
+  #ctcRefineAiStatus {
+    font-size: 12px;
+    opacity: 0.8;
+  }
+</style>
+<script id="ctcCaptionsRefineAiClient">
+(() => {
+  const REFINE_STATE = (window.__ctcCaptionsRefineAi = window.__ctcCaptionsRefineAi || {
+    rewritten: false,
+    brief: "",
+    undoSnapshot: null
+  });
+
+  function isCaptionsActive() {
+    const active = document.querySelector(
+      "button.active, [role='tab'][aria-selected='true'], [aria-pressed='true'], .tab-btn.active, .nav-pill.active"
+    );
+    if (active && /^captions$/i.test((active.textContent || "").trim())) return true;
+    return Array.from(document.querySelectorAll("button")).some(
+      (b) => /Generate Platform Captions/i.test(b.textContent || "") && b.getBoundingClientRect().height > 0
+    );
+  }
+
+  function findCaptionsLeftTextarea() {
+    const tas = Array.from(document.querySelectorAll("textarea")).filter(
+      (t) => t.id !== "waCaptionsCorrectionBox" && !t.closest("#ctcRefineAiWrap")
+    );
+    return (
+      tas.find((t) =>
+        /tonality|writing style|voice direction|describe/i.test(
+          `${t.placeholder || ""} ${(t.closest("div")?.textContent || "").slice(0, 140)}`
+        )
+      ) ||
+      tas[0] ||
+      null
+    );
+  }
+
+  function resetRefineState() {
+    REFINE_STATE.rewritten = false;
+    REFINE_STATE.brief = "";
+    REFINE_STATE.undoSnapshot = null;
+    if (window.__waCaptionsCorrection) {
+      window.__waCaptionsCorrection.active = false;
+      window.__waCaptionsCorrection.text = "";
+      window.__waCaptionsCorrection.initialDescription = "";
+    }
+    const status = document.getElementById("ctcRefineAiStatus");
+    if (status) status.textContent = "";
+  }
+
+  async function runRefineAiRewrite(leftTa, inputEl, statusEl) {
+    const instruction = (inputEl.value || "").trim();
+    if (!instruction || !leftTa) return;
+
+    const currentText = String(leftTa.value || "").trim();
+    REFINE_STATE.undoSnapshot = {
+      text: leftTa.value,
+      corr: window.__waCaptionsCorrection ? { ...window.__waCaptionsCorrection } : null
+    };
+
+    statusEl.textContent = "Rewriting brief & metadata...";
+    const workerBase =
+      window.CRACKTHECOPY_WORKER_URL ||
+      window.__CTC_WORKER_URL ||
+      document.querySelector("meta[name='worker-url']")?.content ||
+      "";
+
+    let rewrittenBrief = "";
+    if (workerBase) {
+      try {
+        const res = await fetch(`${workerBase.replace(/\/+$/, "")}/captions/refine-brief`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            currentDescription: currentText,
+            instruction,
+            resetMetadata: true
+          })
+        });
+        if (res.ok) {
+          const data = await res.json();
+          rewrittenBrief = String(data.brief || data.description || "").trim();
+        }
+      } catch {}
+    }
+
+    if (!rewrittenBrief) {
+      rewrittenBrief = `${instruction}. Preserve non-conflicting craft and lighting cues from: ${currentText}`;
+    }
+
+    leftTa.value = rewrittenBrief;
+    leftTa.dispatchEvent(new Event("input", { bubbles: true }));
+    leftTa.dispatchEvent(new Event("change", { bubbles: true }));
+
+    REFINE_STATE.rewritten = true;
+    REFINE_STATE.brief = rewrittenBrief;
+    if (window.__waCaptionsCorrection) {
+      window.__waCaptionsCorrection.active = false;
+      window.__waCaptionsCorrection.text = "";
+      window.__waCaptionsCorrection.initialDescription = rewrittenBrief;
+    }
+    const corrBox = document.getElementById("waCaptionsCorrectionBox");
+    if (corrBox) corrBox.value = "";
+
+    statusEl.textContent = "Textbox & metadata updated. Ready for fresh captions.";
+  }
+
+  function ensureRefineAiBox() {
+    if (!isCaptionsActive()) return;
+    const leftTa = findCaptionsLeftTextarea();
+    if (!leftTa) return;
+
+    let wrap = document.getElementById("ctcRefineAiWrap");
+    if (!wrap) {
+      wrap = document.createElement("div");
+      wrap.id = "ctcRefineAiWrap";
+
+      const header = document.createElement("div");
+      header.id = "ctcRefineAiHeader";
+      header.textContent = "RefineAI (Rewrites Brief & Metadata)";
+
+      const row = document.createElement("div");
+      row.id = "ctcRefineAiRow";
+
+      const input = document.createElement("input");
+      input.type = "text";
+      input.id = "ctcRefineAiInput";
+      input.placeholder = "e.g., organizer with muted tones, keep handcrafted feel";
+
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.id = "ctcRefineAiBtn";
+      btn.className = "ctc-refine-btn";
+      btn.textContent = "RefineAI";
+
+      const undoBtn = document.createElement("button");
+      undoBtn.type = "button";
+      undoBtn.id = "ctcRefineAiUndoBtn";
+      undoBtn.className = "ctc-refine-btn secondary";
+      undoBtn.textContent = "Undo";
+
+      const status = document.createElement("div");
+      status.id = "ctcRefineAiStatus";
+
+      btn.addEventListener("click", () => runRefineAiRewrite(leftTa, input, status));
+      undoBtn.addEventListener("click", () => {
+        const snap = REFINE_STATE.undoSnapshot;
+        if (!snap) return;
+        leftTa.value = snap.text;
+        leftTa.dispatchEvent(new Event("input", { bubbles: true }));
+        if (snap.corr && window.__waCaptionsCorrection) {
+          Object.assign(window.__waCaptionsCorrection, snap.corr);
+        }
+        REFINE_STATE.rewritten = false;
+        REFINE_STATE.brief = "";
+        status.textContent = "Reverted to previous brief.";
+      });
+
+      row.appendChild(input);
+      row.appendChild(btn);
+      row.appendChild(undoBtn);
+      wrap.appendChild(header);
+      wrap.appendChild(row);
+      wrap.appendChild(status);
+
+      const anchor = document.getElementById("waCaptionsCorrectionWrap") || leftTa;
+      anchor.insertAdjacentElement("afterend", wrap);
+    }
+  }
+
+  document.addEventListener(
+    "change",
+    (e) => {
+      const input = e.target;
+      if (!input || input.tagName !== "INPUT" || input.type !== "file") return;
+      if (!isCaptionsActive()) return;
+      resetRefineState();
+    },
+    true
+  );
+
+  const origFetch = window.fetch.bind(window);
+  window.fetch = async (input, init = {}) => {
+    const url = typeof input === "string" ? input : (input && input.url) || "";
+    if (init && typeof init.body === "string" && /captions/i.test(url) && !/\/captions\/(describe|refine-brief)/i.test(url)) {
+      try {
+        const parsed = JSON.parse(init.body);
+        if (REFINE_STATE.rewritten && REFINE_STATE.brief) {
+          parsed.prompt = REFINE_STATE.brief;
+          parsed.initialDescription = REFINE_STATE.brief;
+          parsed.resolvedSubject = REFINE_STATE.brief;
+          parsed.correctionActive = false;
+          parsed.correctionText = "";
+          parsed.imageDataUrl = null;
+          parsed.refineAiApplied = true;
+          init = { ...init, body: JSON.stringify(parsed) };
+        }
+      } catch {}
+    }
+    return origFetch(input, init);
+  };
+
+  ensureRefineAiBox();
+  const obs = new MutationObserver(() => requestAnimationFrame(ensureRefineAiBox));
+  obs.observe(document.body, { childList: true, subtree: true });
+})();
+</script>
+<!-- CTC_CAPTIONS_REFINE_AI_PRINT_END -->
+
 </body>
 </html>

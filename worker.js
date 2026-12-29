@@ -704,6 +704,59 @@ function applyCaptionsCorrectionOptionB(systemPrompt, payload, imageDataUrl) {
 // --- CAPTIONS_OPTION_B_CORRECTION_END ---
 
 
+
+// --- CTC_CAPTIONS_REFINE_AI_START ---
+async function handleCaptionsRefineBrief(request, env) {
+  const body = await request.json().catch(() => ({}));
+  const currentDesc = String(body.currentDescription || "").trim();
+  const instruction = String(body.instruction || "").trim();
+  if (!instruction) {
+    return new Response(JSON.stringify({ ok: false, error: "Missing instruction" }), {
+      status: 400,
+      headers: { "Content-Type": "application/json" }
+    });
+  }
+
+  const model =
+    (typeof OPTION_B_TEXT_MODEL === "string" && OPTION_B_TEXT_MODEL) ||
+    env.AI_MODEL ||
+    "@cf/google/gemma-4-26b-a4b-it";
+
+  const system = [
+    "You are RefineAI for Captions.",
+    "Rewrite the description textbox in place so it reflects the user's new subject, nouns, and adjectives cleanly.",
+    "Drop conflicting old item categories/tags, keep non-conflicting craft or lighting cues unless contradicted, and write in a sharp human editorial voice.",
+    "Return JSON only: {\"brief\": \"...\"}"
+  ].join(" ");
+
+  const user = `CURRENT_BRIEF: ${currentDesc}\nREWRITE_INSTRUCTION: ${instruction}`;
+  const ai = env.AI;
+  let brief = `${instruction}. ${currentDesc}`.trim();
+
+  if (ai && typeof ai.run === "function") {
+    try {
+      const res = await ai.run(model, {
+        messages: [
+          { role: "system", content: system },
+          { role: "user", content: user }
+        ],
+        temperature: 0.35,
+        stream: false,
+        chat_template_kwargs: { enable_thinking: false }
+      });
+      const raw = String(res?.response ?? res?.choices?.[0]?.message?.content ?? "").trim();
+      const cleaned = raw.replace(/^```json\s*|\s*```$/g, "");
+      const parsed = JSON.parse(cleaned);
+      if (parsed && parsed.brief) brief = String(parsed.brief).trim();
+    } catch {}
+  }
+
+  return new Response(JSON.stringify({ ok: true, brief, resetMetadata: true }), {
+    headers: { "Content-Type": "application/json" }
+  });
+}
+// --- CTC_CAPTIONS_REFINE_AI_END ---
+
 export default {
   async fetch(request, env, ctx) {
     // --- CAPTIONS_VISION_DESCRIBE_ROUTE_START ---
