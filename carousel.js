@@ -1,8 +1,9 @@
-/* carousel.js — Adds Carousel into #waOptBMode, places Slides / Hook: / Text: inputs
-   right after #waOptBSeedBtn + #waOptBDraftSelect, and unlocks #waOptBSeedBtn in Carousel mode */
+/* carousel.js — Integrates Carousel into #waOptBMode:
+   - Quick Refine generates Carousel Draft 1 into Altered Copy Output & unlocks Generate 4 Drafts
+   - Generate 4 Drafts (#waOptBSeedBtn) generates 4 carousel variations into #waOptBDraftSelect */
 (() => {
-  if (window.__ctcCarouselV3Mounted) return;
-  window.__ctcCarouselV3Mounted = true;
+  if (window.__ctcCarouselV4Mounted) return;
+  window.__ctcCarouselV4Mounted = true;
 
   const DEFAULT_WORKER = "https://crackthecopy-proxy.aditya-mclaughlin-roy-97.workers.dev";
   const TAB_MAP = [
@@ -10,13 +11,29 @@
     { id: "tab-medical", vertical: "medicine" },
     { id: "tab-fashion", vertical: "fashion" }
   ];
+  const VARIATION_ANGLES = [
+    { label: "Draft 1 · Contrarian", directive: "Open with a sharp contrarian or myth-busting insight and build a logical proof across slides" },
+    { label: "Draft 2 · Story / Scenario", directive: "Anchor Slide 1 in a relatable real-world scenario and walk the reader step-by-step to the principle" },
+    { label: "Draft 3 · Principle Breakdown", directive: "Lead with a crisp foundational principle and unpack one clear pillar per slide" },
+    { label: "Draft 4 · Direct Playbook", directive: "Lead with a direct practical hook and deliver concrete, immediately usable takeaways on each slide" }
+  ];
+
+  const draftsByVertical = {
+    finance: { list: [], selectedIdx: 0 },
+    medicine: { list: [], selectedIdx: 0 },
+    fashion: { list: [], selectedIdx: 0 }
+  };
 
   let wired = false;
   let isRunning = false;
-  let origBtnText = "Generate 4 Drafts";
-  let origBtnTitle = "";
+  let origSeedText = "Generate 4 Drafts";
+  let origSeedTitle = "";
   let origStatusText = "";
-  let seedWasDisabled = true;
+  let nativeSeedDisabled = true;
+  let nativeDraftSelectDisabled = true;
+  let nativeDraftOptionsHtml = "";
+
+  let modeSelect, seedBtn, draftSelect, statusEl, controls, slidesInput, hookCharsInput, textCharsInput, splitEl;
 
   function getWorkerBase() {
     const candidates = [
@@ -52,7 +69,7 @@
         align-items: center;
         gap: 0.5rem;
         margin-left: 0.45rem;
-        padding: 0.3rem 0.6rem;
+        padding: 0.28rem 0.58rem;
         border: 1px solid var(--border, rgba(128,128,160,0.35));
         border-radius: 8px;
         background: var(--surface-2, rgba(128,128,160,0.08));
@@ -61,15 +78,15 @@
       .ctc-car-field {
         display: inline-flex;
         align-items: center;
-        gap: 0.3rem;
+        gap: 0.28rem;
         font-size: 0.78rem;
         font-weight: 600;
         color: var(--ink-muted, #6b7280);
         margin: 0;
       }
       .ctc-car-field input {
-        width: 68px;
-        padding: 0.25rem 0.42rem;
+        width: 66px;
+        padding: 0.24rem 0.4rem;
         border-radius: 6px;
         border: 1px solid var(--border, rgba(128,128,160,0.38));
         background: var(--surface, transparent);
@@ -82,36 +99,36 @@
         color: var(--ink-muted, #6b7280);
         white-space: nowrap;
       }
-      .ctc-car-output {
-        margin-top: 0.9rem;
+      .ctc-car-deck {
+        margin-top: 0.8rem;
         display: flex;
         flex-direction: column;
-        gap: 0.85rem;
+        gap: 0.7rem;
       }
-      .ctc-car-output.hidden { display: none !important; }
+      .ctc-car-deck.hidden { display: none !important; }
       .ctc-car-toolbar {
         display: flex;
         flex-wrap: wrap;
         align-items: center;
         justify-content: space-between;
-        gap: 0.6rem;
+        gap: 0.55rem;
       }
       .ctc-car-grid {
         display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(265px, 1fr));
-        gap: 0.85rem;
+        grid-template-columns: repeat(auto-fill, minmax(255px, 1fr));
+        gap: 0.75rem;
       }
       .ctc-car-card {
         display: flex;
         flex-direction: column;
-        gap: 0.55rem;
-        padding: 0.9rem 1rem;
+        gap: 0.45rem;
+        padding: 0.8rem 0.9rem;
         border: 1px solid var(--border, rgba(128,128,160,0.28));
         border-radius: 10px;
         background: var(--surface, rgba(128,128,160,0.04));
       }
       .ctc-car-card.is-hook {
-        border-color: var(--accent, #6366f1);
+        border-color: var(--accent, #2e6f40);
       }
       .ctc-car-head {
         display: flex;
@@ -121,34 +138,34 @@
       }
       .ctc-car-headline {
         margin: 0;
-        font-size: 0.95rem;
+        font-size: 0.94rem;
         font-weight: 700;
         line-height: 1.35;
         color: var(--ink, inherit);
       }
       .ctc-car-body {
         margin: 0;
-        font-size: 0.9rem;
-        line-height: 1.5;
+        font-size: 0.88rem;
+        line-height: 1.48;
         white-space: pre-wrap;
         color: var(--ink, inherit);
       }
       .ctc-car-foot {
         margin-top: auto;
-        padding-top: 0.4rem;
+        padding-top: 0.35rem;
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: 0.5rem;
+        gap: 0.45rem;
       }
-      .ctc-car-status {
+      .ctc-car-msg {
         font-size: 0.84rem;
         padding: 0.55rem 0.75rem;
         border-radius: 8px;
         border: 1px solid var(--border, rgba(128,128,160,0.28));
         background: var(--surface-2, rgba(128,128,160,0.06));
       }
-      .ctc-car-status.is-err {
+      .ctc-car-msg.is-err {
         border-color: #ef4444;
         color: #ef4444;
       }
@@ -172,12 +189,66 @@
     return null;
   }
 
-  function collectBriefSummary(section) {
+  function findOutputBox(section) {
+    const direct = section.querySelector(
+      "#fin-out, #fin-output, #med-out, #med-output, #fash-out, #fash-output, [id$='-output'], [id$='-out'], .copy-output, .output-box"
+    );
+    if (direct && !direct.closest(".ctc-car-deck, .ctc-gen-out, .ctc-secondary-fallback")) {
+      return direct;
+    }
+
+    const labelEl = [...section.querySelectorAll("*")].find(
+      (el) => el.children.length === 0 && /altered\s+copy\s+output/i.test((el.textContent || "").trim())
+    );
+    if (labelEl) {
+      let row = labelEl.parentElement;
+      for (let d = 0; d < 3 && row && row !== section; d++) {
+        let sib = row.nextElementSibling;
+        while (sib) {
+          if (!sib.matches("button, script, style") && !sib.classList.contains("ctc-car-deck") && !sib.classList.contains("ctc-gen-out")) {
+            return sib.tagName === "TEXTAREA" ? sib : (sib.querySelector("textarea") || sib);
+          }
+          sib = sib.nextElementSibling;
+        }
+        row = row.parentElement;
+      }
+    }
+    return null;
+  }
+
+  function getOrCreateDeckHost(section, outBox) {
+    let host = section.querySelector(".ctc-car-deck");
+    if (!host) {
+      host = document.createElement("div");
+      host.className = "ctc-car-deck hidden";
+      if (outBox) {
+        outBox.insertAdjacentElement("afterend", host);
+      } else {
+        section.appendChild(host);
+      }
+    }
+    return host;
+  }
+
+  function setOutputBoxText(outBox, text) {
+    if (!outBox) return;
+    if (outBox.tagName === "TEXTAREA" || outBox.tagName === "INPUT") {
+      outBox.value = text;
+      outBox.dispatchEvent(new Event("input", { bubbles: true }));
+      outBox.dispatchEvent(new Event("change", { bubbles: true }));
+    } else {
+      outBox.style.whiteSpace = "pre-wrap";
+      outBox.textContent = text;
+    }
+  }
+
+  function collectBriefSummary(section, outBox) {
     const lines = [];
     const fields = section.querySelectorAll("textarea, input[type='text'], input[type='search'], select");
     fields.forEach((el) => {
+      if (el === outBox || (outBox && outBox.contains(el))) return;
       if (el.id === "waOptBMode" || el.id === "waOptBDraftSelect") return;
-      if (el.closest(".ctc-car-controls, .ctc-car-output, .ctc-gen-out, .ctc-secondary-fallback")) return;
+      if (el.closest(".ctc-car-controls, .ctc-car-deck, .ctc-gen-out, .ctc-secondary-fallback")) return;
       if (el.offsetParent === null) return;
       const val = (el.value || "").trim();
       if (!val) return;
@@ -192,19 +263,25 @@
     return lines.join("\n");
   }
 
-  async function copyText(text, btn) {
-    try {
-      await navigator.clipboard.writeText(text);
-      const prev = btn.textContent;
-      btn.textContent = "Copied";
-      setTimeout(() => { btn.textContent = prev; }, 1200);
-    } catch (_) {}
+  function formatCarouselPlainText(data) {
+    const hook = data.hook || {};
+    const lines = [
+      `SLIDE 1 — HOOK (${hook.chars ?? (hook.text || "").length}/${data.hookChars} chars)`,
+      hook.text || ""
+    ];
+    for (const s of data.slides || []) {
+      lines.push("");
+      lines.push(`SLIDE ${s.slideNumber} (${s.chars}/${s.limit} chars)`);
+      if (s.headline) lines.push(s.headline);
+      if (s.body) lines.push(s.body);
+    }
+    return lines.join("\n").trim();
   }
 
   function buildMarkdown(data) {
     const hook = data.hook || {};
     const out = [
-      `# ${data.vertical.toUpperCase()} Carousel (${data.totalSlides} Slides)`,
+      `# ${data.vertical.toUpperCase()} Carousel — ${data.label || "Draft"} (${data.totalSlides} Slides)`,
       ``,
       `## Slide 1 — Hook (${hook.chars ?? (hook.text || "").length}/${data.hookChars} chars)`,
       hook.text || "",
@@ -219,7 +296,68 @@
     return out.join("\n");
   }
 
-  function renderCarouselResult(outputEl, data) {
+  async function copyText(text, btn) {
+    try {
+      await navigator.clipboard.writeText(text);
+      if (btn) {
+        const prev = btn.textContent;
+        btn.textContent = "Copied";
+        setTimeout(() => { btn.textContent = prev; }, 1200);
+      }
+    } catch (_) {}
+  }
+
+  function readAndValidateInputs(host) {
+    const totalSlides = Math.floor(Number(slidesInput.value));
+    const hookChars = Math.floor(Number(hookCharsInput.value));
+    const textChars = Math.floor(Number(textCharsInput.value));
+
+    if (!Number.isFinite(totalSlides) || totalSlides < 2) {
+      host.classList.remove("hidden");
+      host.innerHTML = `<div class="ctc-car-msg is-err">Enter <strong>Slides</strong> (2 or more) next to the dropdown before clicking Quick Refine.</div>`;
+      slidesInput.focus();
+      return null;
+    }
+    if (!Number.isFinite(hookChars) || hookChars < 10) {
+      host.classList.remove("hidden");
+      host.innerHTML = `<div class="ctc-car-msg is-err">Enter a character count for <strong>Hook:</strong> (at least 10).</div>`;
+      hookCharsInput.focus();
+      return null;
+    }
+    if (!Number.isFinite(textChars) || textChars < 20) {
+      host.classList.remove("hidden");
+      host.innerHTML = `<div class="ctc-car-msg is-err">Enter a character count for <strong>Text:</strong> (at least 20).</div>`;
+      textCharsInput.focus();
+      return null;
+    }
+    return { totalSlides, hookChars, textChars };
+  }
+
+  async function requestCarousel({ vertical, totalSlides, hookChars, textChars, briefSummary, variationAngle }) {
+    const resp = await fetch(`${getWorkerBase()}/optionb/carousel`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        vertical,
+        totalSlides,
+        hookChars,
+        textChars,
+        briefSummary,
+        variationAngle: variationAngle || ""
+      })
+    });
+    const data = await resp.json();
+    if (!resp.ok || !data?.ok) {
+      throw new Error(data?.error || `HTTP ${resp.status}`);
+    }
+    return data;
+  }
+
+  function renderCarouselDraft(section, outBox, data) {
+    setOutputBoxText(outBox, formatCarouselPlainText(data));
+    const host = getOrCreateDeckHost(section, outBox);
+    host.classList.remove("hidden");
+
     const hook = data.hook || {};
     const hookText = hook.text || "";
     const hookChars = hook.chars ?? hookText.length;
@@ -243,12 +381,12 @@
     `;
 
     const textCards = slides.map((s, idx) => {
-      const badgeColor = s.withinLimit ? "var(--ok, #16a34a)" : "#d97706";
+      const c = s.withinLimit ? "var(--ok, #16a34a)" : "#d97706";
       return `
         <div class="ctc-car-card">
           <div class="ctc-car-head">
             <span class="badge">Slide ${s.slideNumber}</span>
-            <span class="mono" style="font-size:0.75rem;color:${badgeColor};">${s.chars} / ${s.limit}</span>
+            <span class="mono" style="font-size:0.75rem;color:${c};">${s.chars} / ${s.limit}</span>
           </div>
           ${s.headline ? `<h4 class="ctc-car-headline">${esc(s.headline)}</h4>` : ""}
           <p class="ctc-car-body">${esc(s.body)}</p>
@@ -260,10 +398,10 @@
       `;
     }).join("");
 
-    outputEl.innerHTML = `
+    host.innerHTML = `
       <div class="ctc-car-toolbar">
         <div class="mono" style="font-size:0.8rem;color:var(--ink-muted);">
-          Generated <strong>${data.totalSlides} slides</strong> (1 Hook max ${data.hookChars} chars + ${slides.length} Text slides max ${data.textChars} chars)
+          <strong>${esc(data.label || "Quick Refine")}</strong> · ${data.totalSlides} slides (1 Hook max ${data.hookChars} + ${slides.length} Text max ${data.textChars})
         </div>
         <div style="display:flex;gap:0.45rem;flex-wrap:wrap;">
           <button type="button" class="btn btn-outline btn-sm" data-car-copy-all>Copy Full Carousel</button>
@@ -273,16 +411,16 @@
       <div class="ctc-car-grid">${hookCard}${textCards}</div>
     `;
 
-    outputEl.querySelector("[data-car-copy-hook]")?.addEventListener("click", (e) => copyText(hookText, e.currentTarget));
-    outputEl.querySelectorAll("[data-car-copy-slide]").forEach((btn) => {
+    host.querySelector("[data-car-copy-hook]")?.addEventListener("click", (e) => copyText(hookText, e.currentTarget));
+    host.querySelectorAll("[data-car-copy-slide]").forEach((btn) => {
       btn.addEventListener("click", () => {
         const s = slides[Number(btn.dataset.carCopySlide)];
         if (!s) return;
         copyText(s.headline ? `${s.headline}\n${s.body}` : s.body, btn);
       });
     });
-    outputEl.querySelector("[data-car-copy-all]")?.addEventListener("click", (e) => copyText(buildMarkdown(data), e.currentTarget));
-    outputEl.querySelector("[data-car-export-md]")?.addEventListener("click", () => {
+    host.querySelector("[data-car-copy-all]")?.addEventListener("click", (e) => copyText(buildMarkdown(data), e.currentTarget));
+    host.querySelector("[data-car-export-md]")?.addEventListener("click", () => {
       const blob = new Blob([buildMarkdown(data)], { type: "text/markdown;charset=utf-8" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
@@ -293,21 +431,212 @@
     });
   }
 
+  function syncDraftDropdown(vertical) {
+    if (!draftSelect) return;
+    const bucket = draftsByVertical[vertical];
+    if (!bucket || bucket.list.length === 0) {
+      draftSelect.innerHTML = `<option value="">Run Quick Refine first</option>`;
+      draftSelect.disabled = true;
+      return;
+    }
+    draftSelect.innerHTML = bucket.list
+      .map((d, i) => `<option value="${i}">${esc(d.label || `Draft ${i + 1}`)}</option>`)
+      .join("");
+    draftSelect.value = String(bucket.selectedIdx);
+    draftSelect.disabled = false;
+  }
+
+  function syncCarouselToolbar() {
+    if (!modeSelect || !seedBtn) return;
+    const isCar = modeSelect.value === "carousel";
+    controls.classList.toggle("hidden", !isCar);
+
+    const activeTab = getActiveTabInfo();
+    document.querySelectorAll(".ctc-car-deck").forEach((el) => {
+      if (!isCar) el.classList.add("hidden");
+    });
+
+    if (isCar) {
+      const bucket = activeTab ? draftsByVertical[activeTab.vertical] : null;
+      const hasFirstDraft = Boolean(bucket && bucket.list.length > 0);
+
+      seedBtn.textContent = origSeedText;
+      seedBtn.title = hasFirstDraft
+        ? "Generate 4 carousel draft variations"
+        : "Run Quick Refine first to generate Carousel Draft 1";
+      seedBtn.disabled = isRunning || !hasFirstDraft;
+
+      if (activeTab) syncDraftDropdown(activeTab.vertical);
+      if (hasFirstDraft && activeTab) {
+        const outBox = findOutputBox(activeTab.section);
+        const host = getOrCreateDeckHost(activeTab.section, outBox);
+        host.classList.remove("hidden");
+      }
+
+      if (statusEl && !isRunning) {
+        statusEl.textContent = hasFirstDraft
+          ? `Carousel ready (${bucket.list.length} draft${bucket.list.length > 1 ? "s" : ""}) · Click "Generate 4 Drafts" for 4 variations`
+          : 'Carousel mode · Enter Slides, Hook:, Text: and click Quick Refine first';
+      }
+    } else {
+      seedBtn.textContent = origSeedText;
+      seedBtn.title = origSeedTitle;
+      seedBtn.disabled = nativeSeedDisabled;
+      if (draftSelect) {
+        if (nativeDraftOptionsHtml) draftSelect.innerHTML = nativeDraftOptionsHtml;
+        draftSelect.disabled = nativeDraftSelectDisabled;
+      }
+      if (statusEl) statusEl.textContent = origStatusText;
+    }
+  }
+
+  async function runQuickRefineCarousel(triggerBtn) {
+    if (isRunning) return;
+    const activeTab = getActiveTabInfo();
+    if (!activeTab) return;
+
+    const outBox = findOutputBox(activeTab.section);
+    const host = getOrCreateDeckHost(activeTab.section, outBox);
+    const spec = readAndValidateInputs(host);
+    if (!spec) return;
+
+    const briefSummary = collectBriefSummary(activeTab.section, outBox);
+    if (!briefSummary) {
+      host.classList.remove("hidden");
+      host.innerHTML = `<div class="ctc-car-msg is-err">Enter your brief, prompt, or copy in the ${esc(activeTab.vertical)} box first.</div>`;
+      return;
+    }
+
+    isRunning = true;
+    const prevBtnText = triggerBtn ? triggerBtn.textContent : "";
+    if (triggerBtn) {
+      triggerBtn.disabled = true;
+      triggerBtn.textContent = "Refining Carousel…";
+    }
+    seedBtn.disabled = true;
+    if (statusEl) statusEl.textContent = `Generating Carousel Draft 1 (${spec.totalSlides} slides)…`;
+    setOutputBoxText(outBox, `Generating Carousel Draft 1 (1 Hook max ${spec.hookChars} chars + ${spec.totalSlides - 1} Text slides max ${spec.textChars} chars)…`);
+    host.classList.remove("hidden");
+    host.innerHTML = `<div class="ctc-car-msg">Gemma 4 generating Carousel Draft 1…</div>`;
+
+    try {
+      const data = await requestCarousel({
+        vertical: activeTab.vertical,
+        totalSlides: spec.totalSlides,
+        hookChars: spec.hookChars,
+        textChars: spec.textChars,
+        briefSummary
+      });
+      data.label = "Quick Refine (Draft 1)";
+      const bucket = draftsByVertical[activeTab.vertical];
+      bucket.list = [data];
+      bucket.selectedIdx = 0;
+      bucket.lastSpec = { ...spec, briefSummary };
+
+      renderCarouselDraft(activeTab.section, outBox, data);
+      syncDraftDropdown(activeTab.vertical);
+      if (statusEl) statusEl.textContent = 'Carousel Draft 1 ready · Click "Generate 4 Drafts" for 4 variations';
+    } catch (err) {
+      setOutputBoxText(outBox, `Carousel error: ${err?.message || err}`);
+      host.innerHTML = `<div class="ctc-car-msg is-err">Carousel generation failed: ${esc(err?.message || err)}</div>`;
+      if (statusEl) statusEl.textContent = "Carousel generation failed";
+    } finally {
+      isRunning = false;
+      if (triggerBtn) {
+        triggerBtn.disabled = false;
+        triggerBtn.textContent = prevBtnText;
+      }
+      syncCarouselToolbar();
+    }
+  }
+
+  async function runGenerate4CarouselDrafts() {
+    if (isRunning) return;
+    const activeTab = getActiveTabInfo();
+    if (!activeTab) return;
+
+    const bucket = draftsByVertical[activeTab.vertical];
+    const outBox = findOutputBox(activeTab.section);
+    const host = getOrCreateDeckHost(activeTab.section, outBox);
+    const spec = readAndValidateInputs(host);
+    if (!spec) return;
+
+    const briefSummary = collectBriefSummary(activeTab.section, outBox) || bucket?.lastSpec?.briefSummary || "";
+    if (!briefSummary) {
+      host.classList.remove("hidden");
+      host.innerHTML = `<div class="ctc-car-msg is-err">Run Quick Refine first with your brief or copy.</div>`;
+      return;
+    }
+
+    isRunning = true;
+    seedBtn.disabled = true;
+    seedBtn.textContent = "Generating 4 Drafts…";
+    if (statusEl) statusEl.textContent = "Generating 4 carousel variations (2 at a time)…";
+    host.classList.remove("hidden");
+    host.innerHTML = `<div class="ctc-car-msg">Generating 4 distinct carousel drafts (batch 1 of 2)…</div>`;
+
+    try {
+      const results = [];
+      for (let i = 0; i < VARIATION_ANGLES.length; i += 2) {
+        const batch = VARIATION_ANGLES.slice(i, i + 2);
+        host.innerHTML = `<div class="ctc-car-msg">Generating 4 distinct carousel drafts (batch ${i / 2 + 1} of 2)…</div>`;
+        const settled = await Promise.allSettled(
+          batch.map((v) =>
+            requestCarousel({
+              vertical: activeTab.vertical,
+              totalSlides: spec.totalSlides,
+              hookChars: spec.hookChars,
+              textChars: spec.textChars,
+              briefSummary,
+              variationAngle: v.directive
+            }).then((d) => ({ ...d, label: v.label }))
+          )
+        );
+        for (const item of settled) {
+          if (item.status === "fulfilled") results.push(item.value);
+        }
+      }
+
+      if (!results.length) {
+        throw new Error("All 4 draft requests failed. Please retry.");
+      }
+
+      const quickRefineDraft = bucket.list[0] && /quick refine/i.test(bucket.list[0].label || "") ? [bucket.list[0]] : [];
+      bucket.list = [...quickRefineDraft, ...results];
+      bucket.selectedIdx = quickRefineDraft.length; // Jump to Draft 1 of the 4 generated drafts
+
+      syncDraftDropdown(activeTab.vertical);
+      renderCarouselDraft(activeTab.section, outBox, bucket.list[bucket.selectedIdx]);
+      if (statusEl) statusEl.textContent = `${results.length} carousel drafts ready · Switch drafts using the dropdown`;
+    } catch (err) {
+      host.innerHTML = `<div class="ctc-car-msg is-err">Generate 4 Drafts failed: ${esc(err?.message || err)}</div>`;
+      if (statusEl) statusEl.textContent = "Generate 4 Drafts failed";
+    } finally {
+      isRunning = false;
+      seedBtn.textContent = origSeedText;
+      syncCarouselToolbar();
+    }
+  }
+
   function wireOptionBBar() {
     if (wired) return true;
-    const modeSelect = document.getElementById("waOptBMode");
-    const seedBtn = document.getElementById("waOptBSeedBtn");
-    const draftSelect = document.getElementById("waOptBDraftSelect");
-    const statusEl = document.getElementById("waOptBStatus");
+    modeSelect = document.getElementById("waOptBMode");
+    seedBtn = document.getElementById("waOptBSeedBtn");
+    draftSelect = document.getElementById("waOptBDraftSelect");
+    statusEl = document.getElementById("waOptBStatus");
     if (!modeSelect || !seedBtn) return false;
 
     wired = true;
-    origBtnText = seedBtn.textContent || "Generate 4 Drafts";
-    origBtnTitle = seedBtn.title || "";
+    origSeedText = seedBtn.textContent || "Generate 4 Drafts";
+    origSeedTitle = seedBtn.title || "";
     origStatusText = statusEl ? statusEl.textContent : "";
-    seedWasDisabled = seedBtn.disabled;
+    nativeSeedDisabled = seedBtn.disabled;
+    if (draftSelect) {
+      nativeDraftSelectDisabled = draftSelect.disabled;
+      nativeDraftOptionsHtml = draftSelect.innerHTML;
+    }
 
-    // 1. Add Carousel option inside #waOptBMode dropdown
+    // 1. Add Carousel option to #waOptBMode
     if (![...modeSelect.options].some((o) => o.value === "carousel")) {
       const opt = document.createElement("option");
       opt.value = "carousel";
@@ -315,8 +644,8 @@
       modeSelect.appendChild(opt);
     }
 
-    // 2. Mount blank Slides / Hook: / Text: inputs right after #waOptBDraftSelect (next to Generate 4 Drafts + dropdown)
-    const controls = document.createElement("div");
+    // 2. Add blank Slides / Hook: / Text: inputs right after Generate 4 Drafts + draft dropdown
+    controls = document.createElement("div");
     controls.id = "ctc-car-controls";
     controls.className = "ctc-car-controls hidden";
     controls.innerHTML = `
@@ -336,132 +665,97 @@
     `;
     (draftSelect || seedBtn).insertAdjacentElement("afterend", controls);
 
-    const slidesInput = controls.querySelector("[data-car-slides]");
-    const hookCharsInput = controls.querySelector("[data-car-hook-chars]");
-    const textCharsInput = controls.querySelector("[data-car-text-chars]");
-    const splitEl = controls.querySelector("[data-car-split]");
+    slidesInput = controls.querySelector("[data-car-slides]");
+    hookCharsInput = controls.querySelector("[data-car-hook-chars]");
+    textCharsInput = controls.querySelector("[data-car-text-chars]");
+    splitEl = controls.querySelector("[data-car-split]");
 
     slidesInput.addEventListener("input", () => {
       const n = Math.floor(Number(slidesInput.value));
       splitEl.textContent = Number.isFinite(n) && n >= 2 ? `1 hook + ${n - 1} text` : "";
     });
 
-    // 3. Output container right below the Option B bar
-    const outputEl = document.createElement("div");
-    outputEl.id = "ctc-carousel-out";
-    outputEl.className = "ctc-car-output hidden";
-    const barHost = modeSelect.closest(".wa-optb-bar, .wa-optb-wrap, .wa-optb-row, .wa-optb") || modeSelect.parentElement;
-    barHost.insertAdjacentElement("afterend", outputEl);
-
-    function syncCarouselState() {
-      const isCar = modeSelect.value === "carousel";
-      controls.classList.toggle("hidden", !isCar);
-      if (isCar) {
-        if (!isRunning) seedBtn.disabled = false;
-        seedBtn.textContent = isRunning ? "Generating Carousel…" : "Generate Carousel";
-        seedBtn.title = "Generate carousel slides with your Slide, Hook, and Text limits";
-        if (statusEl && !isRunning) {
-          statusEl.textContent = "Carousel mode · Enter Slides, Hook chars, and Text chars, then click Generate Carousel";
-        }
+    // Keep native disabled state tracked when outside Carousel mode
+    const seedObs = new MutationObserver(() => {
+      if (modeSelect.value !== "carousel") {
+        nativeSeedDisabled = seedBtn.disabled;
       } else {
-        outputEl.classList.add("hidden");
-        seedBtn.textContent = origBtnText;
-        seedBtn.title = origBtnTitle;
-        seedBtn.disabled = seedWasDisabled;
-        if (statusEl) statusEl.textContent = origStatusText;
-      }
-    }
-
-    // Prevent native Option B script from re-disabling #waOptBSeedBtn while Carousel mode is active
-    const btnObs = new MutationObserver(() => {
-      if (modeSelect.value === "carousel") {
-        if (!isRunning && seedBtn.disabled) seedBtn.disabled = false;
-      } else {
-        seedWasDisabled = seedBtn.disabled;
+        const activeTab = getActiveTabInfo();
+        const hasFirst = activeTab && draftsByVertical[activeTab.vertical]?.list.length > 0;
+        const shouldBeDisabled = isRunning || !hasFirst;
+        if (seedBtn.disabled !== shouldBeDisabled) seedBtn.disabled = shouldBeDisabled;
       }
     });
-    btnObs.observe(seedBtn, { attributes: true, attributeFilter: ["disabled"] });
+    seedObs.observe(seedBtn, { attributes: true, attributeFilter: ["disabled"] });
 
-    modeSelect.addEventListener("change", syncCarouselState);
-    syncCarouselState();
-
-    // Capture-phase click intercept ONLY when Carousel is selected in #waOptBMode
-    seedBtn.addEventListener("click", async (e) => {
-      if (modeSelect.value !== "carousel") return;
-      e.preventDefault();
-      e.stopImmediatePropagation();
-      if (isRunning) return;
-
-      const activeTab = getActiveTabInfo();
-      outputEl.classList.remove("hidden");
-
-      if (!activeTab) {
-        outputEl.innerHTML = `<div class="ctc-car-status is-err">Switch to Finance, Medicine, or Fashion to generate a carousel.</div>`;
-        return;
+    modeSelect.addEventListener("change", () => {
+      if (modeSelect.value !== "carousel" && draftSelect) {
+        nativeDraftSelectDisabled = draftSelect.disabled;
       }
+      syncCarouselToolbar();
+    });
 
-      const totalSlides = Math.floor(Number(slidesInput.value));
-      const hookChars = Math.floor(Number(hookCharsInput.value));
-      const textChars = Math.floor(Number(textCharsInput.value));
+    // Intercept Quick Refine clicks (capture phase) ONLY when Carousel mode is selected
+    document.addEventListener(
+      "click",
+      (e) => {
+        if (!modeSelect || modeSelect.value !== "carousel") return;
+        const btn = e.target?.closest?.("button");
+        if (!btn) return;
+        const text = (btn.textContent || "").trim();
+        if (!/quick\s*refine/i.test(text)) return;
+        const inVertical = TAB_MAP.some((t) => btn.closest(`#${t.id}`));
+        if (!inVertical) return;
 
-      if (!Number.isFinite(totalSlides) || totalSlides < 2) {
-        outputEl.innerHTML = `<div class="ctc-car-status is-err">Enter <strong>Slides</strong> (2 or more) before generating.</div>`;
-        slidesInput.focus();
-        return;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        e.stopPropagation();
+        runQuickRefineCarousel(btn);
+      },
+      true
+    );
+
+    // Intercept Generate 4 Drafts (#waOptBSeedBtn) ONLY when Carousel mode is selected
+    seedBtn.addEventListener(
+      "click",
+      (e) => {
+        if (modeSelect.value !== "carousel") return;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        runGenerate4CarouselDrafts();
+      },
+      true
+    );
+
+    // Intercept #waOptBDraftSelect change ONLY when Carousel mode is selected
+    if (draftSelect) {
+      draftSelect.addEventListener(
+        "change",
+        (e) => {
+          if (modeSelect.value !== "carousel") return;
+          e.stopImmediatePropagation();
+          const activeTab = getActiveTabInfo();
+          if (!activeTab) return;
+          const bucket = draftsByVertical[activeTab.vertical];
+          const idx = Number(draftSelect.value);
+          if (bucket && bucket.list[idx]) {
+            bucket.selectedIdx = idx;
+            const outBox = findOutputBox(activeTab.section);
+            renderCarouselDraft(activeTab.section, outBox, bucket.list[idx]);
+          }
+        },
+        true
+      );
+    }
+
+    // Re-sync toolbar whenever user switches between Finance / Medicine / Fashion tabs
+    document.addEventListener("click", (e) => {
+      if (e.target?.closest?.("button, [role='tab']")) {
+        setTimeout(syncCarouselToolbar, 30);
       }
-      if (!Number.isFinite(hookChars) || hookChars < 10) {
-        outputEl.innerHTML = `<div class="ctc-car-status is-err">Enter a character count for <strong>Hook:</strong> (at least 10).</div>`;
-        hookCharsInput.focus();
-        return;
-      }
-      if (!Number.isFinite(textChars) || textChars < 20) {
-        outputEl.innerHTML = `<div class="ctc-car-status is-err">Enter a character count for <strong>Text:</strong> (at least 20).</div>`;
-        textCharsInput.focus();
-        return;
-      }
+    });
 
-      const briefSummary = collectBriefSummary(activeTab.section);
-      if (!briefSummary) {
-        outputEl.innerHTML = `<div class="ctc-car-status is-err">Enter your prompt, topic, or copy in the ${esc(activeTab.vertical)} box first.</div>`;
-        return;
-      }
-
-      isRunning = true;
-      seedBtn.disabled = true;
-      seedBtn.textContent = "Generating Carousel…";
-      if (statusEl) statusEl.textContent = `Generating ${totalSlides} slides (1 hook + ${totalSlides - 1} text)…`;
-      outputEl.innerHTML = `<div class="ctc-car-status">Gemma 4 generating <strong>1 Hook slide</strong> (max ${hookChars} chars) + <strong>${totalSlides - 1} Text slides</strong> (max ${textChars} chars each)…</div>`;
-
-      try {
-        const resp = await fetch(`${getWorkerBase()}/optionb/carousel`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            vertical: activeTab.vertical,
-            totalSlides,
-            hookChars,
-            textChars,
-            briefSummary
-          })
-        });
-        const data = await resp.json();
-        if (!resp.ok || !data?.ok) {
-          throw new Error(data?.error || `HTTP ${resp.status}`);
-        }
-        renderCarouselResult(outputEl, data);
-        if (statusEl) statusEl.textContent = `Carousel ready · ${data.totalSlides} slides generated`;
-      } catch (err) {
-        outputEl.innerHTML = `<div class="ctc-car-status is-err">Carousel generation failed: ${esc(err?.message || err)}</div>`;
-        if (statusEl) statusEl.textContent = "Carousel generation failed";
-      } finally {
-        isRunning = false;
-        if (modeSelect.value === "carousel") {
-          seedBtn.disabled = false;
-          seedBtn.textContent = "Generate Carousel";
-        }
-      }
-    }, true);
-
+    syncCarouselToolbar();
     return true;
   }
 
