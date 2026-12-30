@@ -1,8 +1,10 @@
-/* dynamic-wheel.js — Strips Fix buttons and adds Adobe Color Wheel mode dropdown below Branding palette */
+/* dynamic-wheel.js — Bridges Adobe Color Wheel Mode directly to #brand-wheel (HSV 60/30/10 pins,
+   Brightness slider, #brand-split-bar, SVG harmony guides, and Brand Brief state) */
 (() => {
-  if (window.__ctcAdobeWheelDropdownMounted) return;
-  window.__ctcAdobeWheelDropdownMounted = true;
+  if (window.__ctcAdobeWheelDropdownV2) return;
+  window.__ctcAdobeWheelDropdownV2 = true;
 
+  const STORAGE_KEY = "ctc_wheel_harmony_mode";
   const MODES = [
     { value: "analogous", label: "Analogous" },
     { value: "monochromatic", label: "Monochromatic" },
@@ -16,154 +18,160 @@
     { value: "custom", label: "Custom (Freeform)" }
   ];
 
-  let applying = false;
+  let currentMode = "custom";
+  let lastPreviewHexes = [];
+
   const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
-  const normH = (h) => ((h % 360) + 360) % 360;
+  const normH = (h) => ((Number(h) || 0) % 360 + 360) % 360;
 
-  function normalizeHex(raw) {
-    if (!raw) return null;
-    const m = String(raw).trim().match(/^#?([0-9a-f]{3}|[0-9a-f]{6})$/i);
-    if (!m) return null;
-    let h = m[1];
-    if (h.length === 3) h = h.split("").map((c) => c + c).join("");
-    return ("#" + h).toUpperCase();
-  }
-
-  function hexToHsl(hex) {
-    const clean = (normalizeHex(hex) || "#5B6EE1").slice(1);
-    const r = parseInt(clean.slice(0, 2), 16) / 255;
-    const g = parseInt(clean.slice(2, 4), 16) / 255;
-    const b = parseInt(clean.slice(4, 6), 16) / 255;
-    const max = Math.max(r, g, b);
-    const min = Math.min(r, g, b);
-    let h = 0;
-    let s = 0;
-    const l = (max + min) / 2;
-    if (max !== min) {
-      const d = max - min;
-      s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
-      switch (max) {
-        case r: h = ((g - b) / d + (g < b ? 6 : 0)) * 60; break;
-        case g: h = ((b - r) / d + 2) * 60; break;
-        default: h = ((r - g) / d + 4) * 60; break;
-      }
-    }
-    return { h: normH(h), s: s * 100, l: l * 100 };
-  }
-
-  function hslToHex(h, s, l) {
-    const H = normH(h) / 360;
-    const S = clamp(s, 0, 100) / 100;
-    const L = clamp(l, 0, 100) / 100;
-    const hue2rgb = (p, q, t) => {
-      let x = t;
-      if (x < 0) x += 1;
-      if (x > 1) x -= 1;
-      if (x < 1 / 6) return p + (q - p) * 6 * x;
-      if (x < 1 / 2) return q;
-      if (x < 2 / 3) return p + (q - p) * (2 / 3 - x) * 6;
-      return p;
-    };
-    let r, g, b;
-    if (S === 0) {
-      r = g = b = L;
-    } else {
-      const q = L < 0.5 ? L * (1 + S) : L + S - L * S;
-      const p = 2 * L - q;
-      r = hue2rgb(p, q, H + 1 / 3);
-      g = hue2rgb(p, q, H);
-      b = hue2rgb(p, q, H - 1 / 3);
-    }
-    const toHex = (x) => Math.round(clamp(x * 255, 0, 255)).toString(16).padStart(2, "0");
+  function hsvToHex(h, s, v) {
+    const H = normH(h);
+    const S = clamp(s, 0, 1);
+    const V = clamp(v, 0, 1);
+    const c = V * S;
+    const x = c * (1 - Math.abs(((H / 60) % 2) - 1));
+    const m = V - c;
+    let r = 0, g = 0, b = 0;
+    if (H < 60) [r, g, b] = [c, x, 0];
+    else if (H < 120) [r, g, b] = [x, c, 0];
+    else if (H < 180) [r, g, b] = [0, c, x];
+    else if (H < 240) [r, g, b] = [0, x, c];
+    else if (H < 300) [r, g, b] = [x, 0, c];
+    else [r, g, b] = [c, 0, x];
+    const toHex = (n) => Math.round(clamp((n + m) * 255, 0, 255)).toString(16).padStart(2, "0");
     return ("#" + toHex(r) + toHex(g) + toHex(b)).toUpperCase();
   }
 
-  function computeAdobeHarmony(baseHex, mode) {
-    if (mode === "custom") return null;
-    const { h, s, l } = hexToHsl(baseHex);
-    const sat = clamp(s < 18 ? 48 : s, 18, 92);
-    const lit = clamp(l, 22, 78);
+  function computeModeHsv(baseHsv, mode) {
+    if (!baseHsv || mode === "custom") return null;
+    const h = normH(baseHsv.h);
+    const s = clamp(baseHsv.s, 0, 1);
+    const v = clamp(baseHsv.v, 0, 1);
 
+    // Keep pin 60 exact while avoiding invisible stacked white/black pins on 30 & 10
+    const effS = clamp(s < 0.12 ? 0.52 : s, 0.12, 0.96);
+    const effV = clamp(v < 0.2 ? 0.74 : v, 0.2, 0.98);
+    const p60 = { h, s, v };
+
+    let p30, p10, extras = [];
     switch (mode) {
       case "analogous":
-        return [
-          hslToHex(h, sat, lit),
-          hslToHex(h - 30, clamp(sat - 6, 15, 95), clamp(lit + 6, 15, 88)),
-          hslToHex(h - 15, sat, clamp(lit + 14, 18, 92)),
-          hslToHex(h + 15, sat, clamp(lit - 8, 14, 84)),
-          hslToHex(h + 30, clamp(sat + 6, 15, 95), clamp(lit - 16, 12, 78))
+        p30 = { h: normH(h + 30), s: clamp(effS * 0.9, 0.15, 0.95), v: clamp(effV + 0.05, 0.25, 0.96) };
+        p10 = { h: normH(h - 30), s: clamp(effS * 1.05, 0.18, 0.98), v: clamp(effV > 0.65 ? effV - 0.14 : effV + 0.14, 0.22, 0.95) };
+        extras = [
+          { h: normH(h + 15), s: effS, v: effV },
+          { h: normH(h - 15), s: effS, v: clamp(effV - 0.1, 0.2, 0.95) }
         ];
+        break;
       case "monochromatic":
-        return [
-          hslToHex(h, sat, lit),
-          hslToHex(h, clamp(sat * 0.65, 10, 85), clamp(lit + 28, 72, 95)),
-          hslToHex(h, clamp(sat * 0.85, 15, 90), clamp(lit + 14, 52, 86)),
-          hslToHex(h, clamp(sat * 1.05, 20, 95), clamp(lit - 16, 18, 60)),
-          hslToHex(h, clamp(sat * 0.9, 15, 90), clamp(lit - 30, 10, 38))
+        p30 = { h, s: clamp(effS * 0.45, 0.12, 0.75), v: clamp(effV > 0.55 ? effV + 0.08 : effV + 0.3, 0.55, 0.96) };
+        p10 = { h, s: clamp(effS * 1.15, 0.3, 0.98), v: clamp(effV > 0.5 ? effV - 0.38 : effV + 0.4, 0.22, 0.92) };
+        extras = [
+          { h, s: clamp(effS * 0.7, 0.15, 0.9), v: clamp(effV - 0.18, 0.2, 0.9) },
+          { h, s: clamp(effS * 0.25, 0.06, 0.5), v: 0.96 }
         ];
+        break;
       case "triad":
-        return [
-          hslToHex(h, sat, lit),
-          hslToHex(h + 120, sat, lit),
-          hslToHex(h + 240, sat, lit),
-          hslToHex(h + 120, clamp(sat * 0.75, 15, 90), clamp(lit + 18, 25, 90)),
-          hslToHex(h, clamp(sat * 0.9, 15, 90), clamp(lit - 18, 14, 65))
+        p30 = { h: normH(h + 120), s: effS, v: effV };
+        p10 = { h: normH(h + 240), s: effS, v: effV };
+        extras = [
+          { h: normH(h + 120), s: clamp(effS * 0.72, 0.15, 0.9), v: clamp(effV + 0.08, 0.28, 0.96) },
+          { h, s: clamp(effS * 0.92, 0.15, 0.95), v: clamp(effV - 0.22, 0.18, 0.78) }
         ];
+        break;
       case "complementary":
-        return [
-          hslToHex(h, sat, lit),
-          hslToHex(h, clamp(sat * 0.75, 15, 90), clamp(lit + 20, 30, 92)),
-          hslToHex(h + 180, sat, lit),
-          hslToHex(h + 180, clamp(sat * 0.8, 15, 90), clamp(lit + 18, 28, 90)),
-          hslToHex(h, clamp(sat * 0.95, 15, 95), clamp(lit - 20, 12, 58))
+        p30 = { h: normH(h + 180), s: effS, v: effV };
+        p10 = { h: normH(h + 180), s: clamp(effS * 0.6, 0.16, 0.9), v: clamp(effV > 0.55 ? effV - 0.22 : effV + 0.25, 0.24, 0.95) };
+        extras = [
+          { h, s: clamp(effS * 0.55, 0.12, 0.85), v: clamp(effV + 0.1, 0.3, 0.96) },
+          { h, s: clamp(effS * 1.05, 0.2, 0.98), v: clamp(effV - 0.26, 0.16, 0.72) }
         ];
+        break;
       case "split-complementary":
-        return [
-          hslToHex(h, sat, lit),
-          hslToHex(h + 150, sat, lit),
-          hslToHex(h + 210, sat, lit),
-          hslToHex(h + 150, clamp(sat * 0.75, 15, 90), clamp(lit + 18, 28, 90)),
-          hslToHex(h + 210, clamp(sat * 0.85, 15, 90), clamp(lit - 16, 14, 68))
+        p30 = { h: normH(h + 150), s: effS, v: effV };
+        p10 = { h: normH(h + 210), s: effS, v: effV };
+        extras = [
+          { h: normH(h + 150), s: clamp(effS * 0.65, 0.15, 0.9), v: clamp(effV + 0.1, 0.3, 0.96) },
+          { h: normH(h + 210), s: clamp(effS * 0.85, 0.15, 0.92), v: clamp(effV - 0.2, 0.2, 0.8) }
         ];
+        break;
       case "double-split-complementary":
-        return [
-          hslToHex(h, sat, lit),
-          hslToHex(h + 30, sat, clamp(lit + 8, 20, 86)),
-          hslToHex(h + 180, sat, lit),
-          hslToHex(h + 210, sat, clamp(lit - 8, 16, 80)),
-          hslToHex(h - 30, clamp(sat * 0.8, 15, 90), clamp(lit + 16, 25, 90))
+        p30 = { h: normH(h + 30), s: clamp(effS * 0.92, 0.15, 0.96), v: effV };
+        p10 = { h: normH(h + 180), s: effS, v: effV };
+        extras = [
+          { h: normH(h + 210), s: effS, v: clamp(effV - 0.08, 0.2, 0.94) },
+          { h: normH(h - 30), s: clamp(effS * 0.75, 0.15, 0.9), v: clamp(effV + 0.08, 0.25, 0.96) }
         ];
+        break;
       case "square":
-        return [
-          hslToHex(h, sat, lit),
-          hslToHex(h + 90, sat, lit),
-          hslToHex(h + 180, sat, lit),
-          hslToHex(h + 270, sat, lit),
-          hslToHex(h, clamp(sat * 0.7, 15, 85), clamp(lit + 22, 30, 92))
+        p30 = { h: normH(h + 90), s: effS, v: effV };
+        p10 = { h: normH(h + 180), s: effS, v: effV };
+        extras = [
+          { h: normH(h + 270), s: effS, v: effV },
+          { h, s: clamp(effS * 0.55, 0.12, 0.85), v: clamp(effV + 0.1, 0.3, 0.96) }
         ];
+        break;
       case "compound":
-        return [
-          hslToHex(h, sat, lit),
-          hslToHex(h + 30, clamp(sat * 0.9, 15, 92), clamp(lit + 12, 22, 88)),
-          hslToHex(h + 160, sat, lit),
-          hslToHex(h + 195, clamp(sat * 0.85, 15, 90), clamp(lit - 10, 16, 78)),
-          hslToHex(h - 25, clamp(sat * 0.75, 15, 88), clamp(lit - 18, 14, 65))
+        p30 = { h: normH(h + 160), s: effS, v: effV };
+        p10 = { h: normH(h + 30), s: clamp(effS * 0.9, 0.15, 0.94), v: clamp(effV + 0.06, 0.24, 0.96) };
+        extras = [
+          { h: normH(h + 195), s: clamp(effS * 0.85, 0.15, 0.94), v: clamp(effV - 0.12, 0.2, 0.88) },
+          { h: normH(h - 25), s: clamp(effS * 0.75, 0.15, 0.9), v: clamp(effV - 0.2, 0.18, 0.8) }
         ];
+        break;
       case "shades":
-        return [
-          hslToHex(h, sat, 86),
-          hslToHex(h, sat, 68),
-          hslToHex(h, sat, lit),
-          hslToHex(h, sat, 34),
-          hslToHex(h, sat, 18)
+        p30 = { h, s: effS, v: clamp(v > 0.55 ? v - 0.26 : v + 0.26, 0.22, 0.88) };
+        p10 = { h, s: effS, v: clamp(v > 0.55 ? v - 0.52 : v + 0.52, 0.14, 0.95) };
+        extras = [
+          { h, s: effS, v: 0.92 },
+          { h, s: effS, v: 0.28 }
         ];
+        break;
       default:
         return null;
     }
+
+    const pins = [p60, p30, p10];
+    const previewHexes = [...pins, ...extras].map((c) => hsvToHex(c.h, c.s, c.v));
+    return { pins, previewHexes };
   }
 
-  function getBrandingScope() {
-    return document.getElementById("tab-branding") || document.querySelector("[id*='branding' i]") || document;
+  function matchNativeHarmonyKey(mode, keys) {
+    if (!Array.isArray(keys) || !keys.length) return "";
+    const norm = mode.toLowerCase().replace(/[^a-z]/g, "");
+    const exact = keys.find((k) => k.toLowerCase().replace(/[^a-z]/g, "") === norm);
+    if (exact) return exact;
+    const aliases = {
+      "split-complementary": ["split", "splitcomp"],
+      "double-split-complementary": ["double", "tetrad", "doublesplit"],
+      "monochromatic": ["mono", "monochrome"],
+      "complementary": ["comp", "complement"],
+      "analogous": ["analog"],
+      "triad": ["triadic", "triad"],
+      "square": ["square", "quad"],
+      "compound": ["compound"],
+      "shades": ["shade", "shades"]
+    };
+    const cands = aliases[mode] || [mode];
+    return keys.find((k) => {
+      const kl = k.toLowerCase().replace(/[^a-z]/g, "");
+      return cands.some((a) => kl === a || kl.includes(a));
+    }) || "";
+  }
+
+  function mapNativeKeyToMode(nativeKey) {
+    if (!nativeKey) return "";
+    const kl = String(nativeKey).toLowerCase().replace(/[^a-z]/g, "");
+    if (kl.includes("doublesplit") || kl.includes("tetrad")) return "double-split-complementary";
+    if (kl.includes("split")) return "split-complementary";
+    if (kl.includes("mono")) return "monochromatic";
+    if (kl.includes("triad")) return "triad";
+    if (kl.includes("comp") && !kl.includes("compound")) return "complementary";
+    if (kl.includes("compound")) return "compound";
+    if (kl.includes("analog")) return "analogous";
+    if (kl.includes("square") || kl.includes("quad")) return "square";
+    if (kl.includes("shade")) return "shades";
+    return "";
   }
 
   function purgeFixButtons() {
@@ -175,7 +183,8 @@
       el.classList.remove("dw-pin-host", "dw-slot-wrap", "is-fixed", "dw-is-dynamic");
     });
 
-    const scope = getBrandingScope();
+    const scope = document.getElementById("tab-branding");
+    if (!scope) return;
     scope.querySelectorAll("button, label, span").forEach((el) => {
       if (el.closest("#dw-harmony-bar")) return;
       const txt = (el.textContent || "").trim();
@@ -186,135 +195,147 @@
     });
   }
 
-  function findPaletteHost() {
-    const scope = getBrandingScope();
-    const candidates = [
-      "#brand-palette-grid",
-      "#brand-palette",
-      "#brandPalette",
-      "#b-palette",
-      "#palette-box",
-      ".brand-palette",
-      ".palette-grid",
-      ".palette-box",
-      "[id*='palette' i]"
-    ];
-    for (const sel of candidates) {
-      const el = scope.querySelector(sel);
-      if (el && !el.closest("#dw-harmony-bar")) {
-        if (/^(INPUT|BUTTON|SELECT|LABEL)$/i.test(el.tagName)) {
-          return el.closest(".subcard, .card, .field, div") || el.parentElement;
-        }
-        return el;
-      }
-    }
-    const colorInputs = [...scope.querySelectorAll("input[type='color']")];
-    if (colorInputs.length) {
-      return colorInputs[0].closest(".subcard, .card, .palette-grid, .swatch-grid, div");
-    }
-    const wheelCanvas = scope.querySelector("canvas, svg[id*='wheel' i], [id*='wheel' i]");
-    return wheelCanvas ? (wheelCanvas.closest(".subcard, .card, div") || wheelCanvas.parentElement) : null;
-  }
+  function drawHarmonyGuides(hsvArr) {
+    const wrap = document.querySelector(".wheel-wrap");
+    const canvas = document.getElementById("brand-wheel");
+    if (!wrap || !canvas || !Array.isArray(hsvArr) || hsvArr.length < 3) return;
 
-  function getBaseHex(scope) {
-    const colorInput = scope.querySelector("input[type='color']");
-    if (colorInput && normalizeHex(colorInput.value)) return normalizeHex(colorInput.value);
-    const hexInput = [...scope.querySelectorAll("input[type='text']")].find((i) => normalizeHex(i.value));
-    if (hexInput) return normalizeHex(hexInput.value);
-    const swatch = scope.querySelector("[data-hex], [data-color]");
-    if (swatch) return normalizeHex(swatch.dataset.hex || swatch.dataset.color) || "#5B6EE1";
-    return "#5B6EE1";
-  }
-
-  function syncNativeHarmonyControl(scope, mode) {
-    const nativeSelect = [...scope.querySelectorAll("select")].find(
-      (s) => s.id !== "dw-harmony-select" && /harmony|scheme|rule|wheel|mode/i.test(`${s.id} ${s.name} ${s.className}`)
-    );
-    if (nativeSelect) {
-      const match = [...nativeSelect.options].find((o) => {
-        const v = `${o.value} ${o.textContent}`.toLowerCase();
-        return v.includes(mode.replace(/-/g, " ")) || v.includes(mode);
-      });
-      if (match) {
-        nativeSelect.value = match.value;
-        nativeSelect.dispatchEvent(new Event("change", { bubbles: true }));
-        return true;
-      }
+    let svg = document.getElementById("dw-wheel-guides");
+    if (!svg) {
+      svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      svg.id = "dw-wheel-guides";
+      svg.style.cssText = "position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1;";
+      const handles = document.getElementById("brand-wheel-handles");
+      if (handles) wrap.insertBefore(svg, handles);
+      else wrap.appendChild(svg);
     }
-    const btn = [...scope.querySelectorAll("button[data-harmony], button[data-scheme], button[data-mode]")].find((b) => {
-      const val = (b.dataset.harmony || b.dataset.scheme || b.dataset.mode || b.textContent || "").toLowerCase();
-      return val.includes(mode.replace(/-/g, " ")) || val.includes(mode);
+
+    const size = canvas.width || 220;
+    const r = size / 2;
+    const wheelR = r - 2;
+    svg.setAttribute("viewBox", `0 0 ${size} ${size}`);
+
+    const pts = hsvArr.slice(0, 3).map((c) => {
+      const rad = (normH(c.h) * Math.PI) / 180;
+      const dist = clamp(c.s, 0, 1) * wheelR;
+      return { x: r + Math.cos(rad) * dist, y: r + Math.sin(rad) * dist };
     });
-    if (btn) {
-      btn.click();
-      return true;
-    }
-    return false;
+
+    const spokes = pts.map((p) =>
+      `<line x1="${r}" y1="${r}" x2="${p.x.toFixed(1)}" y2="${p.y.toFixed(1)}" stroke="rgba(255,255,255,0.85)" stroke-width="2" />` +
+      `<line x1="${r}" y1="${r}" x2="${p.x.toFixed(1)}" y2="${p.y.toFixed(1)}" stroke="rgba(0,0,0,0.38)" stroke-width="1" stroke-dasharray="3 2" />`
+    ).join("");
+
+    const linkShape = currentMode !== "custom" && currentMode !== "monochromatic" && currentMode !== "shades"
+      ? `<polygon points="${pts.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ")}" fill="none" stroke="rgba(255,255,255,0.6)" stroke-width="1.2" stroke-dasharray="4 3" />`
+      : "";
+
+    svg.innerHTML = `${linkShape}${spokes}<circle cx="${r}" cy="${r}" r="3" fill="#FFFFFF" stroke="rgba(0,0,0,0.45)" stroke-width="1" />`;
   }
 
-  function applyHarmonyMode(mode) {
-    if (applying) return;
-    applying = true;
-    try {
-      const scope = getBrandingScope();
-      const syncedNative = syncNativeHarmonyControl(scope, mode);
-      const baseHex = getBaseHex(scope);
-      const colors = computeAdobeHarmony(baseHex, mode);
-      const metaEl = document.getElementById("dw-harmony-meta");
-
-      if (!colors) {
-        if (metaEl) metaEl.textContent = "Custom mode: edit any colour swatch freely.";
-        return;
-      }
-
-      if (!syncedNative) {
-        const colorInputs = [...scope.querySelectorAll("input[type='color']")];
-        colorInputs.forEach((inp, idx) => {
-          const hex = colors[idx % colors.length];
-          if (normalizeHex(inp.value) !== hex) {
-            inp.value = hex.toLowerCase();
-            inp.dispatchEvent(new Event("input", { bubbles: true }));
-            inp.dispatchEvent(new Event("change", { bubbles: true }));
-          }
-        });
-
-        const hexInputs = [...scope.querySelectorAll("input[type='text']")].filter((i) => normalizeHex(i.value));
-        hexInputs.forEach((inp, idx) => {
-          const hex = colors[idx % colors.length];
-          if (normalizeHex(inp.value) !== hex) {
-            inp.value = hex;
-            inp.dispatchEvent(new Event("input", { bubbles: true }));
-            inp.dispatchEvent(new Event("change", { bubbles: true }));
-          }
-        });
-
-        const swatches = [...scope.querySelectorAll("[data-hex], [data-swatch-hex], .palette-swatch, .color-swatch")];
-        swatches.forEach((sw, idx) => {
-          const hex = colors[idx % colors.length];
-          if (sw.dataset) {
-            if ("hex" in sw.dataset) sw.dataset.hex = hex;
-            if ("swatchHex" in sw.dataset) sw.dataset.swatchHex = hex;
-          }
-          sw.style.backgroundColor = hex;
-        });
-      }
-
-      if (metaEl) {
-        metaEl.textContent = `${MODES.find((m) => m.value === mode)?.label || mode}: ${colors.join(" · ")}`;
-      }
-    } finally {
-      setTimeout(() => { applying = false; }, 50);
+  function updateMeta(palette) {
+    const metaEl = document.getElementById("dw-harmony-meta");
+    if (!metaEl) return;
+    const label = MODES.find((m) => m.value === currentMode)?.label || currentMode;
+    const list = Array.isArray(palette) ? palette.slice(0, 3) : [];
+    if (currentMode === "custom") {
+      metaEl.textContent = list.length
+        ? `Custom: 60% ${list[0]} · 30% ${list[1]} · 10% ${list[2]} (drag any pin freely)`
+        : "Custom mode: drag any pin freely.";
+      return;
     }
+    const swatches = lastPreviewHexes.length >= 3 ? lastPreviewHexes : list;
+    metaEl.textContent = `${label}: ${swatches.join(" · ")}  (drag 60 to rotate)`;
   }
+
+  function syncSelectUi() {
+    const sel = document.getElementById("dw-harmony-select");
+    if (sel && sel.value !== currentMode) sel.value = currentMode;
+  }
+
+  function saveMode(mode) {
+    try { localStorage.setItem(STORAGE_KEY, mode); } catch (_) {}
+  }
+
+  function applyMode(mode) {
+    currentMode = mode;
+    saveMode(mode);
+    syncSelectUi();
+
+    const bridge = window.__ctcBrandWheel;
+    if (!bridge) {
+      updateMeta([]);
+      return;
+    }
+
+    const st = bridge.getState();
+    if (mode === "custom") {
+      lastPreviewHexes = [];
+      drawHarmonyGuides(st.hsv);
+      updateMeta(st.palette);
+      return;
+    }
+
+    const computed = computeModeHsv(st.hsv[0], mode);
+    if (!computed) return;
+
+    lastPreviewHexes = computed.previewHexes;
+    const nativeKey = matchNativeHarmonyKey(mode, st.harmonyKeys);
+    bridge.applyHsv(computed.pins, nativeKey, { customized: true, commit: true });
+    drawHarmonyGuides(computed.pins);
+    updateMeta(computed.pins.map((c) => hsvToHex(c.h, c.s, c.v)));
+  }
+
+  // Live hooks invoked by index.html right before renderWheelHandlesAndBar()
+  window.__ctcWheelOnPick = (slot, hsvArr, palArr) => {
+    if (currentMode === "custom") {
+      lastPreviewHexes = [];
+      return;
+    }
+    if (slot === 0) {
+      const computed = computeModeHsv(hsvArr[0], currentMode);
+      if (!computed) return;
+      for (let i = 1; i < 3; i++) {
+        hsvArr[i] = computed.pins[i];
+        palArr[i] = hsvToHex(computed.pins[i].h, computed.pins[i].s, computed.pins[i].v);
+      }
+      lastPreviewHexes = computed.previewHexes;
+    } else {
+      // User manually dragged pin 30 or 10 -> unlock to Custom
+      currentMode = "custom";
+      lastPreviewHexes = [];
+      saveMode("custom");
+      syncSelectUi();
+    }
+  };
+
+  window.__ctcWheelOnValue = (slot, hsvArr, palArr) => {
+    if (currentMode === "custom" || slot !== 0) return;
+    const computed = computeModeHsv(hsvArr[0], currentMode);
+    if (!computed) return;
+    for (let i = 1; i < 3; i++) {
+      hsvArr[i] = computed.pins[i];
+      palArr[i] = hsvToHex(computed.pins[i].h, computed.pins[i].s, computed.pins[i].v);
+    }
+    lastPreviewHexes = computed.previewHexes;
+  };
+
+  window.__ctcWheelAfterRender = (hsvArr, palArr) => {
+    drawHarmonyGuides(hsvArr);
+    updateMeta(palArr);
+  };
 
   function mountHarmonyDropdown() {
     if (document.getElementById("dw-harmony-bar")) return;
-    const host = findPaletteHost();
-    if (!host || !host.parentNode) return;
+    const splitBar = document.getElementById("brand-split-bar");
+    if (!splitBar || !splitBar.parentNode) return;
 
     const bar = document.createElement("div");
     bar.id = "dw-harmony-bar";
-    bar.style.cssText = "margin-top:0.75rem;display:flex;flex-wrap:wrap;align-items:center;gap:0.65rem;padding:0.65rem 0.85rem;border:1px solid var(--border, rgba(128,128,160,0.28));border-radius:10px;background:var(--surface-2, rgba(128,128,160,0.06));";
+    bar.style.cssText = "width:100%;max-width:440px;margin-top:0.2rem;display:flex;flex-direction:column;gap:0.42rem;padding:0.65rem 0.85rem;border:1px solid var(--border, rgba(128,128,160,0.28));border-radius:10px;background:var(--surface-2, rgba(128,128,160,0.06));";
+
+    const row = document.createElement("div");
+    row.style.cssText = "display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0.5rem;";
 
     const label = document.createElement("label");
     label.htmlFor = "dw-harmony-select";
@@ -324,7 +345,7 @@
     const select = document.createElement("select");
     select.id = "dw-harmony-select";
     select.className = "form-select";
-    select.style.cssText = "min-width:210px;padding:0.42rem 0.65rem;border-radius:8px;border:1px solid var(--border, rgba(128,128,160,0.35));background:var(--surface, transparent);color:var(--ink, inherit);font-size:0.86rem;";
+    select.style.cssText = "min-width:210px;padding:0.38rem 0.65rem;border-radius:8px;border:1px solid var(--border, rgba(128,128,160,0.35));background:var(--surface, transparent);color:var(--ink, inherit);font-size:0.86rem;";
 
     MODES.forEach((m) => {
       const opt = document.createElement("option");
@@ -333,18 +354,93 @@
       select.appendChild(opt);
     });
 
-    const meta = document.createElement("span");
+    const meta = document.createElement("div");
     meta.id = "dw-harmony-meta";
     meta.className = "mono";
-    meta.style.cssText = "font-size:0.76rem;color:var(--ink-muted, #6b7280);margin-left:auto;";
-    meta.textContent = "Select a harmony rule to update the palette.";
+    meta.style.cssText = "font-size:0.74rem;color:var(--ink-muted, #6b7280);word-break:break-word;";
 
-    select.addEventListener("change", () => applyHarmonyMode(select.value));
+    select.addEventListener("change", () => applyMode(select.value));
 
-    bar.appendChild(label);
-    bar.appendChild(select);
+    row.appendChild(label);
+    row.appendChild(select);
+    bar.appendChild(row);
     bar.appendChild(meta);
-    host.insertAdjacentElement("afterend", bar);
+    splitBar.insertAdjacentElement("afterend", bar);
+
+    // Sync initial state without overwriting restored draft colors
+    let saved = "";
+    try { saved = localStorage.getItem(STORAGE_KEY) || ""; } catch (_) {}
+    const bridge = window.__ctcBrandWheel;
+    if (bridge) {
+      const st = bridge.getState();
+      if (saved && MODES.some((m) => m.value === saved)) {
+        currentMode = saved;
+      } else {
+        currentMode = mapNativeKeyToMode(st.activeHarmony) || (st.customized ? "custom" : "analogous");
+      }
+      syncSelectUi();
+      const computed = currentMode !== "custom" ? computeModeHsv(st.hsv[0], currentMode) : null;
+      lastPreviewHexes = computed ? computed.previewHexes : [];
+      drawHarmonyGuides(st.hsv);
+      updateMeta(st.palette);
+    }
+
+    // Re-sync when user releases Brightness slider so Brand Brief reflects final colors
+    const valSlider = document.getElementById("brand-wheel-val");
+    if (valSlider && !valSlider.dataset.dwChangeHooked) {
+      valSlider.dataset.dwChangeHooked = "1";
+      valSlider.addEventListener("change", () => {
+        const b = window.__ctcBrandWheel;
+        if (b && currentMode !== "custom") {
+          const st = b.getState();
+          b.applyHsv(st.hsv, matchNativeHarmonyKey(currentMode, st.harmonyKeys), { customized: true, commit: true });
+        }
+      });
+    }
+
+    // Sync dropdown when clicking harmony cards inside #brand-variations-grid
+    const varGrid = document.getElementById("brand-variations-grid");
+    if (varGrid && !varGrid.dataset.dwHooked) {
+      varGrid.dataset.dwHooked = "1";
+      varGrid.addEventListener("click", (e) => {
+        const card = e.target?.closest?.("[data-hc]");
+        if (!card) return;
+        setTimeout(() => {
+          const mapped = mapNativeKeyToMode(card.dataset.hc);
+          if (mapped) {
+            currentMode = mapped;
+            saveMode(mapped);
+            syncSelectUi();
+          }
+          const b = window.__ctcBrandWheel;
+          if (b) {
+            const st = b.getState();
+            const computed = currentMode !== "custom" ? computeModeHsv(st.hsv[0], currentMode) : null;
+            lastPreviewHexes = computed ? computed.previewHexes : [];
+            drawHarmonyGuides(st.hsv);
+            updateMeta(st.palette);
+          }
+        }, 20);
+      });
+    }
+
+    // Sync readout after "Use Industry Starter Colours" reset
+    const resetBtn = document.getElementById("brand-reset-colors-btn");
+    if (resetBtn && !resetBtn.dataset.dwHooked) {
+      resetBtn.dataset.dwHooked = "1";
+      resetBtn.addEventListener("click", () => {
+        setTimeout(() => {
+          const b = window.__ctcBrandWheel;
+          if (!b) return;
+          const st = b.getState();
+          currentMode = mapNativeKeyToMode(st.activeHarmony) || "custom";
+          lastPreviewHexes = [];
+          syncSelectUi();
+          drawHarmonyGuides(st.hsv);
+          updateMeta(st.palette);
+        }, 30);
+      });
+    }
   }
 
   let rafId = null;
@@ -364,7 +460,7 @@
   }
 
   const obs = new MutationObserver((mutations) => {
-    const relevant = mutations.some((m) => !m.target?.closest?.("#dw-harmony-bar"));
+    const relevant = mutations.some((m) => !m.target?.closest?.("#dw-harmony-bar, #dw-wheel-guides"));
     if (relevant) refresh();
   });
   obs.observe(document.documentElement, { childList: true, subtree: true });
