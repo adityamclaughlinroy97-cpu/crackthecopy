@@ -1,10 +1,9 @@
-/* personal-editor.js — Unified Personal Editor (Long-Form + Flavour + Word Count, 7 Hooks, Carousel),
-   Post-Generation RSS Stat Recommendations + Custom Stat Incorporator,
-   Auto-Detecting Dynamic Industry Dropdown (Personal Editor, Branding, Captions),
+/* personal-editor.js — Minimal Personal Editor (Long-Form + Flavour + Word Count, 7 Hooks, Carousel),
+   Prompt-Driven Live Stats, Auto-Detecting Dynamic Industry Dropdown (Personal Editor, Branding, Captions),
    and Global Live-Text Copy to Clipboard Fix */
 (() => {
-  if (window.__ctcPersonalEditorV1) return;
-  window.__ctcPersonalEditorV1 = true;
+  if (window.__ctcPersonalEditorV3) return;
+  window.__ctcPersonalEditorV3 = true;
 
   const DEFAULT_WORKER = "https://crackthecopy-proxy.aditya-mclaughlin-roy-97.workers.dev";
   const STORAGE_BRAND_NICHE = "ctc_dynamic_brand_niche";
@@ -135,12 +134,8 @@
   ];
 
   const state = {
-    inputMode: "rewrite", // "rewrite" | "generate"
+    inputMode: "rewrite",
     isRunning: false,
-    editHistory: [],
-    recommendedStats: [],
-    stagedRssStat: null,
-    feedFreshness: "",
     lastSpec: null,
     draftsByFormat: {
       long: { list: [], idx: 0 },
@@ -153,8 +148,8 @@
   let longControls, flavourSel, wordCountInput;
   let carControls, slidesInput, hookCharsInput, textCharsInput, splitEl;
   let peIndustrySel, peIndustryBadge, peInputWords, peOutputWords;
-  let peTextarea, peOutputBox, peRunBtn, peCarDeck, peEditBar, peEditInput, peEditBtn, peUndoBtn, peEditStatus;
-  let peStatsPanel, peStatsList, peStatsFresh, peCustomStatInput, peCustomStatBtn, peStatsStatus;
+  let peTextarea, peOutputBox, peRunBtn, peCarDeck, peSourcesLine;
+  let peDetector = null;
 
   function getWorkerBase() {
     const cands = [
@@ -265,13 +260,11 @@
     }, 1300);
   }
 
-  /* ==================== STYLES ==================== */
   function injectStyles() {
     if (document.getElementById("ctc-personal-editor-styles")) return;
     const style = document.createElement("style");
     style.id = "ctc-personal-editor-styles";
     style.textContent = `
-      /* Collapse Medicine & Fashion tabs and retire legacy Finance-only chrome safely */
       .tab-btn[data-tab="medical"],
       .tab-btn[data-tab="fashion"],
       #tab-medical,
@@ -287,7 +280,6 @@
         display: none !important;
       }
 
-      /* Inline Option B controls (Long-Form Flavour/WordCount & Carousel) */
       .ctc-optb-inline {
         display: inline-flex;
         flex-wrap: wrap;
@@ -331,7 +323,6 @@
       }
       .ctc-inline-split { font-size: 0.74rem; color: var(--ink-muted, #6b7280); white-space: nowrap; }
 
-      /* Minimal Personal Editor top controls */
       .ctc-pe-topbar {
         display: flex;
         flex-wrap: wrap;
@@ -400,7 +391,6 @@
         font-family: var(--font-mono, monospace);
       }
 
-      /* Carousel slide deck */
       .ctc-car-deck { margin-top: 0.75rem; display: flex; flex-direction: column; gap: 0.65rem; }
       .ctc-car-deck.hidden { display: none !important; }
       .ctc-car-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; }
@@ -416,54 +406,23 @@
       .ctc-car-body { margin: 0; font-size: 0.88rem; line-height: 1.48; white-space: pre-wrap; }
       .ctc-car-foot { margin-top: auto; padding-top: 0.3rem; display: flex; align-items: center; justify-content: space-between; gap: 0.45rem; }
 
-      /* AI Edit bar & Post-Gen Stat Panel */
-      .ctc-pe-panel {
-        margin-top: 0.7rem;
-        padding: 0.78rem 0.9rem;
-        border: 1px solid var(--border, rgba(128,128,160,0.3));
-        border-radius: 10px;
-        background: var(--surface-2, rgba(128,128,160,0.05));
-        display: flex;
-        flex-direction: column;
-        gap: 0.55rem;
-      }
-      .ctc-pe-panel.hidden { display: none !important; }
-      .ctc-pe-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
-      .ctc-pe-input {
-        flex: 1 1 260px;
-        min-width: 200px;
-        padding: 0.48rem 0.7rem;
-        border-radius: 8px;
-        border: 1px solid var(--border, rgba(128,128,160,0.38));
-        background: var(--surface, #ffffff);
-        color: var(--ink, inherit);
-        font-size: 0.86rem;
-        font-family: inherit;
-      }
-      .ctc-pe-status { font-size: 0.77rem; color: var(--ink-muted, #6b7280); }
-      .ctc-pe-status.is-err { color: #ef4444; }
-
-      .ctc-stat-card {
+      .ctc-pe-sources {
+        margin-top: 0.55rem;
+        font-size: 0.76rem;
+        color: var(--ink-muted, #6b7280);
         display: flex;
         flex-wrap: wrap;
         align-items: center;
-        justify-content: space-between;
-        gap: 0.55rem;
-        padding: 0.55rem 0.7rem;
-        border-radius: 8px;
-        border: 1px solid var(--border, rgba(128,128,160,0.24));
-        background: var(--surface, rgba(255,255,255,0.6));
+        gap: 0.45rem;
       }
-      .ctc-stat-copy { flex: 1 1 260px; min-width: 200px; }
-      .ctc-stat-text { font-size: 0.84rem; font-weight: 600; line-height: 1.4; margin: 0 0 0.2rem 0; }
-      .ctc-stat-meta { font-size: 0.74rem; color: var(--ink-muted, #6b7280); display: flex; flex-wrap: wrap; gap: 0.45rem; align-items: center; }
-      .ctc-stat-meta a { color: var(--accent, #2e6f40); font-weight: 600; }
-      .ctc-stat-card.is-staged { border-color: var(--accent, #2e6f40); background: rgba(46,111,64,0.08); }
+      .ctc-pe-sources.hidden { display: none !important; }
+      .ctc-pe-sources a { color: var(--accent, #2e6f40); font-weight: 600; text-decoration: none; }
+      .ctc-pe-sources a:hover { text-decoration: underline; }
     `;
     document.head.appendChild(style);
   }
 
-  /* ==================== SHARED DYNAMIC INDUSTRY / NICHE ENGINE ==================== */
+  /* ==================== DYNAMIC INDUSTRY / NICHE ENGINE ==================== */
   function populateIndustrySelect(selectEl, { includeAuto = false } = {}) {
     if (!selectEl || selectEl.dataset.ctcIndPopulated) return;
     selectEl.dataset.ctcIndPopulated = "1";
@@ -486,7 +445,6 @@
         o.textContent = ind;
         frag.appendChild(o);
       });
-      // Insert before "Other" if present
       const otherOpt = [...selectEl.options].find((o) => /^other$/i.test(o.value.trim()));
       if (otherOpt) selectEl.insertBefore(frag, otherOpt);
       else selectEl.appendChild(frag);
@@ -624,17 +582,14 @@
       debounceTimer = setTimeout(() => runDetect(text), immediate ? 50 : 850);
     }
 
-    const bindInput = () => {
-      const el = typeof getTextEl === "function" ? getTextEl() : getTextEl;
-      if (!el || el.dataset.ctcNicheInputBound) return;
+    const el = typeof getTextEl === "function" ? getTextEl() : getTextEl;
+    if (el && !el.dataset.ctcNicheInputBound) {
       el.dataset.ctcNicheInputBound = "1";
       el.addEventListener("input", () => triggerDetect(false));
       el.addEventListener("paste", () => setTimeout(() => triggerDetect(false), 60));
-    };
-    bindInput();
+    }
 
     return {
-      isManualLocked: () => manualLock,
       applyFromServer: (niche) => {
         if (!manualLock && niche) {
           applyDetectedNicheToSelect(selectEl, niche, { badgeEl, storageKey, dispatchChange });
@@ -643,21 +598,16 @@
     };
   }
 
-  /* ==================== WIRE BRANDING & CAPTIONS DYNAMIC DROPDOWNS ==================== */
   function wireBrandingAndCaptionsIndustry() {
-    // 1. Branding (#brand-industry + #brand-idea)
     const brandSel = document.getElementById("brand-industry");
     const brandIdea = document.getElementById("brand-idea");
     if (brandSel && !brandSel.dataset.ctcDynamicUpgraded) {
       brandSel.dataset.ctcDynamicUpgraded = "1";
       populateIndustrySelect(brandSel, { includeAuto: false });
 
-      // Restore previously auto-detected custom niche if saved
       try {
         const saved = localStorage.getItem(STORAGE_BRAND_NICHE);
-        if (saved && saved.trim()) {
-          applyDetectedNicheToSelect(brandSel, saved, { dispatchChange: false });
-        }
+        if (saved && saved.trim()) applyDetectedNicheToSelect(brandSel, saved, { dispatchChange: false });
       } catch (_) {}
 
       const lbl = document.querySelector('label[for="brand-industry"]');
@@ -681,7 +631,6 @@
       });
     }
 
-    // 2. Captions (#cap-industry + Captions textarea)
     const capSel = document.getElementById("cap-industry");
     const capTab = document.getElementById("tab-captions");
     if (capSel && capTab && !capSel.dataset.ctcDynamicUpgraded) {
@@ -690,9 +639,7 @@
 
       try {
         const saved = localStorage.getItem(STORAGE_CAP_NICHE);
-        if (saved && saved.trim()) {
-          applyDetectedNicheToSelect(capSel, saved, { dispatchChange: false });
-        }
+        if (saved && saved.trim()) applyDetectedNicheToSelect(capSel, saved, { dispatchChange: false });
       } catch (_) {}
 
       const lbl = document.querySelector('label[for="cap-industry"]');
@@ -723,9 +670,7 @@
     }
   }
 
-  /* ==================== PERSONAL EDITOR UI & LOGIC ==================== */
-  let peDetector = null;
-
+  /* ==================== PERSONAL EDITOR ==================== */
   function buildCarouselMarkdown(data) {
     const hook = data.hook || {};
     const out = [
@@ -825,86 +770,18 @@
     });
   }
 
-  function stageRssStatIntoBox(picked, kind, cardEl) {
-    if (!picked || !peCustomStatInput) return;
-    const sourceLabel = [picked.source, picked.pubDate].filter(Boolean).join(", ");
-    const statBody = String(picked.stat || picked.title || "").trim();
-    const validUrl = /^https?:\/\//i.test(picked.url || "") ? picked.url.trim() : "";
-
-    let boxValue = "";
-    if (kind === "link" && validUrl) {
-      boxValue = validUrl;
-      state.stagedRssStat = { url: validUrl, source: sourceLabel, kind: "link" };
-    } else {
-      boxValue = sourceLabel ? `${statBody} (Source: ${sourceLabel})` : statBody;
-      state.stagedRssStat = { url: validUrl, source: sourceLabel, kind: "stat" };
-    }
-
-    peCustomStatInput.value = boxValue;
-    peCustomStatInput.focus();
-    peCustomStatInput.scrollIntoView({ behavior: "smooth", block: "center" });
-
-    if (peStatsList) {
-      peStatsList.querySelectorAll(".ctc-stat-card").forEach((el) => el.classList.remove("is-staged"));
-      if (cardEl) cardEl.classList.add("is-staged");
-    }
-    if (peStatsStatus) {
-      peStatsStatus.classList.remove("is-err");
-      peStatsStatus.textContent = 'Loaded into the box below — edit if needed, then click "Improve Copy with Stat" to update your copy.';
-    }
-  }
-
-  function renderRecommendedStats(stats, freshness) {
-    state.recommendedStats = Array.isArray(stats) ? stats : [];
-    state.stagedRssStat = null;
-    state.feedFreshness = freshness || "";
-    if (!peStatsPanel || !peStatsList) return;
-
-    peStatsPanel.classList.remove("hidden");
-    if (peStatsFresh) {
-      peStatsFresh.textContent = freshness || "Live RSS";
-      peStatsFresh.classList.toggle("hidden", !freshness);
-    }
-
-    if (!state.recommendedStats.length) {
-      peStatsList.innerHTML = `<div class="ctc-pe-status">No matching live RSS stats found for this topic yet—paste your own stat or link below to strengthen the copy.</div>`;
+  function renderSourcesFootnote(sources) {
+    if (!peSourcesLine) return;
+    if (!Array.isArray(sources) || !sources.length) {
+      peSourcesLine.classList.add("hidden");
+      peSourcesLine.innerHTML = "";
       return;
     }
-
-    peStatsList.innerHTML = state.recommendedStats.map((st, idx) => `
-      <div class="ctc-stat-card" data-ctc-stat-card="${idx}">
-        <div class="ctc-stat-copy">
-          <p class="ctc-stat-text">${esc(st.stat || st.title)}</p>
-          <div class="ctc-stat-meta">
-            <span>${esc(st.source || "Source")}</span>
-            ${st.pubDate ? `<span class="mono">${esc(st.pubDate)}</span>` : ""}
-            ${st.url ? `<a href="${esc(st.url)}" target="_blank" rel="noopener noreferrer">Open source ↗</a>` : ""}
-          </div>
-        </div>
-        <div style="display:flex;gap:0.35rem;flex-wrap:wrap;flex-shrink:0;">
-          <button type="button" class="btn btn-outline btn-sm" data-ctc-feed-stat="${idx}">Use Stat</button>
-          ${st.url ? `<button type="button" class="btn btn-outline btn-sm" data-ctc-feed-link="${idx}">Use Link</button>` : ""}
-        </div>
-      </div>
-    `).join("");
-
-    peStatsList.querySelectorAll("[data-ctc-feed-stat]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const idx = Number(btn.dataset.ctcFeedStat);
-        const picked = state.recommendedStats[idx];
-        const card = peStatsList.querySelector(`[data-ctc-stat-card="${idx}"]`);
-        stageRssStatIntoBox(picked, "stat", card);
-      });
-    });
-
-    peStatsList.querySelectorAll("[data-ctc-feed-link]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const idx = Number(btn.dataset.ctcFeedLink);
-        const picked = state.recommendedStats[idx];
-        const card = peStatsList.querySelector(`[data-ctc-stat-card="${idx}"]`);
-        stageRssStatIntoBox(picked, "link", card);
-      });
-    });
+    peSourcesLine.classList.remove("hidden");
+    peSourcesLine.innerHTML = `
+      <span>Sources cited:</span>
+      ${sources.map((s) => `<a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.source)}${s.pubDate ? ` (${esc(s.pubDate)})` : ""} ↗</a>`).join(" · ")}
+    `;
   }
 
   function displayDraft(draft) {
@@ -912,8 +789,7 @@
     setOutputBox(draft.copy || "");
     if (draft.format === "carousel") renderCarouselDeck(draft);
     else renderCarouselDeck(null);
-    if (peEditBar) peEditBar.classList.remove("hidden");
-    if (peStatsPanel) peStatsPanel.classList.remove("hidden");
+    renderSourcesFootnote(draft.sourcesUsed || []);
   }
 
   function syncToolbarForFormat() {
@@ -957,11 +833,11 @@
       if (hasDraft) {
         statusEl.textContent = `${bucket.list.length} draft${bucket.list.length > 1 ? "s" : ""} ready · Switch in dropdown or click Generate 4 Drafts`;
       } else if (fmt === "long") {
-        statusEl.textContent = `Long-Form Editorial · Pick a flavour & optional word count, then run`;
+        statusEl.textContent = "Long-Form Editorial · Pick a flavour & optional word count, then run";
       } else if (fmt === "hooks") {
-        statusEl.textContent = `7 Hook Mode · Generates or rewrites 7 distinct opening hooks`;
+        statusEl.textContent = "7 Hook Mode · Generates or rewrites 7 distinct opening hooks";
       } else {
-        statusEl.textContent = `Carousel Mode · Enter Slides, Hook:, Text: character caps, then run`;
+        statusEl.textContent = "Carousel Mode · Enter Slides, Hook:, Text: character caps, then run";
       }
     }
     updateWordCounters();
@@ -1035,7 +911,7 @@
     };
 
     state.isRunning = true;
-    const prevLabel = peRunBtn?.textContent || "Run Personal Editor";
+    const prevLabel = peRunBtn?.textContent || "Refine / Repurpose";
     if (peRunBtn) {
       peRunBtn.disabled = true;
       peRunBtn.textContent = state.inputMode === "generate" ? "Generating…" : "Refining…";
@@ -1043,11 +919,12 @@
     if (seedBtn) seedBtn.disabled = true;
     if (statusEl) {
       statusEl.textContent = fmt === "long"
-        ? `Writing ${flavour}${wordCount >= 30 ? ` (~${wordCount} words)` : ""} + pulling optional RSS stats…`
+        ? `Writing ${flavour}${wordCount >= 30 ? ` (~${wordCount} words)` : ""}…`
         : fmt === "hooks"
-          ? "Writing 7 hooks + pulling optional RSS stats…"
-          : `Building ${carSpec.totalSlides}-slide carousel + pulling optional RSS stats…`;
+          ? "Writing 7 hooks…"
+          : `Building ${carSpec.totalSlides}-slide carousel…`;
     }
+    renderSourcesFootnote([]);
     setOutputBox("Working…");
 
     try {
@@ -1066,22 +943,11 @@
       bucket.list = [data];
       bucket.idx = 0;
       state.lastSpec = payload;
-      state.editHistory = [];
-      if (peUndoBtn) peUndoBtn.disabled = true;
 
       displayDraft(data);
-      renderRecommendedStats(data.recommendedStats, data.feedFreshness);
 
       const badge = document.getElementById("fin-verdict-badge");
       if (badge) badge.textContent = data.detectedIndustry || "Ready";
-      if (peEditStatus) {
-        peEditStatus.classList.remove("is-err");
-        peEditStatus.textContent = "Ready · Refine below with AI, incorporate a recommended stat, or click Generate 4 Drafts.";
-      }
-      if (peStatsStatus) {
-        peStatsStatus.classList.remove("is-err");
-        peStatsStatus.textContent = "Stats are NOT forced in—pick a recommendation or paste your own below to improve the copy.";
-      }
     } catch (err) {
       setOutputBox(`Error: ${err?.message || err}`);
       if (statusEl) statusEl.textContent = `Error: ${err?.message || err}`;
@@ -1140,8 +1006,7 @@
               totalSlides: carSpec?.totalSlides,
               hookChars: carSpec?.hookChars,
               textChars: carSpec?.textChars,
-              variationAngle: v.directive,
-              skipRss: true
+              variationAngle: v.directive
             }).then((d) => ({ ...d, label: v.label }))
           )
         );
@@ -1155,8 +1020,6 @@
       bucket.list = [...keepFirst, ...results];
       bucket.idx = keepFirst.length;
 
-      state.editHistory = [];
-      if (peUndoBtn) peUndoBtn.disabled = true;
       displayDraft(bucket.list[bucket.idx]);
       if (statusEl) statusEl.textContent = `${bucket.list.length} drafts ready in dropdown`;
     } catch (err) {
@@ -1169,168 +1032,6 @@
     }
   }
 
-  async function applyStatToCurrentOutput({ statText, statUrl = "", statSource = "", triggerBtn = null }) {
-    if (state.isRunning) return;
-    const { text: currentOutput, isEmpty } = readLiveText(peOutputBox);
-    if (isEmpty) {
-      if (peStatsStatus) {
-        peStatsStatus.classList.add("is-err");
-        peStatsStatus.textContent = "Run Personal Editor first so there is copy to improve.";
-      }
-      return;
-    }
-    if (!statText && !statUrl) {
-      if (peStatsStatus) {
-        peStatsStatus.classList.add("is-err");
-        peStatsStatus.textContent = "Paste a stat or source link first.";
-      }
-      peCustomStatInput?.focus();
-      return;
-    }
-
-    const fmt = getActiveFormat();
-    const bucket = state.draftsByFormat[fmt];
-    const activeDraft = bucket?.list[bucket.idx];
-
-    state.isRunning = true;
-    const prevBtnTxt = triggerBtn?.textContent || "";
-    if (triggerBtn) {
-      triggerBtn.disabled = true;
-      triggerBtn.textContent = "Applying…";
-    }
-    if (peStatsStatus) {
-      peStatsStatus.classList.remove("is-err");
-      peStatsStatus.textContent = statUrl
-        ? "Incorporating stat + checking linked source…"
-        : "Incorporating stat into your copy…";
-    }
-
-    try {
-      const resp = await fetch(`${getWorkerBase()}/optionb/apply-stat`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          currentOutput,
-          statText,
-          statUrl,
-          statSource,
-          format: fmt,
-          flavour: fmt === "long" ? (flavourSel?.value || "") : "",
-          wordCount: fmt === "long" ? Math.floor(Number(wordCountInput?.value) || 0) : 0,
-          totalSlides: fmt === "carousel" ? (activeDraft?.totalSlides || Number(slidesInput?.value) || 0) : 0,
-          hookChars: fmt === "carousel" ? (activeDraft?.hookChars || Number(hookCharsInput?.value) || 0) : 0,
-          textChars: fmt === "carousel" ? (activeDraft?.textChars || Number(textCharsInput?.value) || 0) : 0,
-          industry: peIndustrySel?.value || ""
-        })
-      });
-      const data = await resp.json();
-      if (!resp.ok || !data?.ok || !data.editedText) {
-        throw new Error(data?.error || `HTTP ${resp.status}`);
-      }
-
-      state.editHistory.push({
-        copy: currentOutput,
-        carousel: activeDraft?.hook ? { hook: activeDraft.hook, slides: activeDraft.slides } : null
-      });
-      if (peUndoBtn) peUndoBtn.disabled = false;
-
-      setOutputBox(data.editedText);
-      if (activeDraft) {
-        activeDraft.copy = data.editedText;
-        if (fmt === "carousel" && data.hook && Array.isArray(data.slides)) {
-          activeDraft.hook = data.hook;
-          activeDraft.slides = data.slides;
-          renderCarouselDeck(activeDraft);
-        }
-      }
-
-      if (peCustomStatInput && triggerBtn === peCustomStatBtn) peCustomStatInput.value = "";
-      state.stagedRssStat = null;
-      peStatsList?.querySelectorAll(".ctc-stat-card").forEach((el) => el.classList.remove("is-staged"));
-      if (peStatsStatus) {
-        peStatsStatus.classList.remove("is-err");
-        const fetchNote = data.urlFetchNote ? ` (${data.urlFetchNote})` : "";
-        peStatsStatus.textContent = `${data.note || "Stat incorporated."} Click Undo above to revert.${fetchNote}`;
-      }
-    } catch (err) {
-      if (peStatsStatus) {
-        peStatsStatus.classList.add("is-err");
-        peStatsStatus.textContent = `Could not apply stat: ${err?.message || err}`;
-      }
-    } finally {
-      state.isRunning = false;
-      if (triggerBtn) {
-        triggerBtn.disabled = false;
-        triggerBtn.textContent = prevBtnTxt;
-      }
-      syncToolbarForFormat();
-    }
-  }
-
-  async function runAiEditOutput() {
-    if (state.isRunning) return;
-    const { text: currentOutput, isEmpty } = readLiveText(peOutputBox);
-    const instruction = (peEditInput?.value || "").trim();
-    if (isEmpty) {
-      peEditStatus.classList.add("is-err");
-      peEditStatus.textContent = "Run Personal Editor first before editing with AI.";
-      return;
-    }
-    if (!instruction) {
-      peEditStatus.classList.add("is-err");
-      peEditStatus.textContent = "Type an edit instruction first (e.g., 'tighter intro', 'warmer tone', 'cut 25%').";
-      peEditInput?.focus();
-      return;
-    }
-
-    const fmt = getActiveFormat();
-    const bucket = state.draftsByFormat[fmt];
-    const activeDraft = bucket?.list[bucket.idx];
-
-    state.isRunning = true;
-    peEditBtn.disabled = true;
-    peEditBtn.textContent = "Editing…";
-    peEditStatus.classList.remove("is-err");
-    peEditStatus.textContent = "Applying your edit…";
-
-    try {
-      const resp = await fetch(`${getWorkerBase()}/optionb/edit-output`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          vertical: peIndustrySel?.value || "general",
-          currentOutput,
-          instruction,
-          formatMode: fmt,
-          hookChars: fmt === "carousel" ? Number(hookCharsInput?.value || 0) : undefined,
-          textChars: fmt === "carousel" ? Number(textCharsInput?.value || 0) : undefined
-        })
-      });
-      const data = await resp.json();
-      if (!resp.ok || !data?.ok || !data.editedText) {
-        throw new Error(data?.error || `HTTP ${resp.status}`);
-      }
-
-      state.editHistory.push({
-        copy: currentOutput,
-        carousel: activeDraft?.hook ? { hook: activeDraft.hook, slides: activeDraft.slides } : null
-      });
-      peUndoBtn.disabled = false;
-      setOutputBox(data.editedText);
-      if (activeDraft) activeDraft.copy = data.editedText;
-      peEditInput.value = "";
-      peEditStatus.textContent = `Edited (${state.editHistory.length} previous version${state.editHistory.length > 1 ? "s" : ""} saved — click Undo to revert).`;
-    } catch (err) {
-      peEditStatus.classList.add("is-err");
-      peEditStatus.textContent = `AI edit failed: ${err?.message || err}`;
-    } finally {
-      state.isRunning = false;
-      peEditBtn.disabled = false;
-      peEditBtn.textContent = "Edit Output with AI";
-      syncToolbarForFormat();
-    }
-  }
-
   function mountPersonalEditor() {
     const finBtn = document.querySelector('.tab-btn[data-tab="finance"]');
     if (finBtn) finBtn.textContent = "Personal Editor";
@@ -1339,13 +1040,11 @@
     if (!section || section.dataset.ctcPeMounted) return;
     section.dataset.ctcPeMounted = "1";
 
-    // Update top subtitle inside Personal Editor
     const firstDesc = section.querySelector(".field-row > div > div");
     if (firstDesc) {
       firstDesc.textContent = "Minimal copy generator, editor & repurposer across any industry — Long-Form Editorial, 7 Hook Mode, and Carousel.";
     }
 
-    // Retire the old Market Region / Input Mode grid cleanly without removing DOM nodes
     const regionSelect = document.getElementById("fin-country");
     const legacyGrid = regionSelect?.closest(".grid-2");
     if (legacyGrid) legacyGrid.classList.add("ctc-pe-retired");
@@ -1355,13 +1054,11 @@
     peOutputBox = document.getElementById("fin-output");
     if (!peTextarea || !peRunBtn || !peOutputBox) return;
 
-    peTextarea.placeholder = "Paste copy to rewrite/repurpose (e.g., paste a carousel and switch to Newsletter), or toggle Generate to write from a prompt...";
     peOutputBox.setAttribute("data-placeholder", "Your Personal Editor output will appear here...");
     if (peOutputBox.classList.contains("empty")) {
       peOutputBox.textContent = "Your Personal Editor output will appear here...";
     }
 
-    // Top bar: Rewrite | Generate pill + Auto-detecting Industry dropdown
     const topBar = document.createElement("div");
     topBar.className = "ctc-pe-topbar";
     topBar.innerHTML = `
@@ -1381,8 +1078,7 @@
       </div>
     `;
 
-    const ideaWrap = peTextarea.parentElement;
-    ideaWrap.insertAdjacentElement("beforebegin", topBar);
+    peTextarea.parentElement.insertAdjacentElement("beforebegin", topBar);
 
     peIndustrySel = document.getElementById("ctc-pe-industry");
     peIndustryBadge = document.getElementById("ctc-pe-niche-badge");
@@ -1395,14 +1091,12 @@
       badgeEl: peIndustryBadge
     });
 
-    // Input label + live word count
     const ideaLabel = section.querySelector('label[for="fin-idea"]');
     if (ideaLabel) {
       const lblRow = document.createElement("div");
       lblRow.className = "field-row";
       lblRow.style.marginBottom = "0.25rem";
       ideaLabel.style.margin = "0";
-      ideaLabel.textContent = "Original Copy / Draft to Rewrite or Repurpose";
       peInputWords = document.createElement("span");
       peInputWords.className = "ctc-wc-badge";
       peInputWords.textContent = "0 words";
@@ -1412,7 +1106,6 @@
     }
     peTextarea.addEventListener("input", updateWordCounters);
 
-    // Rewrite | Generate pill switching
     const rewriteBtn = topBar.querySelector('[data-pe-mode="rewrite"]');
     const generateBtn = topBar.querySelector('[data-pe-mode="generate"]');
     function setInputMode(next) {
@@ -1428,15 +1121,14 @@
           : "Original Copy / Draft to Rewrite or Repurpose";
       }
       peTextarea.placeholder = isGen
-        ? "Describe what you want to write (e.g., 'Write a carousel on the importance of treating your dog to good meals')..."
-        : "Paste copy to rewrite or repurpose into the selected format/flavour (e.g., paste a carousel with Newsletter selected)...";
+        ? "Describe what you need (say 'stat-driven' or paste a link if you want live data woven in)..."
+        : "Paste copy to rewrite or repurpose into the selected format/flavour (mention 'stat-driven' or paste a link to pull live data)...";
       peRunBtn.textContent = isGen ? "Generate Copy" : "Refine / Repurpose";
     }
     rewriteBtn.addEventListener("click", () => setInputMode("rewrite"));
     generateBtn.addEventListener("click", () => setInputMode("generate"));
     setInputMode("rewrite");
 
-    // Output header label + live word count
     const outHeaderRow = peOutputBox.previousElementSibling;
     if (outHeaderRow) {
       const flSpan = outHeaderRow.querySelector(".fl");
@@ -1453,106 +1145,15 @@
       }
     }
 
-    // Carousel slide deck host (after output box)
     peCarDeck = document.createElement("div");
     peCarDeck.className = "ctc-car-deck hidden";
     peOutputBox.insertAdjacentElement("afterend", peCarDeck);
 
-    // AI Edit + Undo bar
-    peEditBar = document.createElement("div");
-    peEditBar.className = "ctc-pe-panel hidden";
-    peEditBar.innerHTML = `
-      <div class="ctc-pe-row">
-        <input type="text" class="ctc-pe-input" id="ctc-pe-edit-input" placeholder="Edit output with AI (e.g., 'make it sharper', 'cut 20%', 'more conversational')..." aria-label="Edit output with AI">
-        <button type="button" class="btn btn-primary btn-sm" id="ctc-pe-edit-btn">Edit Output with AI</button>
-        <button type="button" class="btn btn-outline btn-sm" id="ctc-pe-undo-btn" disabled>Undo</button>
-      </div>
-      <div class="ctc-pe-status" id="ctc-pe-edit-status"></div>
-    `;
-    peCarDeck.insertAdjacentElement("afterend", peEditBar);
+    peSourcesLine = document.createElement("div");
+    peSourcesLine.id = "ctc-pe-sources";
+    peSourcesLine.className = "ctc-pe-sources hidden";
+    peCarDeck.insertAdjacentElement("afterend", peSourcesLine);
 
-    peEditInput = document.getElementById("ctc-pe-edit-input");
-    peEditBtn = document.getElementById("ctc-pe-edit-btn");
-    peUndoBtn = document.getElementById("ctc-pe-undo-btn");
-    peEditStatus = document.getElementById("ctc-pe-edit-status");
-
-    peEditBtn.addEventListener("click", runAiEditOutput);
-    peEditInput.addEventListener("keydown", (e) => {
-      if (e.key === "Enter") {
-        e.preventDefault();
-        runAiEditOutput();
-      }
-    });
-    peUndoBtn.addEventListener("click", () => {
-      if (!state.editHistory.length) return;
-      const prev = state.editHistory.pop();
-      setOutputBox(prev.copy);
-      const fmt = getActiveFormat();
-      const bucket = state.draftsByFormat[fmt];
-      const active = bucket?.list[bucket.idx];
-      if (active) {
-        active.copy = prev.copy;
-        if (fmt === "carousel" && prev.carousel) {
-          active.hook = prev.carousel.hook;
-          active.slides = prev.carousel.slides;
-          renderCarouselDeck(active);
-        }
-      }
-      peUndoBtn.disabled = state.editHistory.length === 0;
-      peEditStatus.classList.remove("is-err");
-      peEditStatus.textContent = "Reverted to previous version.";
-    });
-
-    // Post-Generation Recommended Stats (RSS) + Paste Your Own Stat panel
-    peStatsPanel = document.createElement("div");
-    peStatsPanel.className = "ctc-pe-panel hidden";
-    peStatsPanel.innerHTML = `
-      <div class="field-row">
-        <span class="fl" style="margin:0;color:var(--accent);">Optional: Recommended Live Stats &amp; Custom Stat</span>
-        <span id="ctc-pe-stats-fresh" class="badge" style="font-size:0.7rem;"></span>
-      </div>
-      <div id="ctc-pe-stats-list" style="display:flex;flex-direction:column;gap:0.45rem;"></div>
-      <div class="ctc-pe-row" style="margin-top:0.2rem;padding-top:0.45rem;border-top:1px solid var(--border, rgba(128,128,160,0.22));">
-        <input type="text" class="ctc-pe-input" id="ctc-pe-custom-stat" placeholder="Or paste your own stat / source URL to strengthen the copy..." aria-label="Paste your own stat or source link">
-        <button type="button" class="btn btn-outline btn-sm" id="ctc-pe-custom-stat-btn">Improve Copy with Stat</button>
-      </div>
-      <div class="ctc-pe-status" id="ctc-pe-stats-status"></div>
-    `;
-    peEditBar.insertAdjacentElement("afterend", peStatsPanel);
-
-    peStatsFresh = document.getElementById("ctc-pe-stats-fresh");
-    peStatsList = document.getElementById("ctc-pe-stats-list");
-    peCustomStatInput = document.getElementById("ctc-pe-custom-stat");
-    peCustomStatBtn = document.getElementById("ctc-pe-custom-stat-btn");
-    peStatsStatus = document.getElementById("ctc-pe-stats-status");
-
-    peCustomStatInput.addEventListener("input", () => {
-      if (!peCustomStatInput.value.trim()) {
-        state.stagedRssStat = null;
-        peStatsList?.querySelectorAll(".ctc-stat-card").forEach((el) => el.classList.remove("is-staged"));
-      }
-    });
-
-    peCustomStatBtn.addEventListener("click", () => {
-      const val = (peCustomStatInput.value || "").trim();
-      const inlineUrl = val.match(/https?:\/\/[^\s)>"']+/i)?.[0] || "";
-      const staged = state.stagedRssStat;
-      const useStaged = Boolean(staged && (!inlineUrl || inlineUrl === staged.url));
-      applyStatToCurrentOutput({
-        statText: val,
-        statUrl: useStaged ? (staged.url || "") : "",
-        statSource: useStaged ? (staged.source || "") : "",
-        triggerBtn: peCustomStatBtn
-      });
-    });
-    peCustomStatInput.addEventListener("keydown", (e) => {
-      if (e.key === "Enter") {
-        e.preventDefault();
-        peCustomStatBtn.click();
-      }
-    });
-
-    // Capture-phase interception of the primary run button
     peRunBtn.addEventListener("click", (e) => {
       e.preventDefault();
       e.stopImmediatePropagation();
@@ -1563,7 +1164,6 @@
     updateWordCounters();
   }
 
-  /* ==================== OPTION B BAR WIRING ==================== */
   let optBWired = false;
   function wireOptionBBar() {
     if (optBWired) return true;
@@ -1581,7 +1181,6 @@
       modeSelect.appendChild(opt);
     }
 
-    // 1. Long-Form Editorial inline controls: Content Flavour + Target Word Count
     longControls = document.createElement("div");
     longControls.id = "ctc-pe-long-controls";
     longControls.className = "ctc-optb-inline";
@@ -1601,7 +1200,6 @@
       </label>
     `;
 
-    // 2. Carousel inline controls: Slides + Hook chars + Text chars
     carControls = document.createElement("div");
     carControls.id = "ctc-car-controls";
     carControls.className = "ctc-optb-inline hidden";
@@ -1642,6 +1240,7 @@
       const fmt = getActiveFormat();
       const bucket = state.draftsByFormat[fmt];
       if (bucket?.list[bucket.idx]) displayDraft(bucket.list[bucket.idx]);
+      else renderSourcesFootnote([]);
       syncToolbarForFormat();
     });
 
@@ -1670,10 +1269,9 @@
     return true;
   }
 
-  /* ==================== GLOBAL COPY TO CLIPBOARD FIX ==================== */
   function wireGlobalCopyFix() {
-    if (window.__ctcCopyFixV2) return;
-    window.__ctcCopyFixV2 = true;
+    if (window.__ctcCopyFixV3) return;
+    window.__ctcCopyFixV3 = true;
 
     function isOutputTarget(el) {
       if (!el) return false;
