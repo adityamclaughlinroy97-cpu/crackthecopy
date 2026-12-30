@@ -1,10 +1,9 @@
-/* carousel.js — Integrates Carousel into #waOptBMode:
-   - Quick Refine generates Carousel Draft 1 into Altered Copy Output & unlocks Generate 4 Drafts
-   - Generate 4 Drafts (#waOptBSeedBtn) generates 4 carousel variations into #waOptBDraftSelect
-   - Honors Finance Market Region, Idea Only / Add a stat rules, and populates #fin-evidence-card */
+/* carousel.js — Integrates Carousel into #waOptBMode with live Finance research plug-in:
+   - Quick Refine / Run AI Refine generates Draft 1 into Altered Copy Output & unlocks Generate 4 Drafts
+   - Generate 4 Drafts (#waOptBSeedBtn) generates 4 carousel variations into #waOptBDraftSelect */
 (() => {
-  if (window.__ctcCarouselV5Mounted) return;
-  window.__ctcCarouselV5Mounted = true;
+  if (window.__ctcCarouselV6Mounted) return;
+  window.__ctcCarouselV6Mounted = true;
 
   const DEFAULT_WORKER = "https://crackthecopy-proxy.aditya-mclaughlin-roy-97.workers.dev";
   const TAB_MAP = [
@@ -59,6 +58,17 @@
       .replace(/"/g, "&quot;");
   }
 
+  function readFinanceParams() {
+    if (window.__ctcFinanceResearch?.readParams) {
+      return window.__ctcFinanceResearch.readParams();
+    }
+    const region = document.getElementById("fin-country")?.value || "India";
+    const activeBtn = document.querySelector("[data-fin-mode].active");
+    const mode = activeBtn?.dataset?.finMode === "add-stat" ? "add-stat" : "idea-only";
+    const statInput = mode === "add-stat" ? (document.getElementById("fin-stat-input")?.value || "").trim() : "";
+    return { financeRegion: region, financeMode: mode, financeStatInput: statInput };
+  }
+
   function injectStyles() {
     if (document.getElementById("ctc-carousel-styles")) return;
     const style = document.createElement("style");
@@ -95,89 +105,26 @@
         font-size: 0.82rem;
         font-family: inherit;
       }
-      .ctc-car-split {
-        font-size: 0.74rem;
-        color: var(--ink-muted, #6b7280);
-        white-space: nowrap;
-      }
-      .ctc-car-deck {
-        margin-top: 0.8rem;
-        display: flex;
-        flex-direction: column;
-        gap: 0.7rem;
-      }
+      .ctc-car-split { font-size: 0.74rem; color: var(--ink-muted, #6b7280); white-space: nowrap; }
+      .ctc-car-deck { margin-top: 0.8rem; display: flex; flex-direction: column; gap: 0.7rem; }
       .ctc-car-deck.hidden { display: none !important; }
-      .ctc-car-toolbar {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        justify-content: space-between;
-        gap: 0.55rem;
-      }
-      .ctc-car-grid {
-        display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(255px, 1fr));
-        gap: 0.75rem;
-      }
+      .ctc-car-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.55rem; }
+      .ctc-car-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(255px, 1fr)); gap: 0.75rem; }
       .ctc-car-card {
-        display: flex;
-        flex-direction: column;
-        gap: 0.45rem;
-        padding: 0.8rem 0.9rem;
-        border: 1px solid var(--border, rgba(128,128,160,0.28));
-        border-radius: 10px;
+        display: flex; flex-direction: column; gap: 0.45rem; padding: 0.8rem 0.9rem;
+        border: 1px solid var(--border, rgba(128,128,160,0.28)); border-radius: 10px;
         background: var(--surface, rgba(128,128,160,0.04));
       }
-      .ctc-car-card.is-hook {
-        border-color: var(--accent, #2e6f40);
-      }
-      .ctc-car-head {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 0.4rem;
-      }
-      .ctc-car-headline {
-        margin: 0;
-        font-size: 0.94rem;
-        font-weight: 700;
-        line-height: 1.35;
-        color: var(--ink, inherit);
-      }
-      .ctc-car-body {
-        margin: 0;
-        font-size: 0.88rem;
-        line-height: 1.48;
-        white-space: pre-wrap;
-        color: var(--ink, inherit);
-      }
-      .ctc-car-foot {
-        margin-top: auto;
-        padding-top: 0.35rem;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 0.45rem;
-      }
+      .ctc-car-card.is-hook { border-color: var(--accent, #2e6f40); }
+      .ctc-car-head { display: flex; align-items: center; justify-content: space-between; gap: 0.4rem; }
+      .ctc-car-headline { margin: 0; font-size: 0.94rem; font-weight: 700; line-height: 1.35; color: var(--ink, inherit); }
+      .ctc-car-body { margin: 0; font-size: 0.88rem; line-height: 1.48; white-space: pre-wrap; color: var(--ink, inherit); }
+      .ctc-car-foot { margin-top: auto; padding-top: 0.35rem; display: flex; align-items: center; justify-content: space-between; gap: 0.45rem; }
       .ctc-car-msg {
-        font-size: 0.84rem;
-        padding: 0.55rem 0.75rem;
-        border-radius: 8px;
-        border: 1px solid var(--border, rgba(128,128,160,0.28));
-        background: var(--surface-2, rgba(128,128,160,0.06));
+        font-size: 0.84rem; padding: 0.55rem 0.75rem; border-radius: 8px;
+        border: 1px solid var(--border, rgba(128,128,160,0.28)); background: var(--surface-2, rgba(128,128,160,0.06));
       }
-      .ctc-car-msg.is-err {
-        border-color: #ef4444;
-        color: #ef4444;
-      }
-      .ctc-fin-extra-row {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        justify-content: space-between;
-        gap: 0.45rem;
-        padding: 0.35rem 0;
-      }
+      .ctc-car-msg.is-err { border-color: #ef4444; color: #ef4444; }
     `;
     document.head.appendChild(style);
   }
@@ -198,136 +145,11 @@
     return null;
   }
 
-  function readFinanceParams() {
-    const region = document.getElementById("fin-country")?.value || "India";
-    const activeBtn = document.querySelector("[data-fin-mode].active");
-    const mode = activeBtn?.dataset?.finMode === "add-stat" ? "add-stat" : "idea-only";
-    const statInput = mode === "add-stat" ? (document.getElementById("fin-stat-input")?.value || "").trim() : "";
-    return { financeRegion: region, financeMode: mode, financeStatInput: statInput };
-  }
-
-  function feedUrlToFinanceStatBox(url) {
-    if (!url) return;
-    const addStatBtn = document.querySelector('[data-fin-mode="add-stat"]');
-    if (addStatBtn) addStatBtn.click();
-    const wrap = document.getElementById("fin-stat-wrap");
-    if (wrap) wrap.classList.remove("hidden");
-    const inp = document.getElementById("fin-stat-input");
-    if (inp) {
-      inp.value = url;
-      inp.dispatchEvent(new Event("input", { bubbles: true }));
-      inp.focus();
-      inp.scrollIntoView({ behavior: "smooth", block: "center" });
-    }
-  }
-
-  function renderFinanceResearchCard(research) {
-    if (!research) return;
-    const card = document.getElementById("fin-evidence-card");
-    const factBox = document.getElementById("fin-fact-inline");
-    const metaEl = document.getElementById("fin-stat-meta");
-    const textEl = document.getElementById("fin-stat-text");
-    const urlEl = document.getElementById("fin-stat-url");
-    const actionsEl = document.getElementById("fin-stat-actions");
-    const extraEl = document.getElementById("fin-extra-sources");
-    const verdictEl = document.getElementById("fin-verdict-badge");
-
-    if (verdictEl && research.verdict) {
-      verdictEl.textContent = research.verdict;
-    }
-
-    // Region recommendation banner (if AI suggests a better matching region)
-    const recBanner = document.getElementById("fin-region-rec");
-    const recName = document.getElementById("fin-rec-region-name");
-    const recWhy = document.getElementById("fin-rec-region-why");
-    const currentRegion = document.getElementById("fin-country")?.value || "";
-    if (recBanner && research.recommendedRegion && research.recommendedRegion.toLowerCase() !== currentRegion.toLowerCase()) {
-      if (recName) recName.textContent = research.recommendedRegion;
-      if (recWhy) recWhy.textContent = research.regionReason || "AI-recommended region for this copy.";
-      recBanner.classList.remove("hidden");
-    }
-
-    if (!card) return;
-    const hasStat = Boolean(research.suggestedStat?.stat || research.suggestedStat?.url);
-    const hasFact = Boolean(research.factCorrection);
-    const hasExtra = Array.isArray(research.additionalSources) && research.additionalSources.length > 0;
-
-    if (!hasStat && !hasFact && !hasExtra) return;
-    card.classList.remove("hidden");
-
-    if (factBox) {
-      if (hasFact) {
-        const prefix = research.lateralEnrichmentUsed ? "Lateral Enrichment & Fact Note: " : "Fact-Check & Compliance Note: ";
-        factBox.innerHTML = `<strong>${esc(prefix)}</strong>${esc(research.factCorrection)}`;
-        factBox.classList.remove("hidden");
-      } else {
-        factBox.classList.add("hidden");
-      }
-    }
-
-    const st = research.suggestedStat || {};
-    if (metaEl) {
-      const bits = [st.region || research.region, st.as_of, st.source].filter(Boolean);
-      metaEl.textContent = bits.join(" · ");
-    }
-    if (textEl) {
-      textEl.textContent = st.stat || "Reference source matched to your Market Region.";
-    }
-    if (urlEl) {
-      if (st.url && /^https?:\/\//i.test(st.url)) {
-        urlEl.href = st.url;
-        urlEl.textContent = st.source ? `${st.source} — ${st.url}` : st.url;
-        urlEl.classList.remove("hidden");
-        if (actionsEl) actionsEl.classList.remove("hidden");
-      } else {
-        urlEl.href = "#";
-        urlEl.textContent = "";
-        urlEl.classList.add("hidden");
-        if (actionsEl) actionsEl.classList.add("hidden");
-      }
-    }
-
-    if (extraEl) {
-      if (hasExtra) {
-        extraEl.innerHTML = `
-          <div class="fl" style="margin:0 0 0.35rem 0;font-size:0.75rem;">Additional Credible Sources</div>
-          ${research.additionalSources.map((s, idx) => `
-            <div class="ctc-fin-extra-row">
-              <a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer" style="font-size:0.82rem;color:var(--accent);font-weight:600;word-break:break-word;">
-                ${esc(s.title)}${s.source && s.source !== s.title ? ` (${esc(s.source)})` : ""}
-              </a>
-              <div style="display:flex;gap:0.35rem;flex-shrink:0;">
-                <button type="button" class="btn btn-outline btn-sm" data-car-fin-copy="${idx}">Copy Link</button>
-                <button type="button" class="btn btn-outline btn-sm" data-car-fin-feed="${idx}">Use in Stat Box</button>
-              </div>
-            </div>
-          `).join("")}
-        `;
-        extraEl.querySelectorAll("[data-car-fin-copy]").forEach((btn) => {
-          btn.addEventListener("click", () => {
-            const s = research.additionalSources[Number(btn.dataset.carFinCopy)];
-            if (s?.url) copyText(s.url, btn);
-          });
-        });
-        extraEl.querySelectorAll("[data-car-fin-feed]").forEach((btn) => {
-          btn.addEventListener("click", () => {
-            const s = research.additionalSources[Number(btn.dataset.carFinFeed)];
-            if (s?.url) feedUrlToFinanceStatBox(s.url);
-          });
-        });
-      } else {
-        extraEl.innerHTML = "";
-      }
-    }
-  }
-
   function findOutputBox(section) {
     const direct = section.querySelector(
       "#fin-out, #fin-output, #med-out, #med-output, #fash-out, #fash-output, [id$='-output'], [id$='-out'], .copy-output, .output-box"
     );
-    if (direct && !direct.closest(".ctc-car-deck, .ctc-gen-out, .ctc-ai-edit-bar")) {
-      return direct;
-    }
+    if (direct && !direct.closest(".ctc-car-deck, .ctc-gen-out, .ctc-ai-edit-bar")) return direct;
 
     const labelEl = [...section.querySelectorAll("*")].find(
       (el) => el.children.length === 0 && /altered\s+copy\s+output/i.test((el.textContent || "").trim())
@@ -354,13 +176,9 @@
       host = document.createElement("div");
       host.className = "ctc-car-deck hidden";
       const aiEditBar = section.querySelector(".ctc-ai-edit-bar");
-      if (aiEditBar) {
-        aiEditBar.insertAdjacentElement("afterend", host);
-      } else if (outBox) {
-        outBox.insertAdjacentElement("afterend", host);
-      } else {
-        section.appendChild(host);
-      }
+      if (aiEditBar) aiEditBar.insertAdjacentElement("afterend", host);
+      else if (outBox) outBox.insertAdjacentElement("afterend", host);
+      else section.appendChild(host);
     }
     return host;
   }
@@ -383,7 +201,7 @@
     const fields = section.querySelectorAll("textarea, input[type='text'], input[type='search'], select");
     fields.forEach((el) => {
       if (el === outBox || (outBox && outBox.contains(el))) return;
-      if (el.id === "waOptBMode" || el.id === "waOptBDraftSelect") return;
+      if (el.id === "waOptBMode" || el.id === "waOptBDraftSelect" || el.id === "fin-stat-input") return;
       if (el.closest(".ctc-car-controls, .ctc-car-deck, .ctc-gen-out, .ctc-ai-edit-bar")) return;
       if (el.offsetParent === null) return;
       const val = (el.value || "").trim();
@@ -493,8 +311,8 @@
 
   function renderCarouselDraft(section, outBox, data) {
     setOutputBoxText(outBox, formatCarouselPlainText(data));
-    if (data.vertical === "finance" && data.financeResearch) {
-      renderFinanceResearchCard(data.financeResearch);
+    if (data.vertical === "finance" && data.financeResearch && window.__ctcFinanceResearch?.renderEvidence) {
+      window.__ctcFinanceResearch.renderEvidence(data.financeResearch);
     }
 
     const host = getOrCreateDeckHost(section, outBox);
@@ -507,6 +325,14 @@
     const hookOk = hook.withinLimit ?? (hookChars <= hookLimit);
     const hookColor = hookOk ? "var(--ok, #16a34a)" : "#d97706";
     const slides = data.slides || [];
+
+    const freshLabel = data.financeResearch?.researchMeta?.dataFreshness || "";
+    const modeTag = data.vertical === "finance" && data.financeResearch?.mode === "idea-only"
+      ? "Idea Only · no stats"
+      : "";
+    const researchBadgeHtml = (freshLabel || modeTag)
+      ? `<span class="badge" style="font-size:0.7rem;">${esc([modeTag, freshLabel].filter(Boolean).join(" · "))}</span>`
+      : "";
 
     const hookCard = `
       <div class="ctc-car-card is-hook">
@@ -542,8 +368,9 @@
 
     host.innerHTML = `
       <div class="ctc-car-toolbar">
-        <div class="mono" style="font-size:0.8rem;color:var(--ink-muted);">
-          <strong>${esc(data.label || "Quick Refine")}</strong> · ${data.totalSlides} slides (1 Hook max ${data.hookChars} + ${slides.length} Text max ${data.textChars})
+        <div class="mono" style="font-size:0.8rem;color:var(--ink-muted);display:flex;flex-wrap:wrap;align-items:center;gap:0.45rem;">
+          <span><strong>${esc(data.label || "Quick Refine")}</strong> · ${data.totalSlides} slides (1 Hook max ${data.hookChars} + ${slides.length} Text max ${data.textChars})</span>
+          ${researchBadgeHtml}
         </div>
         <div style="display:flex;gap:0.45rem;flex-wrap:wrap;">
           <button type="button" class="btn btn-outline btn-sm" data-car-copy-all>Copy Full Carousel</button>
@@ -601,7 +428,6 @@
     if (isCar) {
       const bucket = activeTab ? draftsByVertical[activeTab.vertical] : null;
       const hasFirstDraft = Boolean(bucket && bucket.list.length > 0);
-
       seedBtn.textContent = origSeedText;
       seedBtn.title = hasFirstDraft
         ? "Generate 4 carousel draft variations"
@@ -614,11 +440,10 @@
         const host = getOrCreateDeckHost(activeTab.section, outBox);
         host.classList.remove("hidden");
       }
-
       if (statusEl && !isRunning) {
         statusEl.textContent = hasFirstDraft
           ? `Carousel ready (${bucket.list.length} draft${bucket.list.length > 1 ? "s" : ""}) · Click "Generate 4 Drafts" for 4 variations`
-          : 'Carousel mode · Enter Slides, Hook:, Text: and click Quick Refine first';
+          : "Carousel mode · Enter Slides, Hook:, Text: and click Quick Refine first";
       }
     } else {
       seedBtn.textContent = origSeedText;
@@ -659,7 +484,7 @@
     if (statusEl) statusEl.textContent = `Generating Carousel Draft 1 (${spec.totalSlides} slides)…`;
     setOutputBoxText(outBox, `Generating Carousel Draft 1 (1 Hook max ${spec.hookChars} chars + ${spec.totalSlides - 1} Text slides max ${spec.textChars} chars)…`);
     host.classList.remove("hidden");
-    host.innerHTML = `<div class="ctc-car-msg">Gemma 4 generating Carousel Draft 1${activeTab.vertical === "finance" ? " + running Finance research & fact-check" : ""}…</div>`;
+    host.innerHTML = `<div class="ctc-car-msg">Gemma 4 generating Carousel Draft 1${activeTab.vertical === "finance" ? " + fetching live RSS & URL context" : ""}…</div>`;
 
     try {
       const data = await requestCarousel({
@@ -739,10 +564,7 @@
         }
       }
 
-      if (!results.length) {
-        throw new Error("All 4 draft requests failed. Please retry.");
-      }
-
+      if (!results.length) throw new Error("All 4 draft requests failed. Please retry.");
       const quickRefineDraft = bucket.list[0] && /quick refine/i.test(bucket.list[0].label || "") ? [bucket.list[0]] : [];
       bucket.list = [...quickRefineDraft, ...results];
       bucket.selectedIdx = quickRefineDraft.length;
@@ -828,66 +650,46 @@
     seedObs.observe(seedBtn, { attributes: true, attributeFilter: ["disabled"] });
 
     modeSelect.addEventListener("change", () => {
-      if (modeSelect.value !== "carousel" && draftSelect) {
-        nativeDraftSelectDisabled = draftSelect.disabled;
-      }
+      if (modeSelect.value !== "carousel" && draftSelect) nativeDraftSelectDisabled = draftSelect.disabled;
       syncCarouselToolbar();
     });
 
-    document.addEventListener(
-      "click",
-      (e) => {
-        if (!modeSelect || modeSelect.value !== "carousel") return;
-        const btn = e.target?.closest?.("button");
-        if (!btn) return;
-        const text = (btn.textContent || "").trim();
-        if (!/quick\s*refine|run\s*ai\s*refine/i.test(text)) return;
-        const inVertical = TAB_MAP.some((t) => btn.closest(`#${t.id}`));
-        if (!inVertical) return;
+    document.addEventListener("click", (e) => {
+      if (!modeSelect || modeSelect.value !== "carousel") return;
+      const btn = e.target?.closest?.("button");
+      if (!btn || !/quick\s*refine|run\s*ai\s*refine/i.test((btn.textContent || "").trim())) return;
+      if (!TAB_MAP.some((t) => btn.closest(`#${t.id}`))) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      e.stopPropagation();
+      runQuickRefineCarousel(btn);
+    }, true);
 
-        e.preventDefault();
-        e.stopImmediatePropagation();
-        e.stopPropagation();
-        runQuickRefineCarousel(btn);
-      },
-      true
-    );
-
-    seedBtn.addEventListener(
-      "click",
-      (e) => {
-        if (modeSelect.value !== "carousel") return;
-        e.preventDefault();
-        e.stopImmediatePropagation();
-        runGenerate4CarouselDrafts();
-      },
-      true
-    );
+    seedBtn.addEventListener("click", (e) => {
+      if (modeSelect.value !== "carousel") return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      runGenerate4CarouselDrafts();
+    }, true);
 
     if (draftSelect) {
-      draftSelect.addEventListener(
-        "change",
-        (e) => {
-          if (modeSelect.value !== "carousel") return;
-          e.stopImmediatePropagation();
-          const activeTab = getActiveTabInfo();
-          if (!activeTab) return;
-          const bucket = draftsByVertical[activeTab.vertical];
-          const idx = Number(draftSelect.value);
-          if (bucket && bucket.list[idx]) {
-            bucket.selectedIdx = idx;
-            const outBox = findOutputBox(activeTab.section);
-            renderCarouselDraft(activeTab.section, outBox, bucket.list[idx]);
-          }
-        },
-        true
-      );
+      draftSelect.addEventListener("change", (e) => {
+        if (modeSelect.value !== "carousel") return;
+        e.stopImmediatePropagation();
+        const activeTab = getActiveTabInfo();
+        if (!activeTab) return;
+        const bucket = draftsByVertical[activeTab.vertical];
+        const idx = Number(draftSelect.value);
+        if (bucket && bucket.list[idx]) {
+          bucket.selectedIdx = idx;
+          const outBox = findOutputBox(activeTab.section);
+          renderCarouselDraft(activeTab.section, outBox, bucket.list[idx]);
+        }
+      }, true);
     }
 
     document.addEventListener("click", (e) => {
-      if (e.target?.closest?.("button, [role='tab']")) {
-        setTimeout(syncCarouselToolbar, 30);
-      }
+      if (e.target?.closest?.("button, [role='tab']")) setTimeout(syncCarouselToolbar, 30);
     });
 
     syncCarouselToolbar();

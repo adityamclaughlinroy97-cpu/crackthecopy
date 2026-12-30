@@ -1,8 +1,8 @@
 /* generate-mode.js — Rewrite | Generate toggle + Quick Refine generation + AI Edit Output bar
-   for Finance (#tab-finance), Medicine (#tab-medical), and Fashion (#tab-fashion) */
+   + structured Finance live research grounding (inline Generate 4 Drafts button stays removed) */
 (() => {
-  if (window.__ctcGenerateToggleV4Mounted) return;
-  window.__ctcGenerateToggleV4Mounted = true;
+  if (window.__ctcGenerateToggleV5Mounted) return;
+  window.__ctcGenerateToggleV5Mounted = true;
 
   const DEFAULT_WORKER = "https://crackthecopy-proxy.aditya-mclaughlin-roy-97.workers.dev";
   const VERTICALS = [
@@ -39,6 +39,17 @@
       .replace(/</g, "&lt;")
       .replace(/>/g, "&gt;")
       .replace(/"/g, "&quot;");
+  }
+
+  function readFinanceParams() {
+    if (window.__ctcFinanceResearch?.readParams) {
+      return window.__ctcFinanceResearch.readParams();
+    }
+    const region = document.getElementById("fin-country")?.value || "India";
+    const activeBtn = document.querySelector("[data-fin-mode].active");
+    const mode = activeBtn?.dataset?.finMode === "add-stat" ? "add-stat" : "idea-only";
+    const statInput = mode === "add-stat" ? (document.getElementById("fin-stat-input")?.value || "").trim() : "";
+    return { financeRegion: region, financeMode: mode, financeStatInput: statInput };
   }
 
   function countSyllables(word) {
@@ -106,9 +117,7 @@
 
   function getOutputText(outBox) {
     if (!outBox) return "";
-    if (outBox.tagName === "TEXTAREA" || outBox.tagName === "INPUT") {
-      return (outBox.value || "").trim();
-    }
+    if (outBox.tagName === "TEXTAREA" || outBox.tagName === "INPUT") return (outBox.value || "").trim();
     return (outBox.innerText || outBox.textContent || "").trim();
   }
 
@@ -119,6 +128,7 @@
       outBox.dispatchEvent(new Event("input", { bubbles: true }));
       outBox.dispatchEvent(new Event("change", { bubbles: true }));
     } else {
+      outBox.classList.remove("empty");
       outBox.style.whiteSpace = "pre-wrap";
       outBox.textContent = text;
     }
@@ -129,83 +139,38 @@
     const style = document.createElement("style");
     style.id = "ctc-gen-mode-styles";
     style.textContent = `
-      .ctc-mode-bar {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: 0.65rem;
-        margin-bottom: 0.65rem;
-      }
+      .ctc-mode-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.65rem; margin-bottom: 0.65rem; }
       .ctc-mode-pill {
-        display: inline-flex;
-        padding: 3px;
-        border-radius: 9px;
+        display: inline-flex; padding: 3px; border-radius: 9px;
         border: 1px solid var(--border, rgba(128,128,160,0.35));
-        background: var(--surface-2, rgba(128,128,160,0.08));
-        gap: 3px;
+        background: var(--surface-2, rgba(128,128,160,0.08)); gap: 3px;
       }
       .ctc-mode-pill button {
-        border: none;
-        background: transparent;
-        color: var(--ink-muted, #6b7280);
-        padding: 0.32rem 0.78rem;
-        border-radius: 6px;
-        font-size: 0.82rem;
-        font-weight: 600;
-        cursor: pointer;
+        border: none; background: transparent; color: var(--ink-muted, #6b7280);
+        padding: 0.32rem 0.78rem; border-radius: 6px; font-size: 0.82rem; font-weight: 600; cursor: pointer;
       }
-      .ctc-mode-pill button.is-active {
-        background: var(--accent, #2e6f40);
-        color: #ffffff;
-      }
-      .ctc-mode-hint {
-        font-size: 0.78rem;
-        color: var(--ink-muted, #6b7280);
-      }
+      .ctc-mode-pill button.is-active { background: var(--accent, #2e6f40); color: #ffffff; }
+      .ctc-mode-hint { font-size: 0.78rem; color: var(--ink-muted, #6b7280); }
       .ctc-ai-edit-bar {
-        margin-top: 0.75rem;
-        padding: 0.75rem 0.85rem;
-        border: 1px solid var(--border, rgba(128,128,160,0.32));
-        border-radius: 10px;
+        margin-top: 0.75rem; padding: 0.75rem 0.85rem;
+        border: 1px solid var(--border, rgba(128,128,160,0.32)); border-radius: 10px;
         background: var(--surface-2, rgba(128,128,160,0.06));
-        display: flex;
-        flex-direction: column;
-        gap: 0.5rem;
+        display: flex; flex-direction: column; gap: 0.5rem;
       }
       .ctc-ai-edit-bar.hidden { display: none !important; }
-      .ctc-ai-edit-row {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: 0.5rem;
-      }
+      .ctc-ai-edit-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
       .ctc-ai-edit-input {
-        flex: 1 1 260px;
-        min-width: 200px;
-        padding: 0.5rem 0.7rem;
-        border-radius: 8px;
+        flex: 1 1 260px; min-width: 200px; padding: 0.5rem 0.7rem; border-radius: 8px;
         border: 1px solid var(--border, rgba(128,128,160,0.38));
-        background: var(--surface, #ffffff);
-        color: var(--ink, inherit);
-        font-size: 0.88rem;
-        font-family: inherit;
+        background: var(--surface, #ffffff); color: var(--ink, inherit); font-size: 0.88rem; font-family: inherit;
       }
-      .ctc-ai-edit-status {
-        font-size: 0.78rem;
-        color: var(--ink-muted, #6b7280);
-      }
+      .ctc-ai-edit-status { font-size: 0.78rem; color: var(--ink-muted, #6b7280); }
       .ctc-ai-edit-status.is-err { color: #ef4444; }
       .ctc-med-readability-bar {
-        margin-top: 0.5rem;
-        padding: 0.5rem 0.75rem;
-        border-radius: 8px;
+        margin-top: 0.5rem; padding: 0.5rem 0.75rem; border-radius: 8px;
         border: 1px solid var(--border, rgba(128,128,160,0.28));
         background: var(--surface-2, rgba(128,128,160,0.06));
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: 0.65rem;
-        font-size: 0.78rem;
+        display: flex; flex-wrap: wrap; align-items: center; gap: 0.65rem; font-size: 0.78rem;
       }
       .ctc-med-readability-bar.hidden { display: none !important; }
       .ctc-prompt-readability-muted { display: none !important; }
@@ -216,7 +181,7 @@
   function collectContextMeta(section, primaryTa, outBox) {
     const lines = [];
     section.querySelectorAll("select, input[type='text'], input[type='search']").forEach((el) => {
-      if (el === primaryTa || el === outBox || el.id === "waOptBMode" || el.id === "waOptBDraftSelect") return;
+      if (el === primaryTa || el === outBox || el.id === "waOptBMode" || el.id === "waOptBDraftSelect" || el.id === "fin-stat-input") return;
       if (el.closest(".ctc-car-controls, .ctc-car-deck, .ctc-mode-bar, .ctc-ai-edit-bar")) return;
       if (el.offsetParent === null) return;
       const val = (el.value || "").trim();
@@ -267,13 +232,15 @@
       ? (modeSel.options[modeSel.selectedIndex]?.textContent?.trim() || modeSel.value)
       : "Standard";
 
+    const finParams = vertical === "finance" ? readFinanceParams() : {};
+
     st.isRunning = true;
     const prevText = triggerBtn ? triggerBtn.textContent : "";
     if (triggerBtn) {
       triggerBtn.disabled = true;
       triggerBtn.textContent = "Generating…";
     }
-    setOutputText(st.outBox, `Generating ${vertical} copy from your prompt…`);
+    setOutputText(st.outBox, `Generating ${vertical} copy${vertical === "finance" ? " + fetching live RSS & URL context" : ""}…`);
     if (st.editStatus) {
       st.editStatus.classList.remove("is-err");
       st.editStatus.textContent = "Gemma 4 generating copy…";
@@ -288,7 +255,8 @@
           prompt: promptText,
           formatMode,
           contextMeta: collectContextMeta(st.section, st.primaryTa, st.outBox),
-          draftCount: 1
+          draftCount: 1,
+          ...finParams
         })
       });
       const data = await resp.json();
@@ -298,10 +266,16 @@
       st.editHistory = [];
       if (st.undoBtn) st.undoBtn.disabled = true;
       setOutputText(st.outBox, data.drafts[0].text);
+      if (vertical === "finance" && data.financeResearch && window.__ctcFinanceResearch?.renderEvidence) {
+        window.__ctcFinanceResearch.renderEvidence(data.financeResearch);
+      }
       updateMedicineReadability(st);
       if (st.editStatus) {
+        const fresh = data.financeResearch?.researchMeta?.dataFreshness;
         st.editStatus.classList.remove("is-err");
-        st.editStatus.textContent = "Ready · Type an edit instruction above to refine this output with AI.";
+        st.editStatus.textContent = fresh
+          ? `Ready (${fresh}) · Type an edit instruction above to refine this output with AI.`
+          : "Ready · Type an edit instruction above to refine this output with AI.";
       }
     } catch (err) {
       setOutputText(st.outBox, `Generation failed: ${err?.message || err}`);
@@ -398,7 +372,6 @@
     const primaryLabel = primaryTa.id ? section.querySelector(`label[for="${CSS.escape(primaryTa.id)}"]`) : null;
     const origLabelText = primaryLabel ? primaryLabel.textContent : "";
 
-    // 1. Rewrite | Generate toggle bar (no duplicate Generate 4 Drafts button)
     const modeBar = document.createElement("div");
     modeBar.className = "ctc-mode-bar";
     modeBar.dataset.ctcModeBar = vertical;
@@ -417,7 +390,6 @@
     const generateBtn = modeBar.querySelector('[data-mode="generate"]');
     const hintEl = modeBar.querySelector('[data-mode-hint]');
 
-    // 2. AI Edit Output bar right beneath Altered Copy Output (shown in Generate mode)
     const editBar = document.createElement("div");
     editBar.className = "ctc-ai-edit-bar hidden";
     editBar.dataset.ctcAiEditBar = vertical;
@@ -429,18 +401,14 @@
       </div>
       <div class="ctc-ai-edit-status" data-ai-edit-status>Generate copy with Quick Refine, then type any follow-up edit instruction here.</div>
     `;
-    if (outBox) {
-      outBox.insertAdjacentElement("afterend", editBar);
-    } else {
-      primaryTa.insertAdjacentElement("afterend", editBar);
-    }
+    if (outBox) outBox.insertAdjacentElement("afterend", editBar);
+    else primaryTa.insertAdjacentElement("afterend", editBar);
 
     const editInput = editBar.querySelector("[data-ai-edit-input]");
     const editBtn = editBar.querySelector("[data-ai-edit-btn]");
     const undoBtn = editBar.querySelector("[data-ai-undo-btn]");
     const editStatus = editBar.querySelector("[data-ai-edit-status]");
 
-    // 3. Medicine live readability bar under the output box
     let readabilityBar = null;
     if (vertical === "medicine" && outBox) {
       readabilityBar = document.createElement("div");
@@ -541,31 +509,25 @@
     });
   }
 
-  // Intercept Quick Refine ONLY when in Generate mode AND NOT in Carousel mode (carousel.js handles Carousel)
-  document.addEventListener(
-    "click",
-    (e) => {
-      const btn = e.target?.closest?.("button");
-      if (!btn || !/quick\s*refine/i.test((btn.textContent || "").trim())) return;
+  document.addEventListener("click", (e) => {
+    const btn = e.target?.closest?.("button");
+    if (!btn || !/quick\s*refine|run\s*ai\s*refine/i.test((btn.textContent || "").trim())) return;
+    const modeSel = document.getElementById("waOptBMode");
+    if (modeSel && modeSel.value === "carousel") return;
 
-      const modeSel = document.getElementById("waOptBMode");
-      if (modeSel && modeSel.value === "carousel") return;
-
-      for (const cfg of VERTICALS) {
-        if (btn.closest(`#${cfg.sectionId}`)) {
-          const st = stateByVertical[cfg.key];
-          if (st && st.mode === "generate") {
-            e.preventDefault();
-            e.stopImmediatePropagation();
-            e.stopPropagation();
-            runQuickRefineGenerate(cfg.key, btn);
-          }
-          return;
+    for (const cfg of VERTICALS) {
+      if (btn.closest(`#${cfg.sectionId}`)) {
+        const st = stateByVertical[cfg.key];
+        if (st && st.mode === "generate") {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          e.stopPropagation();
+          runQuickRefineGenerate(cfg.key, btn);
         }
+        return;
       }
-    },
-    true
-  );
+    }
+  }, true);
 
   function init() {
     injectStyles();
