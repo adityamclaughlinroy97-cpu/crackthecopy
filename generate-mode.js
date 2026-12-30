@@ -1,18 +1,19 @@
-/* generate-mode.js — Adds Rewrite | Generate toggle to Finance, Medicine, and Fashion.
-   - Generate mode turns the primary/left textarea into a Prompt box (including Fashion).
-   - Medicine pauses prompt-box readability scoring in Generate mode, and scores generated copy
-     automatically when copied/sent into the secondary textbox (or edited there). */
+/* generate-mode.js — Rewrite | Generate toggle for #tab-finance, #tab-medical, and #tab-fashion */
 (() => {
-  if (window.__ctcGenerateToggleMounted) return;
-  window.__ctcGenerateToggleMounted = true;
+  if (window.__ctcGenerateToggleV2Mounted) return;
+  window.__ctcGenerateToggleV2Mounted = true;
 
-  const VERTICALS = ["finance", "medicine", "fashion"];
   const DEFAULT_WORKER = "https://crackthecopy-proxy.aditya-mclaughlin-roy-97.workers.dev";
+  const VERTICALS = [
+    { key: "finance", sectionId: "tab-finance" },
+    { key: "medicine", sectionId: "tab-medical" },
+    { key: "fashion", sectionId: "tab-fashion" }
+  ];
   const stateByVertical = {};
 
   const PROMPT_PLACEHOLDERS = {
     finance: "Prompt: describe the finance post, angle, product, audience, or market insight you want generated...",
-    medicine: "Prompt: describe the medical/wellness topic, audience, and key message to generate (readability runs on the generated copy, not this prompt)...",
+    medicine: "Prompt: describe the medical/wellness topic, audience, and message to generate (readability scores the generated copy in the secondary box, not this prompt)...",
     fashion: "Prompt: describe the collection, piece, silhouette, mood, or campaign copy you want generated..."
   };
 
@@ -39,7 +40,6 @@
       .replace(/"/g, "&quot;");
   }
 
-  /* --- Self-contained Flesch-Kincaid readability calculator for Medicine secondary box --- */
   function countSyllables(word) {
     const w = word.toLowerCase().replace(/[^a-z]/g, "");
     if (!w) return 0;
@@ -55,11 +55,9 @@
     const words = raw.match(/[A-Za-z0-9']+/g) || [];
     const wordCount = words.length;
     if (!wordCount) return null;
-
     const sentences = raw.split(/[.!?]+(?:\s|$)|\n+/).map((s) => s.trim()).filter(Boolean);
     const sentenceCount = Math.max(1, sentences.length);
     const syllables = words.reduce((sum, w) => sum + countSyllables(w), 0);
-
     const wps = wordCount / sentenceCount;
     const spw = syllables / wordCount;
     const ease = Math.round(Math.max(0, Math.min(100, 206.835 - 1.015 * wps - 84.6 * spw)));
@@ -106,7 +104,6 @@
         font-size: 0.82rem;
         font-weight: 600;
         cursor: pointer;
-        transition: background 0.15s ease, color 0.15s ease;
       }
       .ctc-mode-pill button.is-active {
         background: var(--accent, #6366f1);
@@ -116,8 +113,9 @@
         font-size: 0.78rem;
         color: var(--ink-muted, #6b7280);
       }
+      .ctc-gen-run-btn.hidden { display: none !important; }
       .ctc-gen-out {
-        margin-top: 1rem;
+        margin-top: 0.9rem;
         display: flex;
         flex-direction: column;
         gap: 0.85rem;
@@ -125,7 +123,7 @@
       .ctc-gen-out.hidden { display: none !important; }
       .ctc-gen-grid {
         display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+        grid-template-columns: repeat(auto-fill, minmax(275px, 1fr));
         gap: 0.85rem;
       }
       .ctc-gen-card {
@@ -187,66 +185,15 @@
         gap: 0.45rem;
       }
       .ctc-secondary-fallback.hidden { display: none !important; }
-      .ctc-prompt-readability-muted {
-        display: none !important;
-      }
+      .ctc-prompt-readability-muted { display: none !important; }
     `;
     document.head.appendChild(style);
   }
 
-  function findSection(vertical) {
-    return (
-      document.getElementById(`tab-${vertical}`) ||
-      document.querySelector(`section[id*="${vertical}" i]`) ||
-      document.querySelector(`[data-panel="${vertical}"], [data-tab-panel="${vertical}"]`)
-    );
-  }
-
-  function findTextareas(section) {
-    const all = [...section.querySelectorAll("textarea")].filter(
-      (ta) => !ta.closest(".ctc-car-output, .ctc-gen-out, .ctc-secondary-fallback")
-    );
-    return {
-      primary: all[0] || null,
-      secondary: all[1] || null
-    };
-  }
-
-  function findGenerateControls(section) {
-    const btns = [...section.querySelectorAll("button")];
-    const genBtn =
-      btns.find((b) => /generate\s*4\s*drafts/i.test((b.textContent || "").trim())) ||
-      btns.find((b) => /^generate\b/i.test((b.textContent || "").trim()) && !/clear|copy|export|reset|stop/i.test(b.textContent || ""));
-    if (!genBtn) return null;
-
-    let row = genBtn.parentElement;
-    let dropdown = row ? [...row.querySelectorAll("select")].find((s) => !s.closest(".ctc-car-controls")) : null;
-    if (!dropdown && row?.parentElement) {
-      const parentSelects = [...row.parentElement.querySelectorAll("select")].filter((s) => !s.closest(".ctc-car-controls"));
-      if (parentSelects.length === 1) {
-        dropdown = parentSelects[0];
-        row = row.parentElement;
-      }
-    }
-    return { genBtn, row, dropdown };
-  }
-
-  function findPromptReadabilityNodes(section, primaryTa) {
-    if (!primaryTa) return [];
-    const candidates = [...section.querySelectorAll("[id*='readability' i], [class*='readability' i], [id*='flesch' i], [class*='flesch' i], [id*='grade' i], [data-readability]")];
-    return candidates.filter((el) => {
-      if (el.closest(".ctc-med-readability-bar, .ctc-secondary-fallback, .ctc-gen-out")) return false;
-      // Only mute readability meters associated with the primary input area (not a secondary output box)
-      const rel = primaryTa.compareDocumentPosition(el);
-      return Boolean(rel);
-    });
-  }
-
   function collectContextMeta(section, primaryTa, secondaryTa) {
     const lines = [];
-    const controls = section.querySelectorAll("select, input[type='text'], input[type='search']");
-    controls.forEach((el) => {
-      if (el === primaryTa || el === secondaryTa) return;
+    section.querySelectorAll("select, input[type='text'], input[type='search']").forEach((el) => {
+      if (el === primaryTa || el === secondaryTa || el.id === "waOptBMode" || el.id === "waOptBDraftSelect") return;
       if (el.closest(".ctc-car-controls, .ctc-gen-out, .ctc-mode-bar")) return;
       if (el.offsetParent === null) return;
       const val = (el.value || "").trim();
@@ -262,22 +209,11 @@
     return lines.join("\n");
   }
 
-  function detectActiveFormat(section, dropdown) {
-    if (dropdown && dropdown.value && dropdown.value !== "carousel") {
-      return dropdown.options[dropdown.selectedIndex]?.textContent?.trim() || dropdown.value;
-    }
-    const activeBtn = [...section.querySelectorAll("button")].find(
-      (b) => /hook|long[\s-]*form/i.test(b.textContent || "") && (b.classList.contains("active") || b.classList.contains("is-active") || b.getAttribute("aria-pressed") === "true")
-    );
-    return activeBtn ? activeBtn.textContent.trim() : "Standard";
-  }
-
   function updateMedicineReadability(st) {
     if (st.vertical !== "medicine" || !st.readabilityBar || !st.secondaryTa) return;
-    const text = st.secondaryTa.value || "";
-    const stats = computeReadability(text);
+    const stats = computeReadability(st.secondaryTa.value || "");
     if (!stats) {
-      st.readabilityBar.innerHTML = `<span style="color:var(--ink-muted);">Secondary Box Readability: send or paste generated medical copy here to score it.</span>`;
+      st.readabilityBar.innerHTML = `<span style="color:var(--ink-muted);">Secondary Box Readability: click "Copy &amp; Send to Secondary Box" on a generated draft to score it.</span>`;
       return;
     }
     st.readabilityBar.innerHTML = `
@@ -289,11 +225,17 @@
     `;
   }
 
-  async function copyAndSendToSecondary(st, text, btn) {
+  async function copyOnly(text, btn) {
     try {
       await navigator.clipboard.writeText(text);
+      const prev = btn.textContent;
+      btn.textContent = "Copied";
+      setTimeout(() => { btn.textContent = prev; }, 1200);
     } catch (_) {}
+  }
 
+  async function copyAndSendToSecondary(st, text, btn) {
+    try { await navigator.clipboard.writeText(text); } catch (_) {}
     if (st.secondaryWrap) st.secondaryWrap.classList.remove("hidden");
     if (st.secondaryTa) {
       st.secondaryTa.value = text;
@@ -305,7 +247,6 @@
       }
       st.secondaryTa.scrollIntoView({ behavior: "smooth", block: "nearest" });
     }
-
     if (btn) {
       const prev = btn.textContent;
       btn.textContent = "Copied & Sent";
@@ -313,21 +254,12 @@
     }
   }
 
-  async function copyOnly(text, btn) {
-    try {
-      await navigator.clipboard.writeText(text);
-      const prev = btn.textContent;
-      btn.textContent = "Copied";
-      setTimeout(() => { btn.textContent = prev; }, 1200);
-    } catch (_) {}
-  }
-
   function renderDrafts(st, drafts) {
     const sendLabel = st.vertical === "medicine"
       ? "Copy & Send to Secondary Box (Score)"
       : "Copy & Send to Secondary Box";
 
-    const cards = drafts.map((d, idx) => `
+    st.outputEl.innerHTML = `<div class="ctc-gen-grid">${drafts.map((d, idx) => `
       <div class="ctc-gen-card">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:0.4rem;">
           <span class="badge badge-rec">${esc(d.angle || `Draft ${idx + 1}`)}</span>
@@ -339,9 +271,7 @@
           <button type="button" class="btn btn-primary btn-sm" data-gen-send="${idx}">${sendLabel}</button>
         </div>
       </div>
-    `).join("");
-
-    st.outputEl.innerHTML = `<div class="ctc-gen-grid">${cards}</div>`;
+    `).join("")}</div>`;
 
     st.outputEl.querySelectorAll("[data-gen-copy]").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -349,7 +279,6 @@
         if (d) copyOnly(d.text, btn);
       });
     });
-
     st.outputEl.querySelectorAll("[data-gen-send]").forEach((btn) => {
       btn.addEventListener("click", () => {
         const d = drafts[Number(btn.dataset.genSend)];
@@ -366,16 +295,19 @@
     st.outputEl.classList.remove("hidden");
 
     if (!promptText) {
-      st.outputEl.innerHTML = `<div class="ctc-gen-status is-err">Enter a prompt in the box above before generating.</div>`;
+      st.outputEl.innerHTML = `<div class="ctc-gen-status is-err">Enter a prompt above before generating copy.</div>`;
       st.primaryTa?.focus();
       return;
     }
 
-    const formatMode = detectActiveFormat(st.section, st.dropdown);
-    const contextMeta = collectContextMeta(st.section, st.primaryTa, st.secondaryTa);
+    const modeSel = document.getElementById("waOptBMode");
+    const formatMode = modeSel && modeSel.value !== "carousel"
+      ? (modeSel.options[modeSel.selectedIndex]?.textContent?.trim() || modeSel.value)
+      : "Standard";
 
     st.isRunning = true;
-    st.genBtn.disabled = true;
+    st.runBtn.disabled = true;
+    st.runBtn.textContent = "Generating…";
     st.outputEl.innerHTML = `<div class="ctc-gen-status">Gemma 4 generating 4 fresh ${esc(vertical)} drafts from your prompt…</div>`;
 
     try {
@@ -386,7 +318,7 @@
           vertical,
           prompt: promptText,
           formatMode,
-          contextMeta,
+          contextMeta: collectContextMeta(st.section, st.primaryTa, st.secondaryTa),
           draftCount: 4
         })
       });
@@ -399,25 +331,26 @@
       st.outputEl.innerHTML = `<div class="ctc-gen-status is-err">Generation failed: ${esc(err?.message || err)}</div>`;
     } finally {
       st.isRunning = false;
-      st.genBtn.disabled = false;
+      st.runBtn.disabled = false;
+      st.runBtn.textContent = "Generate 4 Drafts";
     }
   }
 
-  function wireVertical(vertical) {
-    const section = findSection(vertical);
-    if (!section) return;
-    if (section.querySelector(`[data-ctc-mode-bar="${vertical}"]`)) return;
+  function wireVertical({ key: vertical, sectionId }) {
+    const section = document.getElementById(sectionId);
+    if (!section || section.querySelector(`[data-ctc-mode-bar="${vertical}"]`)) return;
 
-    const { primary: primaryTa, secondary: existingSecondaryTa } = findTextareas(section);
-    const genControls = findGenerateControls(section);
-    if (!primaryTa || !genControls) return;
+    const textareas = [...section.querySelectorAll("textarea")].filter(
+      (ta) => !ta.closest(".ctc-car-output, .ctc-gen-out, .ctc-secondary-fallback")
+    );
+    const primaryTa = textareas[0];
+    if (!primaryTa) return;
+    let secondaryTa = textareas[1] || null;
 
-    const { genBtn, row, dropdown } = genControls;
     const origPlaceholder = primaryTa.placeholder || "";
     const primaryLabel = primaryTa.id ? section.querySelector(`label[for="${CSS.escape(primaryTa.id)}"]`) : null;
     const origLabelText = primaryLabel ? primaryLabel.textContent : "";
 
-    // 1. Mount Rewrite | Generate toggle right above the primary/left textarea
     const modeBar = document.createElement("div");
     modeBar.className = "ctc-mode-bar";
     modeBar.dataset.ctcModeBar = vertical;
@@ -426,6 +359,7 @@
         <button type="button" data-mode="rewrite" class="is-active" aria-pressed="true">Rewrite</button>
         <button type="button" data-mode="generate" aria-pressed="false">Generate</button>
       </div>
+      <button type="button" class="btn btn-primary btn-sm ctc-gen-run-btn hidden" data-ctc-gen-run>Generate 4 Drafts</button>
       <span class="ctc-mode-hint" data-mode-hint>Rewrite mode: paste draft copy to refine.</span>
     `;
 
@@ -434,18 +368,15 @@
 
     const rewriteBtn = modeBar.querySelector('[data-mode="rewrite"]');
     const generateBtn = modeBar.querySelector('[data-mode="generate"]');
+    const runBtn = modeBar.querySelector('[data-ctc-gen-run]');
     const hintEl = modeBar.querySelector('[data-mode-hint]');
 
-    // 2. Output container for Generate mode drafts
     const outputEl = document.createElement("div");
     outputEl.id = `ctc-gen-out-${vertical}`;
     outputEl.className = "ctc-gen-out hidden";
-    row.insertAdjacentElement("afterend", outputEl);
+    primaryTa.insertAdjacentElement("afterend", outputEl);
 
-    // 3. Secondary textbox: reuse existing secondary textarea if present, else add a clean secondary box
-    let secondaryTa = existingSecondaryTa;
     let secondaryWrap = null;
-
     if (!secondaryTa) {
       secondaryWrap = document.createElement("div");
       secondaryWrap.className = "ctc-secondary-fallback hidden";
@@ -458,20 +389,22 @@
       `;
       outputEl.insertAdjacentElement("afterend", secondaryWrap);
       secondaryTa = secondaryWrap.querySelector("textarea");
-      secondaryWrap.querySelector("[data-sec-copy]")?.addEventListener("click", (e) => {
-        copyOnly(secondaryTa.value || "", e.currentTarget);
-      });
+      secondaryWrap.querySelector("[data-sec-copy]")?.addEventListener("click", (e) => copyOnly(secondaryTa.value || "", e.currentTarget));
     }
 
-    // 4. Medicine live readability bar bound to the secondary textarea
     let readabilityBar = null;
     if (vertical === "medicine" && secondaryTa) {
       readabilityBar = document.createElement("div");
       readabilityBar.className = "ctc-med-readability-bar hidden";
       secondaryTa.insertAdjacentElement("afterend", readabilityBar);
+      secondaryTa.addEventListener("input", () => updateMedicineReadability(st));
     }
 
-    const promptReadabilityNodes = vertical === "medicine" ? findPromptReadabilityNodes(section, primaryTa) : [];
+    const promptReadabilityNodes = vertical === "medicine"
+      ? [...section.querySelectorAll("[id*='readability' i], [class*='readability' i], [id*='flesch' i], [class*='flesch' i], [id*='grade' i], [data-readability]")].filter(
+          (el) => !el.closest(".ctc-med-readability-bar, .ctc-secondary-fallback, .ctc-gen-out")
+        )
+      : [];
 
     const st = {
       vertical,
@@ -484,45 +417,31 @@
       readabilityBar,
       promptReadabilityNodes,
       outputEl,
-      genBtn,
-      dropdown
+      runBtn
     };
     stateByVertical[vertical] = st;
 
-    if (vertical === "medicine" && secondaryTa) {
-      secondaryTa.addEventListener("input", () => updateMedicineReadability(st));
-    }
-
-    // In Medicine Generate mode, stop native prompt-input readability listeners from firing on the prompt box
     if (vertical === "medicine") {
-      primaryTa.addEventListener(
-        "input",
-        (e) => {
-          if (st.mode === "generate") {
-            e.stopImmediatePropagation();
-          }
-        },
-        true
-      );
+      primaryTa.addEventListener("input", (e) => {
+        if (st.mode === "generate") e.stopImmediatePropagation();
+      }, true);
     }
 
     function applyMode(nextMode) {
       st.mode = nextMode;
       const isGen = nextMode === "generate";
-
       rewriteBtn.classList.toggle("is-active", !isGen);
       rewriteBtn.setAttribute("aria-pressed", String(!isGen));
       generateBtn.classList.toggle("is-active", isGen);
       generateBtn.setAttribute("aria-pressed", String(isGen));
+      runBtn.classList.toggle("hidden", !isGen);
 
       if (isGen) {
         primaryTa.placeholder = PROMPT_PLACEHOLDERS[vertical] || "Enter your prompt...";
-        if (primaryLabel) {
-          primaryLabel.textContent = vertical === "fashion" ? "Fashion Prompt (Generate Mode)" : `${vertical[0].toUpperCase() + vertical.slice(1)} Prompt (Generate Mode)`;
-        }
+        if (primaryLabel) primaryLabel.textContent = `${vertical[0].toUpperCase() + vertical.slice(1)} Prompt (Generate Mode)`;
         hintEl.textContent = vertical === "medicine"
-          ? "Generate mode: prompt box only (readability scores the generated copy in the secondary box)."
-          : "Generate mode: write a prompt to generate fresh copy.";
+          ? "Generate mode: prompt box only (readability scores generated copy in the secondary box)."
+          : "Generate mode: enter a prompt to generate fresh copy.";
         if (vertical === "medicine") {
           st.promptReadabilityNodes.forEach((n) => n.classList.add("ctc-prompt-readability-muted"));
           if (st.readabilityBar) {
@@ -539,7 +458,6 @@
         if (vertical === "medicine") {
           st.promptReadabilityNodes.forEach((n) => n.classList.remove("ctc-prompt-readability-muted"));
           if (st.readabilityBar) st.readabilityBar.classList.add("hidden");
-          // Re-trigger native readability check on the input box when returning to Rewrite mode
           primaryTa.dispatchEvent(new Event("input", { bubbles: true }));
         }
       }
@@ -547,29 +465,13 @@
 
     rewriteBtn.addEventListener("click", () => applyMode("rewrite"));
     generateBtn.addEventListener("click", () => applyMode("generate"));
-
-    // Capture-phase Generate button intercept ONLY when in Generate mode AND not in Carousel dropdown mode
-    genBtn.addEventListener(
-      "click",
-      (e) => {
-        if (st.mode !== "generate") return;
-        if (dropdown && dropdown.value === "carousel") return;
-        e.preventDefault();
-        e.stopImmediatePropagation();
-        runGenerate(vertical);
-      },
-      true
-    );
+    runBtn.addEventListener("click", () => runGenerate(vertical));
   }
 
   function init() {
     injectStyles();
-    VERTICALS.forEach((v) => {
-      try {
-        wireVertical(v);
-      } catch (err) {
-        console.warn(`[generate-mode.js] Failed to wire ${v}:`, err);
-      }
+    VERTICALS.forEach((cfg) => {
+      try { wireVertical(cfg); } catch (err) { console.warn(`[generate-mode.js] ${cfg.key}:`, err); }
     });
   }
 
