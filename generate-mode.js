@@ -359,7 +359,6 @@
         <button type="button" data-mode="rewrite" class="is-active" aria-pressed="true">Rewrite</button>
         <button type="button" data-mode="generate" aria-pressed="false">Generate</button>
       </div>
-      <button type="button" class="btn btn-primary btn-sm ctc-gen-run-btn hidden" data-ctc-gen-run>Generate 4 Drafts</button>
       <span class="ctc-mode-hint" data-mode-hint>Rewrite mode: paste draft copy to refine.</span>
     `;
 
@@ -434,7 +433,7 @@
       rewriteBtn.setAttribute("aria-pressed", String(!isGen));
       generateBtn.classList.toggle("is-active", isGen);
       generateBtn.setAttribute("aria-pressed", String(isGen));
-      runBtn.classList.toggle("hidden", !isGen);
+      runBtn?.classList.toggle("hidden", !isGen);
 
       if (isGen) {
         primaryTa.placeholder = PROMPT_PLACEHOLDERS[vertical] || "Enter your prompt...";
@@ -465,7 +464,7 @@
 
     rewriteBtn.addEventListener("click", () => applyMode("rewrite"));
     generateBtn.addEventListener("click", () => applyMode("generate"));
-    runBtn.addEventListener("click", () => runGenerate(vertical));
+    runBtn?.addEventListener("click", () => runGenerate(vertical));
   }
 
   function init() {
