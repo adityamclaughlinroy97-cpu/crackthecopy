@@ -373,7 +373,6 @@
           ${researchBadgeHtml}
         </div>
         <div style="display:flex;gap:0.45rem;flex-wrap:wrap;">
-          <button type="button" class="btn btn-outline btn-sm" data-car-copy-all>Copy Full Carousel</button>
           <button type="button" class="btn btn-outline btn-sm" data-car-export-md>Export .md</button>
         </div>
       </div>
@@ -388,7 +387,6 @@
         copyText(s.headline ? `${s.headline}\n${s.body}` : s.body, btn);
       });
     });
-    host.querySelector("[data-car-copy-all]")?.addEventListener("click", (e) => copyText(buildMarkdown(data), e.currentTarget));
     host.querySelector("[data-car-export-md]")?.addEventListener("click", () => {
       const blob = new Blob([buildMarkdown(data)], { type: "text/markdown;charset=utf-8" });
       const url = URL.createObjectURL(blob);
@@ -711,4 +709,104 @@
   } else {
     init();
   }
+})();
+
+/* Global Copy to Clipboard & Click-to-Copy override — always copies live rendered output */
+(() => {
+  if (window.__ctcCopyFixV1) return;
+  window.__ctcCopyFixV1 = true;
+
+  function readLiveText(el) {
+    if (!el) return { text: "", isEmpty: true };
+    const isField = el.tagName === "TEXTAREA" || el.tagName === "INPUT";
+    const raw = isField ? (el.value || "") : (el.innerText || el.textContent || "");
+    const trimmed = raw.replace(/\r\n/g, "\n").trim();
+    const placeholder = (el.getAttribute("data-placeholder") || "").replace(/\r\n/g, "\n").trim();
+    const isEmpty = !trimmed || (placeholder ? trimmed === placeholder : el.classList.contains("empty"));
+    return { text: isEmpty ? "" : trimmed, isEmpty };
+  }
+
+  function isOutputTarget(el) {
+    if (!el) return false;
+    return el.matches(
+      ".ai-readonly-box, textarea, input[type='text'], input:not([type]), [id$='-output'], [id$='-out']"
+    );
+  }
+
+  async function writeClipboard(text) {
+    if (navigator.clipboard && window.isSecureContext) {
+      try {
+        await navigator.clipboard.writeText(text);
+        return true;
+      } catch (_) {}
+    }
+    try {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.setAttribute("readonly", "");
+      ta.style.cssText = "position:fixed;top:-9999px;left:-9999px;opacity:0;";
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      ta.setSelectionRange(0, text.length);
+      const ok = document.execCommand("copy");
+      ta.remove();
+      return ok;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function flashBtn(btn, label) {
+    if (!btn) return;
+    if (!btn.dataset.ctcOrigLabel) btn.dataset.ctcOrigLabel = btn.textContent;
+    btn.textContent = label;
+    clearTimeout(btn.__ctcFlashTimer);
+    btn.__ctcFlashTimer = setTimeout(() => {
+      btn.textContent = btn.dataset.ctcOrigLabel || "Copy to Clipboard";
+    }, 1300);
+  }
+
+  function flashBox(el) {
+    const prev = el.style.outline;
+    el.style.outline = "2px solid var(--accent, #2e6f40)";
+    setTimeout(() => { el.style.outline = prev; }, 450);
+  }
+
+  document.addEventListener("click", (e) => {
+    const copyBtn = e.target?.closest?.(".copy-target-btn");
+    if (copyBtn) {
+      const targetId = copyBtn.getAttribute("data-copy-id") || copyBtn.dataset.copyId;
+      const target = targetId ? document.getElementById(targetId) : null;
+      if (!target || !isOutputTarget(target)) return;
+
+      const { text, isEmpty } = readLiveText(target);
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      e.stopPropagation();
+
+      if (isEmpty) {
+        flashBtn(copyBtn, "Nothing to copy");
+        return;
+      }
+      writeClipboard(text).then((ok) => flashBtn(copyBtn, ok ? "Copied" : "Copy failed"));
+      return;
+    }
+
+    const box = e.target?.closest?.(".ai-readonly-box");
+    if (box) {
+      const sel = window.getSelection();
+      if (sel && sel.toString().length > 0 && box.contains(sel.anchorNode)) return;
+
+      const { text, isEmpty } = readLiveText(box);
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      e.stopPropagation();
+
+      if (isEmpty) return;
+      writeClipboard(text).then((ok) => {
+        if (ok) flashBox(box);
+      });
+    }
+  }, true);
 })();
