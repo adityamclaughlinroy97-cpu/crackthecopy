@@ -139,6 +139,7 @@
     isRunning: false,
     editHistory: [],
     recommendedStats: [],
+    stagedRssStat: null,
     feedFreshness: "",
     lastSpec: null,
     draftsByFormat: {
@@ -457,6 +458,7 @@
       .ctc-stat-text { font-size: 0.84rem; font-weight: 600; line-height: 1.4; margin: 0 0 0.2rem 0; }
       .ctc-stat-meta { font-size: 0.74rem; color: var(--ink-muted, #6b7280); display: flex; flex-wrap: wrap; gap: 0.45rem; align-items: center; }
       .ctc-stat-meta a { color: var(--accent, #2e6f40); font-weight: 600; }
+      .ctc-stat-card.is-staged { border-color: var(--accent, #2e6f40); background: rgba(46,111,64,0.08); }
     `;
     document.head.appendChild(style);
   }
@@ -823,8 +825,38 @@
     });
   }
 
+  function stageRssStatIntoBox(picked, kind, cardEl) {
+    if (!picked || !peCustomStatInput) return;
+    const sourceLabel = [picked.source, picked.pubDate].filter(Boolean).join(", ");
+    const statBody = String(picked.stat || picked.title || "").trim();
+    const validUrl = /^https?:\/\//i.test(picked.url || "") ? picked.url.trim() : "";
+
+    let boxValue = "";
+    if (kind === "link" && validUrl) {
+      boxValue = validUrl;
+      state.stagedRssStat = { url: validUrl, source: sourceLabel, kind: "link" };
+    } else {
+      boxValue = sourceLabel ? `${statBody} (Source: ${sourceLabel})` : statBody;
+      state.stagedRssStat = { url: validUrl, source: sourceLabel, kind: "stat" };
+    }
+
+    peCustomStatInput.value = boxValue;
+    peCustomStatInput.focus();
+    peCustomStatInput.scrollIntoView({ behavior: "smooth", block: "center" });
+
+    if (peStatsList) {
+      peStatsList.querySelectorAll(".ctc-stat-card").forEach((el) => el.classList.remove("is-staged"));
+      if (cardEl) cardEl.classList.add("is-staged");
+    }
+    if (peStatsStatus) {
+      peStatsStatus.classList.remove("is-err");
+      peStatsStatus.textContent = 'Loaded into the box below — edit if needed, then click "Improve Copy with Stat" to update your copy.';
+    }
+  }
+
   function renderRecommendedStats(stats, freshness) {
     state.recommendedStats = Array.isArray(stats) ? stats : [];
+    state.stagedRssStat = null;
     state.feedFreshness = freshness || "";
     if (!peStatsPanel || !peStatsList) return;
 
@@ -840,7 +872,7 @@
     }
 
     peStatsList.innerHTML = state.recommendedStats.map((st, idx) => `
-      <div class="ctc-stat-card">
+      <div class="ctc-stat-card" data-ctc-stat-card="${idx}">
         <div class="ctc-stat-copy">
           <p class="ctc-stat-text">${esc(st.stat || st.title)}</p>
           <div class="ctc-stat-meta">
@@ -849,21 +881,28 @@
             ${st.url ? `<a href="${esc(st.url)}" target="_blank" rel="noopener noreferrer">Open source ↗</a>` : ""}
           </div>
         </div>
-        <button type="button" class="btn btn-outline btn-sm" data-ctc-apply-rss="${idx}">Incorporate Stat</button>
+        <div style="display:flex;gap:0.35rem;flex-wrap:wrap;flex-shrink:0;">
+          <button type="button" class="btn btn-outline btn-sm" data-ctc-feed-stat="${idx}">Use Stat</button>
+          ${st.url ? `<button type="button" class="btn btn-outline btn-sm" data-ctc-feed-link="${idx}">Use Link</button>` : ""}
+        </div>
       </div>
     `).join("");
 
-    peStatsList.querySelectorAll("[data-ctc-apply-rss]").forEach((btn) => {
+    peStatsList.querySelectorAll("[data-ctc-feed-stat]").forEach((btn) => {
       btn.addEventListener("click", () => {
-        const picked = state.recommendedStats[Number(btn.dataset.ctcApplyRss)];
-        if (picked) {
-          applyStatToCurrentOutput({
-            statText: picked.stat || picked.title,
-            statUrl: picked.url || "",
-            statSource: [picked.source, picked.pubDate].filter(Boolean).join(", "),
-            triggerBtn: btn
-          });
-        }
+        const idx = Number(btn.dataset.ctcFeedStat);
+        const picked = state.recommendedStats[idx];
+        const card = peStatsList.querySelector(`[data-ctc-stat-card="${idx}"]`);
+        stageRssStatIntoBox(picked, "stat", card);
+      });
+    });
+
+    peStatsList.querySelectorAll("[data-ctc-feed-link]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const idx = Number(btn.dataset.ctcFeedLink);
+        const picked = state.recommendedStats[idx];
+        const card = peStatsList.querySelector(`[data-ctc-stat-card="${idx}"]`);
+        stageRssStatIntoBox(picked, "link", card);
       });
     });
   }
@@ -1206,6 +1245,8 @@
       }
 
       if (peCustomStatInput && triggerBtn === peCustomStatBtn) peCustomStatInput.value = "";
+      state.stagedRssStat = null;
+      peStatsList?.querySelectorAll(".ctc-stat-card").forEach((el) => el.classList.remove("is-staged"));
       if (peStatsStatus) {
         peStatsStatus.classList.remove("is-err");
         const fetchNote = data.urlFetchNote ? ` (${data.urlFetchNote})` : "";
@@ -1485,9 +1526,22 @@
     peCustomStatBtn = document.getElementById("ctc-pe-custom-stat-btn");
     peStatsStatus = document.getElementById("ctc-pe-stats-status");
 
+    peCustomStatInput.addEventListener("input", () => {
+      if (!peCustomStatInput.value.trim()) {
+        state.stagedRssStat = null;
+        peStatsList?.querySelectorAll(".ctc-stat-card").forEach((el) => el.classList.remove("is-staged"));
+      }
+    });
+
     peCustomStatBtn.addEventListener("click", () => {
+      const val = (peCustomStatInput.value || "").trim();
+      const inlineUrl = val.match(/https?:\/\/[^\s)>"']+/i)?.[0] || "";
+      const staged = state.stagedRssStat;
+      const useStaged = Boolean(staged && (!inlineUrl || inlineUrl === staged.url));
       applyStatToCurrentOutput({
-        statText: (peCustomStatInput.value || "").trim(),
+        statText: val,
+        statUrl: useStaged ? (staged.url || "") : "",
+        statSource: useStaged ? (staged.source || "") : "",
         triggerBtn: peCustomStatBtn
       });
     });
