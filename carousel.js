@@ -32,6 +32,7 @@
   let nativeSeedDisabled = true;
   let nativeDraftSelectDisabled = true;
   let nativeDraftOptionsHtml = "";
+  let wasCarouselMode = false;
 
   let modeSelect, seedBtn, draftSelect, statusEl, controls, slidesInput, hookCharsInput, textCharsInput, splitEl;
 
@@ -413,6 +414,28 @@
     draftSelect.disabled = false;
   }
 
+  function snapshotNativeToolbar() {
+    origSeedText = seedBtn.textContent || "Generate 4 Drafts";
+    origSeedTitle = seedBtn.title || "";
+    origStatusText = statusEl ? statusEl.textContent : "";
+    nativeSeedDisabled = seedBtn.disabled;
+    if (draftSelect) {
+      nativeDraftSelectDisabled = draftSelect.disabled;
+      nativeDraftOptionsHtml = draftSelect.innerHTML;
+    }
+  }
+
+  function restoreNativeToolbar() {
+    seedBtn.textContent = origSeedText;
+    seedBtn.title = origSeedTitle;
+    seedBtn.disabled = nativeSeedDisabled;
+    if (draftSelect) {
+      if (nativeDraftOptionsHtml) draftSelect.innerHTML = nativeDraftOptionsHtml;
+      draftSelect.disabled = nativeDraftSelectDisabled;
+    }
+    if (statusEl) statusEl.textContent = origStatusText;
+  }
+
   function syncCarouselToolbar() {
     if (!modeSelect || !seedBtn) return;
     const isCar = modeSelect.value === "carousel";
@@ -424,6 +447,10 @@
     });
 
     if (isCar) {
+      if (!wasCarouselMode) {
+        snapshotNativeToolbar();
+        wasCarouselMode = true;
+      }
       const bucket = activeTab ? draftsByVertical[activeTab.vertical] : null;
       const hasFirstDraft = Boolean(bucket && bucket.list.length > 0);
       seedBtn.textContent = origSeedText;
@@ -443,15 +470,10 @@
           ? `Carousel ready (${bucket.list.length} draft${bucket.list.length > 1 ? "s" : ""}) · Click "Generate 4 Drafts" for 4 variations`
           : "Carousel mode · Enter Slides, Hook:, Text: and click Quick Refine first";
       }
-    } else {
-      seedBtn.textContent = origSeedText;
-      seedBtn.title = origSeedTitle;
-      seedBtn.disabled = nativeSeedDisabled;
-      if (draftSelect) {
-        if (nativeDraftOptionsHtml) draftSelect.innerHTML = nativeDraftOptionsHtml;
-        draftSelect.disabled = nativeDraftSelectDisabled;
-      }
-      if (statusEl) statusEl.textContent = origStatusText;
+    } else if (wasCarouselMode) {
+      // Only restore when actively leaving Carousel mode — never clobber Rewrite/Generate runs
+      wasCarouselMode = false;
+      restoreNativeToolbar();
     }
   }
 
@@ -648,7 +670,6 @@
     seedObs.observe(seedBtn, { attributes: true, attributeFilter: ["disabled"] });
 
     modeSelect.addEventListener("change", () => {
-      if (modeSelect.value !== "carousel" && draftSelect) nativeDraftSelectDisabled = draftSelect.disabled;
       syncCarouselToolbar();
     });
 

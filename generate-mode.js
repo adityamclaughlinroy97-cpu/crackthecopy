@@ -1,14 +1,20 @@
-/* generate-mode.js — Rewrite | Generate toggle + Quick Refine generation + AI Edit Output bar
-   + structured Finance live research grounding (inline Generate 4 Drafts button stays removed) */
+/* generate-mode.js — Rewrite | Generate toggle + Quick Refine + Generate 4 Drafts (Long-Form & 7 Hooks)
+   + AI Edit Output bar + Undo + structured Finance live research grounding */
 (() => {
-  if (window.__ctcGenerateToggleV5Mounted) return;
-  window.__ctcGenerateToggleV5Mounted = true;
+  if (window.__ctcGenerateToggleV6Mounted) return;
+  window.__ctcGenerateToggleV6Mounted = true;
 
   const DEFAULT_WORKER = "https://crackthecopy-proxy.aditya-mclaughlin-roy-97.workers.dev";
   const VERTICALS = [
     { key: "finance", sectionId: "tab-finance" },
     { key: "medicine", sectionId: "tab-medical" },
     { key: "fashion", sectionId: "tab-fashion" }
+  ];
+  const VARIATION_ANGLES = [
+    { label: "Draft 2 · Contrarian", directive: "Open with a sharp contrarian or myth-busting angle and prove it cleanly." },
+    { label: "Draft 3 · Story / Scenario", directive: "Anchor the piece in a relatable real-world scenario before landing the core takeaway." },
+    { label: "Draft 4 · Principle Breakdown", directive: "Frame the message around one crisp foundational principle unpacked with concrete clarity." },
+    { label: "Draft 5 · Direct Playbook", directive: "Lead with a direct practical hook and give immediately usable steps or takeaways." }
   ];
   const stateByVertical = {};
 
@@ -50,6 +56,22 @@
     const mode = activeBtn?.dataset?.finMode === "add-stat" ? "add-stat" : "idea-only";
     const statInput = mode === "add-stat" ? (document.getElementById("fin-stat-input")?.value || "").trim() : "";
     return { financeRegion: region, financeMode: mode, financeStatInput: statInput };
+  }
+
+  function getActiveVerticalState() {
+    for (const cfg of VERTICALS) {
+      const el = document.getElementById(cfg.sectionId);
+      if (el && !el.classList.contains("hidden") && el.offsetParent !== null) {
+        return stateByVertical[cfg.key] || null;
+      }
+    }
+    for (const cfg of VERTICALS) {
+      const el = document.getElementById(cfg.sectionId);
+      if (el && !el.classList.contains("hidden")) {
+        return stateByVertical[cfg.key] || null;
+      }
+    }
+    return null;
   }
 
   function countSyllables(word) {
@@ -197,6 +219,36 @@
     return lines.join("\n");
   }
 
+  function syncOptBForGen(st) {
+    const modeSel = document.getElementById("waOptBMode");
+    if (modeSel && modeSel.value === "carousel") return;
+    const seedBtn = document.getElementById("waOptBSeedBtn");
+    const draftSel = document.getElementById("waOptBDraftSelect");
+    const statusEl = document.getElementById("waOptBStatus");
+    if (!st || !st.ownsOptB) return;
+
+    if (draftSel) {
+      if (st.genDrafts.length) {
+        draftSel.innerHTML = st.genDrafts
+          .map((d, i) => `<option value="${i}">${esc(d.label || `Draft ${i + 1}`)}</option>`)
+          .join("");
+        draftSel.value = String(st.selectedDraftIdx);
+        draftSel.disabled = false;
+      } else {
+        draftSel.innerHTML = `<option value="">Run Quick Refine first</option>`;
+        draftSel.disabled = true;
+      }
+    }
+    if (seedBtn) {
+      seedBtn.disabled = st.isRunning || !st.lastGenSpec;
+    }
+    if (statusEl && !st.isRunning && st.genDrafts.length) {
+      statusEl.textContent = st.genDrafts.length > 1
+        ? `${st.genDrafts.length} drafts ready in dropdown (Generate Mode)`
+        : 'Draft 1 ready · Click "Generate 4 Drafts" for 4 variations';
+    }
+  }
+
   function updateMedicineReadability(st) {
     if (st.vertical !== "medicine" || !st.readabilityBar || !st.outBox) return;
     const stats = computeReadability(getOutputText(st.outBox));
@@ -228,10 +280,11 @@
     }
 
     const modeSel = document.getElementById("waOptBMode");
+    const modeValue = modeSel?.value || "long";
     const formatMode = modeSel
-      ? (modeSel.options[modeSel.selectedIndex]?.textContent?.trim() || modeSel.value)
-      : "Standard";
-
+      ? (modeSel.options[modeSel.selectedIndex]?.textContent?.trim() || modeValue)
+      : "Long-Form Editorial";
+    const contextMeta = collectContextMeta(st.section, st.primaryTa, st.outBox);
     const finParams = vertical === "finance" ? readFinanceParams() : {};
 
     st.isRunning = true;
@@ -240,7 +293,12 @@
       triggerBtn.disabled = true;
       triggerBtn.textContent = "Generating…";
     }
-    setOutputText(st.outBox, `Generating ${vertical} copy${vertical === "finance" ? " + fetching live RSS & URL context" : ""}…`);
+    const seedBtn = document.getElementById("waOptBSeedBtn");
+    const statusEl = document.getElementById("waOptBStatus");
+    if (seedBtn) seedBtn.disabled = true;
+    if (statusEl) statusEl.textContent = `Generating Draft 1 (${formatMode})…`;
+
+    setOutputText(st.outBox, `Generating ${vertical} copy${vertical === "finance" ? " + fetching live feeds & URL context" : ""}…`);
     if (st.editStatus) {
       st.editStatus.classList.remove("is-err");
       st.editStatus.textContent = "Gemma 4 generating copy…";
@@ -254,7 +312,7 @@
           vertical,
           prompt: promptText,
           formatMode,
-          contextMeta: collectContextMeta(st.section, st.primaryTa, st.outBox),
+          contextMeta,
           draftCount: 1,
           ...finParams
         })
@@ -263,9 +321,15 @@
       if (!resp.ok || !data?.ok || !Array.isArray(data.drafts) || !data.drafts[0]?.text) {
         throw new Error(data?.error || `HTTP ${resp.status}`);
       }
+      const firstText = data.drafts[0].text;
       st.editHistory = [];
       if (st.undoBtn) st.undoBtn.disabled = true;
-      setOutputText(st.outBox, data.drafts[0].text);
+      st.ownsOptB = true;
+      st.lastGenSpec = { prompt: promptText, formatMode, modeValue, contextMeta, finParams };
+      st.genDrafts = [{ label: "Draft 1 (Quick Refine)", text: firstText }];
+      st.selectedDraftIdx = 0;
+
+      setOutputText(st.outBox, firstText);
       if (vertical === "finance" && data.financeResearch && window.__ctcFinanceResearch?.renderEvidence) {
         window.__ctcFinanceResearch.renderEvidence(data.financeResearch);
       }
@@ -274,8 +338,8 @@
         const fresh = data.financeResearch?.researchMeta?.dataFreshness;
         st.editStatus.classList.remove("is-err");
         st.editStatus.textContent = fresh
-          ? `Ready (${fresh}) · Type an edit instruction above to refine this output with AI.`
-          : "Ready · Type an edit instruction above to refine this output with AI.";
+          ? `Ready (${fresh}) · Edit below with AI or click Generate 4 Drafts above.`
+          : "Ready · Edit below with AI or click Generate 4 Drafts above.";
       }
     } catch (err) {
       setOutputText(st.outBox, `Generation failed: ${err?.message || err}`);
@@ -283,12 +347,98 @@
         st.editStatus.classList.add("is-err");
         st.editStatus.textContent = `Generation failed: ${err?.message || err}`;
       }
+      if (statusEl) statusEl.textContent = "Generation failed";
     } finally {
       st.isRunning = false;
       if (triggerBtn) {
         triggerBtn.disabled = false;
         triggerBtn.textContent = prevText;
       }
+      syncOptBForGen(st);
+    }
+  }
+
+  async function runGenerate4InGenMode(vertical) {
+    const st = stateByVertical[vertical];
+    if (!st || st.isRunning || !st.lastGenSpec) return;
+
+    const modeSel = document.getElementById("waOptBMode");
+    const formatMode = modeSel
+      ? (modeSel.options[modeSel.selectedIndex]?.textContent?.trim() || st.lastGenSpec.formatMode)
+      : st.lastGenSpec.formatMode;
+    const promptText = (st.primaryTa?.value || "").trim() || st.lastGenSpec.prompt;
+    const contextMeta = collectContextMeta(st.section, st.primaryTa, st.outBox) || st.lastGenSpec.contextMeta;
+    const finParams = vertical === "finance" ? readFinanceParams() : {};
+
+    const seedBtn = document.getElementById("waOptBSeedBtn");
+    const statusEl = document.getElementById("waOptBStatus");
+    const prevSeedText = seedBtn ? seedBtn.textContent : "Generate 4 Drafts";
+
+    st.isRunning = true;
+    if (seedBtn) {
+      seedBtn.disabled = true;
+      seedBtn.textContent = "Generating 4 Drafts…";
+    }
+    if (statusEl) statusEl.textContent = `Generating 4 ${formatMode} drafts (batch 1 of 2)…`;
+
+    const newDrafts = [];
+    try {
+      for (let i = 0; i < VARIATION_ANGLES.length; i += 2) {
+        const batch = VARIATION_ANGLES.slice(i, i + 2);
+        if (statusEl) statusEl.textContent = `Generating 4 ${formatMode} drafts (batch ${i / 2 + 1} of 2)…`;
+        const settled = await Promise.allSettled(
+          batch.map((v) =>
+            fetch(`${getWorkerBase()}/optionb/generate-vertical`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                vertical,
+                prompt: promptText,
+                formatMode,
+                contextMeta: [contextMeta, `Creative variation directive: ${v.directive}`].filter(Boolean).join("\n"),
+                draftCount: 1,
+                ...finParams
+              })
+            })
+              .then((r) => r.json().then((d) => ({ ok: r.ok, status: r.status, d })))
+              .then(({ ok, status, d }) => {
+                if (!ok || !d?.ok || !d.drafts?.[0]?.text) throw new Error(d?.error || `HTTP ${status}`);
+                return { label: v.label, text: d.drafts[0].text, financeResearch: d.financeResearch || null };
+              })
+          )
+        );
+        for (const item of settled) {
+          if (item.status === "fulfilled") newDrafts.push(item.value);
+        }
+      }
+
+      if (!newDrafts.length) {
+        throw new Error("All 4 draft requests failed. Please retry.");
+      }
+
+      const first = st.genDrafts[0] && /draft 1/i.test(st.genDrafts[0].label || "") ? [st.genDrafts[0]] : [];
+      st.genDrafts = [...first, ...newDrafts.map(({ label, text }) => ({ label, text }))];
+      st.selectedDraftIdx = first.length;
+      st.editHistory = [];
+      if (st.undoBtn) st.undoBtn.disabled = true;
+
+      setOutputText(st.outBox, st.genDrafts[st.selectedDraftIdx].text);
+      const lastFin = newDrafts.find((x) => x.financeResearch)?.financeResearch;
+      if (vertical === "finance" && lastFin && window.__ctcFinanceResearch?.renderEvidence) {
+        window.__ctcFinanceResearch.renderEvidence(lastFin);
+      }
+      updateMedicineReadability(st);
+      if (statusEl) statusEl.textContent = `${st.genDrafts.length} drafts ready in dropdown (${newDrafts.length} new)`;
+    } catch (err) {
+      if (statusEl) statusEl.textContent = `Generate 4 Drafts failed: ${err?.message || err}`;
+      if (st.editStatus) {
+        st.editStatus.classList.add("is-err");
+        st.editStatus.textContent = `Generate 4 Drafts failed: ${err?.message || err}`;
+      }
+    } finally {
+      st.isRunning = false;
+      if (seedBtn) seedBtn.textContent = prevSeedText;
+      syncOptBForGen(st);
     }
   }
 
@@ -343,6 +493,9 @@
       st.editHistory.push(currentOutput);
       st.undoBtn.disabled = false;
       setOutputText(st.outBox, data.editedText);
+      if (st.ownsOptB && st.genDrafts[st.selectedDraftIdx]) {
+        st.genDrafts[st.selectedDraftIdx].text = data.editedText;
+      }
       st.editInput.value = "";
       updateMedicineReadability(st);
       st.editStatus.classList.remove("is-err");
@@ -444,6 +597,10 @@
       undoBtn,
       editStatus,
       editHistory: [],
+      ownsOptB: false,
+      lastGenSpec: null,
+      genDrafts: [],
+      selectedDraftIdx: 0,
       readabilityBar,
       promptReadabilityNodes
     };
@@ -469,7 +626,7 @@
         if (primaryLabel) primaryLabel.textContent = `${vertical[0].toUpperCase() + vertical.slice(1)} Prompt (Generate Mode)`;
         hintEl.textContent = vertical === "medicine"
           ? "Generate mode: prompt box only (readability scores the output below)."
-          : "Generate mode: write a prompt, click Quick Refine, then edit the output with AI below.";
+          : "Generate mode: write a prompt, click Quick Refine, then edit below or click Generate 4 Drafts.";
         if (vertical === "medicine") {
           st.promptReadabilityNodes.forEach((n) => n.classList.add("ctc-prompt-readability-muted"));
           if (st.readabilityBar) {
@@ -477,7 +634,9 @@
             updateMedicineReadability(st);
           }
         }
+        if (st.ownsOptB) syncOptBForGen(st);
       } else {
+        st.ownsOptB = false;
         primaryTa.placeholder = origPlaceholder;
         if (primaryLabel) primaryLabel.textContent = origLabelText;
         hintEl.textContent = "Rewrite mode: paste draft copy to refine.";
@@ -502,6 +661,9 @@
       if (!st.editHistory.length) return;
       const prev = st.editHistory.pop();
       setOutputText(st.outBox, prev);
+      if (st.ownsOptB && st.genDrafts[st.selectedDraftIdx]) {
+        st.genDrafts[st.selectedDraftIdx].text = prev;
+      }
       undoBtn.disabled = st.editHistory.length === 0;
       updateMedicineReadability(st);
       st.editStatus.classList.remove("is-err");
@@ -509,6 +671,7 @@
     });
   }
 
+  // Capture Quick Refine / Run AI Refine in Generate mode (non-carousel only); hand Rewrite mode back to index.html
   document.addEventListener("click", (e) => {
     const btn = e.target?.closest?.("button");
     if (!btn || !/quick\s*refine|run\s*ai\s*refine/i.test((btn.textContent || "").trim())) return;
@@ -518,15 +681,51 @@
     for (const cfg of VERTICALS) {
       if (btn.closest(`#${cfg.sectionId}`)) {
         const st = stateByVertical[cfg.key];
-        if (st && st.mode === "generate") {
+        if (!st) return;
+        if (st.mode === "generate") {
           e.preventDefault();
           e.stopImmediatePropagation();
           e.stopPropagation();
           runQuickRefineGenerate(cfg.key, btn);
+        } else {
+          st.ownsOptB = false;
         }
         return;
       }
     }
+  }, true);
+
+  // Capture Generate 4 Drafts in Generate mode (Long-Form & 7 Hook Mode)
+  document.addEventListener("click", (e) => {
+    const btn = e.target?.closest?.("#waOptBSeedBtn");
+    if (!btn) return;
+    const modeSel = document.getElementById("waOptBMode");
+    if (modeSel && modeSel.value === "carousel") return;
+    const st = getActiveVerticalState();
+    if (!st || st.mode !== "generate" || !st.ownsOptB || !st.lastGenSpec) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    e.stopPropagation();
+    runGenerate4InGenMode(st.vertical);
+  }, true);
+
+  // Capture draft dropdown switching in Generate mode (Long-Form & 7 Hook Mode)
+  document.addEventListener("change", (e) => {
+    const sel = e.target?.closest?.("#waOptBDraftSelect");
+    if (!sel) return;
+    const modeSel = document.getElementById("waOptBMode");
+    if (modeSel && modeSel.value === "carousel") return;
+    const st = getActiveVerticalState();
+    if (!st || st.mode !== "generate" || !st.ownsOptB || !st.genDrafts.length) return;
+    const idx = Number(sel.value);
+    const picked = st.genDrafts[idx];
+    if (!picked) return;
+    e.stopImmediatePropagation();
+    st.selectedDraftIdx = idx;
+    setOutputText(st.outBox, picked.text);
+    updateMedicineReadability(st);
+    const statusEl = document.getElementById("waOptBStatus");
+    if (statusEl) statusEl.textContent = `Showing ${picked.label || `Draft ${idx + 1}`} (${idx + 1}/${st.genDrafts.length})`;
   }, true);
 
   function init() {
