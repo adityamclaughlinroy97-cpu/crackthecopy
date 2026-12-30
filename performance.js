@@ -638,11 +638,16 @@
   }
 
   async function runGeneration() {
-    const formats = getActiveFormats();
-    if (!formats.length) {
-      toast("Add at least 1 platform and enable a format first.");
+    const _now = Date.now();
+    if (_now - (window.__ctcPv2RunAt || 0) < 400) return;
+    window.__ctcPv2RunAt = _now;
+    if (state.isRunning && !state.abortCtrl) state.isRunning = false;
+    if (state.isRunning) {
+      if (typeof setStatus === "function") setStatus("<strong>Generation already in progress.</strong> Click Stop to cancel.", "error");
       return;
     }
+    const formats = getActiveFormats();
+    if (!formats.length) { if (typeof setStatus === "function") setStatus("<strong>Select at least 1 platform &amp; format</strong> before generating copy.", "error"); if (typeof toast === "function") toast("Add at least 1 platform and enable a format first."); return; }
 
     const variantsPerFramework = Math.min(3, Math.max(1, Math.floor(Number($("pv2-variants").value) || 1)));
     $("pv2-variants").value = String(variantsPerFramework);
@@ -658,10 +663,7 @@
     };
     const modifier = $("pv2-modifier").value.trim();
 
-    if (!brief.productIdea && !brief.messagingStrategy && !modifier) {
-      toast("Fill Product Idea, Messaging Strategy, or Modifier first.");
-      return;
-    }
+    if (!brief.productIdea && !brief.messagingStrategy && !modifier) { if (typeof setStatus === "function") setStatus("<strong>Brief is empty:</strong> add Product Idea, Messaging Strategy, or a Modifier first.", "error"); if (typeof toast === "function") toast("Fill Product Idea, Messaging Strategy, or Modifier first."); return; }
 
     state.results = [];
     state.activeResultIdx = 0;
@@ -750,7 +752,7 @@
   function bindEvents() {
     if (!$("tab-performance") || !$("pv2-run-btn")) return;
 
-    $("pv2-brief-input").addEventListener("change", async (e) => {
+    $("pv2-brief-input")?.addEventListener("change", async (e) => {
       const file = e.target.files?.[0];
       if (!file) return;
       try {
@@ -763,7 +765,7 @@
       }
     });
 
-    $("pv2-sync-brief-btn").addEventListener("click", async () => {
+    $("pv2-sync-brief-btn")?.addEventListener("click", async () => {
       const snap = readBrandingTabSnapshot();
       if (!snap.rawText) {
         toast("Add a brand idea or generate a brief in the Branding tab first.");
@@ -772,14 +774,14 @@
       await ingestBrief(snap.rawText, snap.title, snap);
     });
 
-    $("pv2-add-platform").addEventListener("change", (e) => {
+    $("pv2-add-platform")?.addEventListener("change", (e) => {
       if (e.target.value) {
         addPlatform(e.target.value);
         e.target.value = "";
       }
     });
 
-    $("pv2-variants").addEventListener("input", updateRunCountLabel);
+    $("pv2-variants")?.addEventListener("input", updateRunCountLabel);
     // Delegate this click so the clear control still works if the panel is re-rendered.
     // preventDefault also stops an untyped button inside a form from submitting it.
     document.addEventListener("click", (e) => {
@@ -796,11 +798,11 @@
       modifierField.dispatchEvent(new Event("input", { bubbles: true }));
       modifierField.focus();
     });
-    $("pv2-run-btn").addEventListener("click", runGeneration);
-    $("pv2-stop-btn").addEventListener("click", () => state.abortCtrl?.abort());
-    $("pv2-clear-btn").addEventListener("click", clearAll);
+    $("pv2-run-btn")?.addEventListener("click", runGeneration);
+    $("pv2-stop-btn")?.addEventListener("click", () => state.abortCtrl?.abort());
+    $("pv2-clear-btn")?.addEventListener("click", clearAll);
 
-    $("pv2-copy-format-btn").addEventListener("click", (e) => {
+    $("pv2-copy-format-btn")?.addEventListener("click", (e) => {
       const cur = state.results[state.activeResultIdx];
       if (!cur) return;
       const txt =
@@ -811,12 +813,12 @@
       copyToClipboard(txt, e.target);
     });
 
-    $("pv2-copy-all-btn").addEventListener("click", (e) => {
+    $("pv2-copy-all-btn")?.addEventListener("click", (e) => {
       if (!state.results.length) return;
       copyToClipboard(buildExportMarkdown(), e.target);
     });
 
-    $("pv2-export-md-btn").addEventListener("click", () => {
+    $("pv2-export-md-btn")?.addEventListener("click", () => {
       if (!state.results.length) return;
       const blob = new Blob([buildExportMarkdown()], { type: "text/markdown;charset=utf-8" });
       const url = URL.createObjectURL(blob);
@@ -828,7 +830,7 @@
       toast("Exported Performance copy pack (.md)");
     });
 
-    $("pv2-waiting-btn").addEventListener("click", () => {
+    $("pv2-waiting-btn")?.addEventListener("click", () => {
       document.getElementById("header-book-btn")?.click();
     });
 
@@ -840,4 +842,30 @@
   } else {
     bindEvents();
   }
+
+  if (!window.__ctcPv2DelegatedControls) {
+    window.__ctcPv2DelegatedControls = true;
+    document.addEventListener("click", (e) => {
+      const clearBtn = e.target?.closest?.("#pv2-modifier-clear, #pv2-clear-mod-btn, [data-pv2-clear-mod]");
+      if (clearBtn) {
+        e.preventDefault();
+        const mod = $("pv2-modifier");
+        if (mod) {
+          mod.value = "";
+          mod.dispatchEvent(new Event("input", { bubbles: true }));
+          mod.dispatchEvent(new Event("change", { bubbles: true }));
+        }
+        if (typeof updateRunCountLabel === "function") updateRunCountLabel();
+        if (typeof setStatus === "function") setStatus("Modifier cleared.", "live");
+        return;
+      }
+
+      const runBtn = e.target?.closest?.("#pv2-run-btn");
+      if (runBtn && !runBtn.disabled) {
+        e.preventDefault();
+        runGeneration();
+      }
+    });
+  }
+
 })();
